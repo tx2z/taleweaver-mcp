@@ -1,9 +1,21 @@
 rules_version = '2';
 
+// Clients only read, and only the owner of a campaign reads it (signed in with Google). Every write, the oauth_*
+// collections, recaps, invites, players, puzzles and anything not matched below are denied; the server uses the admin SDK.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function isGoogleUser() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if isGoogleUser() && resource.data.ownerUid == request.auth.uid;
+
+      match /{collection}/{documentId} {
+        allow read: if collection in ['characters', 'events']
+          && isGoogleUser()
+          && get(/databases/$(database)/documents/campaigns/$(campaignId)).data.ownerUid == request.auth.uid;
+      }
     }
   }
 }

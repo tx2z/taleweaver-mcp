@@ -1,25 +1,21 @@
-import { initialPuzzleState, puzzleStateSchema, type CharacterSheet, type PuzzleState } from "@taleweaver/core"
-import type { CollectionReference, Firestore } from "firebase-admin/firestore"
-import { z } from "zod"
-import { converter } from "./converter.js"
 import {
   campaignSchema,
   characterDocSchema,
   eventSchema,
+  initialPuzzleState,
+  puzzleStateSchema,
   recapSchema,
+  toCharacterRecord,
   type Campaign,
+  type CampaignRecord,
+  type CharacterRecord,
+  type CharacterSheet,
   type EventData,
-} from "./schemas.js"
-
-export interface CampaignRecord extends Campaign {
-  id: string
-}
-
-export interface CharacterRecord {
-  id: string
-  createdAt: string
-  sheet: CharacterSheet
-}
+  type PuzzleState,
+} from "@taleweaver/core"
+import type { CollectionReference, Firestore } from "firebase-admin/firestore"
+import { z } from "zod"
+import { converter } from "./converter.js"
 
 export interface RecapInput {
   summary: string
@@ -219,9 +215,4 @@ export class Store {
       return n
     })
   }
-}
-
-function toCharacterRecord(id: string, doc: { createdAt: string } & CharacterSheet): CharacterRecord {
-  const { createdAt, ...sheet } = doc
-  return { id, createdAt, sheet }
 }

@@ -2,7 +2,10 @@ import { createHash, randomBytes } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 import { hashSecret } from "../src/oauth/secrets.js"
+import { initializeApp } from "firebase-admin/app"
+import { getAuth } from "firebase-admin/auth"
 import { Timestamp } from "firebase-admin/firestore"
+import { googleIdentity } from "../src/oauth/identity.js"
 import { startHarness, type Harness } from "./harness.js"
 
 let harness: Harness
@@ -647,5 +650,15 @@ describe("access token verification", () => {
       .doc(hashSecret(tokens.access_token))
       .update({ resource: "https://elsewhere.example/mcp" })
     expect(await mcpStatus(tokens.access_token)).toBe(401)
+  })
+})
+
+describe("Google identity", () => {
+  const auth = getAuth(initializeApp({ projectId: "demo-taleweaver" }, "identity-test"))
+
+  it("accepts a recent sign-in and rejects one older than five minutes", async () => {
+    const token = await googleIdToken("stale-user")
+    expect(await googleIdentity(auth).verifyIdToken(token)).not.toBeNull()
+    expect(await googleIdentity(auth, () => Date.now() + 6 * 60_000).verifyIdToken(token)).toBeNull()
   })
 })

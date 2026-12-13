@@ -1,14 +1,15 @@
 import {
   abilityIdSchema,
+  attackText,
+  hitPointsText,
   notableItems,
+  signed,
   type CharacterSheet,
   type DerivedSheet,
   type DerivedSpell,
   type InventoryEntry,
 } from "@taleweaver/core"
 import { z } from "zod"
-
-export const signed = (value: number): string => (value >= 0 ? `+${String(value)}` : String(value))
 
 const abilityOrder = abilityIdSchema.options
 
@@ -20,11 +21,6 @@ function abilityLine(derived: DerivedSheet): string {
     .join(", ")
 }
 
-function hitPoints(derived: DerivedSheet): string {
-  const { current, max, temp } = derived.hitPoints
-  return `HP ${String(current)}/${String(max)}${temp > 0 ? ` (+${String(temp)} temp)` : ""}`
-}
-
 const conditionsText = (derived: DerivedSheet): string => {
   const list = [...derived.conditions, ...(derived.exhaustion > 0 ? [`exhaustion ${String(derived.exhaustion)}`] : [])]
   return list.length === 0 ? "none" : list.join(", ")
@@ -34,7 +30,7 @@ const conditionsText = (derived: DerivedSheet): string => {
 export function partyLine(id: string, derived: DerivedSheet): string {
   return [
     `${derived.name} (player ${derived.playerName}, id ${id}): ${derived.species.name} ${derived.class.name} ${String(derived.level)}`,
-    hitPoints(derived),
+    hitPointsText(derived.hitPoints),
     `AC ${String(derived.armorClass.total)}`,
     abilityLine(derived),
     `initiative ${signed(derived.initiative.modifier)}`,
@@ -97,7 +93,7 @@ const coinText = (sheet: CharacterSheet): string[] =>
 function summaryLines({ id, derived }: SheetParts): string[] {
   return [
     `${derived.name} (player ${derived.playerName}, id ${id}): level ${String(derived.level)} ${derived.species.name} ${derived.class.name}, ${derived.background.name} background, ${String(derived.xp)} XP`,
-    `${hitPoints(derived)} | Hit Dice ${String(derived.hitDice.remaining)}/${String(derived.hitDice.total)} d${String(derived.hitDice.die)} | AC ${String(derived.armorClass.total)} | speed ${String(derived.speed.walk)} ft${derived.darkvision > 0 ? ` | darkvision ${String(derived.darkvision)} ft` : ""} | proficiency ${signed(derived.proficiencyBonus)} | initiative ${signed(derived.initiative.modifier)} | passive Perception ${String(derived.passivePerception)}`,
+    `${hitPointsText(derived.hitPoints)} | Hit Dice ${String(derived.hitDice.remaining)}/${String(derived.hitDice.total)} d${String(derived.hitDice.die)} | AC ${String(derived.armorClass.total)} | speed ${String(derived.speed.walk)} ft${derived.darkvision > 0 ? ` | darkvision ${String(derived.darkvision)} ft` : ""} | proficiency ${signed(derived.proficiencyBonus)} | initiative ${signed(derived.initiative.modifier)} | passive Perception ${String(derived.passivePerception)}`,
   ]
 }
 
@@ -125,7 +121,7 @@ function attackLines({ derived }: SheetParts): string[] {
         `Attacks: ${derived.attacks
           .map(
             (attack) =>
-              `${attack.name} (id ${attack.id}) ${signed(attack.modifier)} to hit, ${attack.damage.dice}${attack.damage.modifier === 0 ? "" : signed(attack.damage.modifier)} ${attack.damage.type}${attack.missingAmmunition === undefined ? "" : ` (${attack.missingAmmunition})`}`,
+              `${attackText(attack, `${attack.name} (id ${attack.id})`)}${attack.missingAmmunition === undefined ? "" : ` (${attack.missingAmmunition})`}`,
           )
           .join("; ")}`,
       ]

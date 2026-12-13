@@ -6,11 +6,11 @@ import {
   formatBreakdown,
   rollDice,
   rollInputSchema,
+  type CharacterRecord,
   type CheckRequest,
   type D20Breakdown,
 } from "@taleweaver/core"
 import { ToolError } from "../errors.js"
-import type { CharacterRecord } from "../store/store.js"
 import {
   campaignIdField,
   characterField,
