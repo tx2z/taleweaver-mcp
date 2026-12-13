@@ -1,0 +1,297 @@
+# TaleWeaver MCP: documento de diseño
+
+Fecha: 2026-12-13. Estado: borrador para revisión.
+
+## 1. Objetivo
+
+Jugar partidas de rol estilo D&D con mis hijos (9-12 años, grandes lectores) usando una IA como dungeon master. Yo juego con ellos como un jugador más; no tengo experiencia como DM.
+
+Respecto a jugar en un chat suelto, quiero:
+
+- Reglas de verdad (D&D 5e ligero) con tiradas que tengan en cuenta ficha, habilidades e inventario, sin que yo tenga que hacer las cuentas.
+- Fichas de personaje que evolucionan y campañas largas que se retoman semanas después sin perder el hilo.
+- Mundos con lore, NPCs y aventuras ("packs").
+- Decisiones abiertas: guiado pero libre.
+- Acertijos y, más adelante, minijuegos.
+- Una pantalla de apoyo (tele / móviles) con fichas, tiradas y escena.
+
+No es objetivo ahora: negocio, monetización, gestión de muchos usuarios. El diseño no lo impide (multiusuario desde el día 1), pero no se construye nada para ello.
+
+## 2. Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Quién hace de DM | La IA del cliente de chat (Claude Desktop u otro cliente con soporte MCP). Todo debe funcionar con cualquier modelo. |
+| Interacción | Todo pasa por el chat. Si se tira en otra pantalla o con dados físicos, se le dice a la IA ("ya he tirado" / "he sacado un 14") y ella lo lee con una herramienta. |
+| Servidor | MCP **remoto** en **Firebase Cloud Functions** (2ª gen), plan **Blaze** (se espera quedar dentro de la cuota gratuita; alerta de presupuesto de 1 €). |
+| Datos | **Firestore** para el estado de las partidas. Packs y reglas en markdown dentro del repo, desplegados con la función. |
+| Web de apoyo | **Firebase Hosting**, tiempo real con suscripciones de Firestore. Fase 2 en adelante. |
+| Auth del MCP | **OAuth 2.1** sobre **Firebase Auth** (login con Google). Permite que otros lo usen creándose una cuenta. |
+| Auth de jugadores | **QR / enlace de invitación sin cuenta**: sesión anónima de Firebase ligada a una campaña, revocable. Cuentas de jugador para grupos adultos quizá más adelante, mismo modelo de datos. |
+| Reglas | "5e ligero" basado en el **SRD 5.2** (CC-BY-4.0), que crece con el nivel. |
+| Instrucciones de DM | Viven en el servidor y se entregan como **respuesta de herramienta** (no skills de Claude, no depender de resources/prompts MCP, cuyo soporte varía entre clientes). |
+| Minijuegos | Fase 1: acertijos y problemas numéricos en el chat. Minijuegos visuales y point & click: aplazados (ver sección 10). |
+
+## 3. Arquitectura
+
+```
+Cliente MCP (Claude Desktop, ChatGPT, ...)
+   |  Streamable HTTP + OAuth 2.1 (Bearer token)
+   v
+Cloud Function "mcp"  ---- lee ----> packs/ y rules/ (markdown empaquetado con la función)
+   |  firebase-admin
+   v
+Firestore  <---- onSnapshot (tiempo real) ---- Web de apoyo (Hosting) en tele / móviles
+   ^                                            (Firebase Auth: dueño con Google, jugadores anónimos vía QR)
+   |
+Cloud Function "oauth" (endpoints OAuth + página de login con Firebase Auth)
+```
+
+- Una sola Cloud Function HTTP puede servir MCP y OAuth (rutas distintas) si simplifica; decidir al implementar.
+- MCP en modo **stateless** (sin sesión en memoria): cada petición lee y escribe Firestore. Encaja con funciones que escalan a cero.
+- Arranque en frío de unos segundos en la primera llamada: aceptado.
+
+### Stack
+
+- TypeScript en todo, Node 22, ESM, **pnpm workspaces**.
+- `@modelcontextprotocol/sdk` (servidor MCP, transporte Streamable HTTP y utilidades de auth).
+- `firebase-functions` v2, `firebase-admin`.
+- **Zod** para validar en todas las fronteras.
+- Web (fase 2): **React + Vite**, SPA estática en Hosting con el SDK cliente de Firestore. No se necesita SSR, así que nada de Next.js.
+- Desarrollo local con **Firebase Emulator Suite** (Functions, Firestore, Auth; no requiere Docker) y **MCP Inspector**.
+
+### Estructura del repo
+
+```
+docs/              DESIGN.md (este documento), memory/
+packs/<pack-id>/   contenido de mundos y aventuras (sección 6)
+rules/             subconjunto del SRD 5.2 en markdown + atribución CC-BY
+dm-guide.md        instrucciones de DM que entrega start_session
+packages/core/     dominio puro: tipos y esquemas zod, motor de reglas, dados, fichas derivadas,
+                   parser y validador de packs, comprobación de acertijos. Sin dependencias de Firebase.
+functions/         adaptadores: herramientas MCP, OAuth, repositorios Firestore. Usa core.
+web/               web de apoyo (a partir de fase 2). Usa core.
+firebase.json, firestore.rules
+```
+
+`packages/core` existe porque la web y las funciones necesitan los mismos tipos y el mismo cálculo de la ficha derivada (la web lee Firestore directamente y calcula CA, modificadores, etc.). Es una sola fuente de verdad para ambos.
+
+## 3b. Estándares técnicos
+
+Objetivo: que el compilador y las herramientas atrapen los errores antes que nosotros. Con KISS, DRY y clean code.
+
+**Tipado estricto**
+- `tsconfig` base compartida: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`, `verbatimModuleSyntax`, `isolatedModules`.
+- Prohibidos `any`, las aserciones no nulas (`!`) y los `as` salvo en límites justificados y comentados. Se usa `unknown` y se estrecha con zod.
+- Uniones discriminadas para los estados y los tipos de evento, con `switch` exhaustivos (la regla de lint obliga a cubrir todos los casos).
+
+**Validación en las fronteras (zod)**
+- Los esquemas zod son el único dueño de cada forma de dato; los tipos TS se infieren de ellos (`z.infer`) y nunca se escriben dos veces.
+- Se valida: la entrada de las herramientas MCP (el SDK ya usa zod), todo lo que se lee y escribe en Firestore (convertidores tipados que validan con zod), el frontmatter de los packs y las peticiones OAuth.
+- Nada que venga de fuera (cliente MCP, Firestore, ficheros, navegador) se usa sin validar.
+
+**Arquitectura**
+- `core` es puro: funciones sin efectos secundarios, sin Firebase, sin reloj ni aleatoriedad global. El generador de números aleatorios se inyecta (`crypto.randomInt` en producción y un RNG con semilla en los tests), igual que el reloj.
+- `functions` y `web` son adaptadores delgados: validan, llaman a `core` y persisten o pintan. Las dependencias van en un solo sentido (`functions`/`web` → `core`, nunca al revés).
+- Errores de dominio tipados (resultado `ok`/`error` con código y mensaje accionable). Las herramientas MCP los devuelven como error de herramienta con un mensaje que le dice a la IA qué corregir; nunca se filtra una traza interna.
+
+**Lint y formato**
+- ESLint (flat config) con `typescript-eslint` `strictTypeChecked` + `stylisticTypeChecked`, más `switch-exhaustiveness-check`, y las reglas de React (hooks) en `web`.
+- Prettier para el formato. Lint y formato se ejecutan sin advertencias permitidas (`--max-warnings 0`).
+
+**Tests**
+- `vitest run` (nunca en modo watch).
+- `core` con cobertura mínima del 90 %: motor de reglas, tiradas y desgloses, ficha derivada, validación de personajes, acertijos.
+- Tests de integración de las herramientas MCP contra el emulador de Firestore.
+- Validador de packs como test: esquema del frontmatter, ids únicos e iguales al nombre de fichero, `related` existentes, acertijos con respuestas.
+- Fase 2: tests de reglas de seguridad de Firestore con `@firebase/rules-unit-testing`.
+
+**Verificación**
+- Un solo comando en la raíz, `pnpm check`: typecheck + lint + formato + tests de todo el repo.
+- Hook de pre-commit que ejecuta `pnpm check`. CI (GitHub Actions con el mismo comando) cuando el repo tenga remoto.
+
+**Despliegue de funciones**
+- `firebase deploy` sube la carpeta `functions/` y ejecuta `npm install` en la nube, lo que rompe las dependencias `workspace:*` de pnpm. Por eso las funciones se empaquetan con **esbuild** (o tsup) en un único fichero que incluye `core`, los packs y las reglas, y se despliega ese artefacto.
+
+**Clean code**
+- Funciones pequeñas con un solo propósito, nombres descriptivos y sin código muerto.
+- Comentarios que explican qué hace el código, no la historia del cambio.
+- Código, identificadores y comentarios en inglés.
+
+## 4. Principios del servidor MCP
+
+1. **Solo las herramientas son universales.** Todo lo esencial (instrucciones de DM, resumen, fichas) llega como resultado de herramienta. Resources, prompts e instrucciones del servidor se pueden añadir como extra, nunca como única vía.
+2. **Carga progresiva.** La IA nunca recibe el mundo entero: `start_session` da lo mínimo para jugar y `lookup` trae el resto bajo demanda.
+3. **La IA narra y decide; el servidor calcula y recuerda.** La IA elige qué tirada pedir y su dificultad (CD). El servidor tira los dados, aplica modificadores de ficha e inventario y guarda todo.
+4. **Los secretos de juego no salen del servidor.** Las soluciones de acertijos nunca se devuelven a la IA: ella envía la respuesta de los jugadores y el servidor dice si es correcta.
+5. **Respuestas explicables.** Toda tirada devuelve su desglose (`d20 (12) + DES 3 + competencia 2 + capa élfica 1 = 18 vs CD 13: éxito`), que la IA puede leer en voz alta y la web muestra.
+6. **Idioma.** Los packs pueden estar en cualquier idioma (Aethermoor está en inglés). Cada campaña tiene un `language` (por defecto `es`) y la guía de DM pide narrar en ese idioma.
+
+## 5. Herramientas de la fase 1
+
+Nombres en inglés (son código). Contratos orientativos; se afinan al implementar.
+
+| Herramienta | Qué hace |
+|---|---|
+| `list_packs` | Packs disponibles con su resumen. |
+| `list_campaigns` | Campañas del usuario autenticado. |
+| `create_campaign(pack_id, name, language?)` | Crea una campaña. |
+| `start_session(campaign_id)` | Devuelve: guía de DM, resumen del pack, recap de la campaña, hilos abiertos, escena actual, fichas del grupo, reglas activas para el nivel del grupo. Es lo primero que llama la IA en cada chat. |
+| `lookup(campaign_id, query)` | Busca en el pack (por id o texto) y en `rules/`. Devuelve la entidad o sección. Nunca devuelve soluciones de acertijos. |
+| `create_character(campaign_id, sheet)` | Crea un personaje validando contra las reglas (características con array estándar o compra por puntos, clase, especie, trasfondo, competencias, equipo inicial). Devuelve la ficha calculada o los errores. |
+| `get_character(campaign_id, character)` | Ficha completa con valores derivados (modificadores, CA, bonus de competencia, habilidades). |
+| `update_character(campaign_id, character, changes)` | Cambios atómicos: PV (+/-), condiciones, objetos (añadir/quitar/equipar), monedas, XP, usos de rasgos y conjuros, descansos. Subida de nivel cuando toque. Devuelve la ficha resultante. |
+| `roll(campaign_id, expression, reason?)` | Tirada libre: `1d20`, `2d6+3`, `4d6kh3`. |
+| `check(campaign_id, character, kind, name, dc?, advantage?, die_value?)` | Prueba de característica, habilidad, salvación o ataque. Aplica todos los modificadores de la ficha y el inventario. `advantage`: `advantage` / `disadvantage` / `none`. `die_value` para dados físicos (BYOD). Devuelve desglose y, si hay CD, éxito/fallo. |
+| `puzzle_attempt(campaign_id, puzzle_id, answer)` | Comprueba una respuesta. Devuelve correcto/incorrecto y, si es correcto, el texto de resolución. |
+| `puzzle_hint(campaign_id, puzzle_id)` | Devuelve la siguiente pista de la escalera. Cada pista puede exigir una prueba superada (p. ej. Investigación CD 12); el servidor lo indica. |
+| `save_recap(campaign_id, summary, open_threads, current_scene)` | Cierra la sesión: guarda el resumen de lo jugado, los hilos abiertos y dónde se quedó el grupo. La guía de DM pide llamarla al terminar y en pausas largas. |
+
+Todas las herramientas que cambian estado registran un evento en la campaña (sección 7). Es la fuente para la web de apoyo y para depurar.
+
+### Guía de DM (`dm-guide.md`)
+
+La entrega `start_session`. Contenido mínimo:
+
+- Público: niños de 9-12 años y un adulto que juega con ellos. Tono de aventura, peligro con emoción pero sin crueldad gráfica.
+- Guiado pero libre: nunca forzar el camino; ofrecer 2-3 opciones y dejar siempre abierta la opción de "otra cosa"; si los jugadores hacen algo inesperado, decir que sí y buscar la consecuencia.
+- Turnos: dar protagonismo a cada jugador por turnos, llamarlos por el nombre de su personaje.
+- Tiradas: pedirlas solo cuando el resultado es incierto y hay algo en juego; usar siempre `check`/`roll`, nunca inventar resultados; leer el desglose; aceptar dados físicos con `die_value`.
+- Estado: actualizar la ficha con `update_character` cada vez que algo cambie; no llevar el estado de memoria.
+- Acertijos: nunca dar la solución; usar `puzzle_attempt` y `puzzle_hint`.
+- Enseñar las reglas poco a poco, explicando cada mecánica la primera vez que aparece.
+- Cerrar con `save_recap`.
+- Narrar en el idioma de la campaña.
+
+## 6. Packs (mundos y aventuras)
+
+Un pack es un **escenario vivo**, no un guion: lugares, NPCs con objetivos y secretos, pistas sueltas que la IA coloca según lo que hagan los jugadores, y un conflicto que avanza si no actúan.
+
+```
+packs/<pack-id>/
+  pack.md              visión general: premisa, tono, facciones, lugares clave, ganchos de aventura
+  locations/<id>.md
+  npcs/<id>.md
+  creatures/<id>.md
+  items/<id>.md
+  adventures/<id>.md   inicios de aventura / semillas de escena
+  puzzles/<id>.md      acertijos (la solución nunca sale del servidor)
+  legacy/              material de referencia no estructurado (solo Aethermoor)
+```
+
+Cada fichero de entidad lleva frontmatter YAML:
+
+```yaml
+---
+id: <slug, igual al nombre del fichero>
+type: pack | location | npc | creature | item | adventure | puzzle | legacy
+name: <nombre visible>
+tags: [...]
+related: [<ids de entidades relacionadas>]
+---
+```
+
+Secciones del cuerpo (las que apliquen): `## Description` (lo que perciben los jugadores), `## Details` (hechos para el DM), `## Goals` (NPCs), `## Secrets` (solo DM), `## Hooks`, `## Stats`.
+
+Los acertijos añaden al frontmatter:
+
+```yaml
+answers: ["sombra", "la sombra"]   # respuestas aceptadas; se comparan normalizadas (minúsculas, sin acentos ni artículos)
+hints:
+  - text: "..."
+  - text: "..."
+    requires: { kind: skill, name: investigation, dc: 12 }
+```
+
+El servidor elimina `answers` y las pistas no reveladas de cualquier respuesta de `lookup`.
+
+**Primer pack: Aethermoor**, convertido desde la app iOS anterior (`~/dev/taleweaver`, archivada). Sus clases originales están en `packs/aethermoor/legacy/classes.md`; hay que mapearlas a clases del SRD 5.2 (pregunta abierta). Aethermoor no traía acertijos: hay que escribir al menos dos para la fase 1. La conversión dejó anotadas incoherencias del original (lugares citados que no existen, NPCs sin escenas, "Crystal Peaks" frente a "Dragon's Rest Mountains"); se pulen al preparar la primera partida, no bloquean la fase 1.
+
+## 7. Modelo de datos (Firestore)
+
+```
+users/{uid}                                  perfil mínimo
+campaigns/{campaignId}                       ownerUid, packId, name, language, createdAt,
+                                             recap, openThreads[], currentScene
+campaigns/{campaignId}/characters/{charId}   ficha base: name, playerName, species, class, level, xp,
+                                             abilities, proficiencies, hp {max, current, temp},
+                                             conditions[], inventory[], coins, featureUses, spellSlots
+campaigns/{campaignId}/events/{eventId}      type (roll | check | character_change | puzzle | recap),
+                                             payload (incluye el desglose), createdAt
+campaigns/{campaignId}/puzzles/{puzzleId}    solved, hintsRevealed, attempts
+campaigns/{campaignId}/recaps/{n}            historial de save_recap
+campaigns/{campaignId}/invites/{inviteId}    fase 2: código de QR, expira, revocado
+campaigns/{campaignId}/players/{anonUid}     fase 2: jugador anónimo y personaje elegido
+oauth_clients/*, oauth_codes/*, oauth_tokens/*   solo servidor
+```
+
+- Los valores derivados (modificadores, CA, bonus de ataque) se calculan en el servidor al leer, no se guardan: una sola fuente de verdad.
+- Fase 1: las reglas de Firestore deniegan todo acceso desde clientes; solo el servidor (admin SDK) lee y escribe. En la fase 2 se abre la lectura al dueño y a los jugadores de cada campaña.
+- Toda consulta filtra por `ownerUid` del usuario autenticado.
+
+## 8. Reglas: 5e ligero
+
+Fuente: SRD 5.2 (CC-BY-4.0), resumido en `rules/` con la atribución que exige la licencia.
+
+Fase 1 (niveles 1-3):
+
+- Seis características, modificadores, bonus de competencia.
+- Habilidades y salvaciones con competencia.
+- Ventaja / desventaja.
+- Clase de armadura, puntos de golpe, iniciativa, ataque y daño, críticos.
+- Descanso corto y largo.
+- Subconjunto de clases (propuesta: Guerrero, Pícaro, Mago, Clérigo), especies y trasfondos del SRD.
+- Conjuros: trucos y nivel 1 de las clases incluidas.
+- Equipo básico y objetos mágicos sencillos con bonus (los que necesite el pack).
+
+Las reglas se desbloquean al subir de nivel; `start_session` solo entrega las relevantes para el nivel del grupo.
+
+## 9. Fases
+
+### Fase 1: jugable sin web
+
+Alcance: secciones 4-8 completas, OAuth funcionando, pack Aethermoor con al menos dos acertijos.
+
+Criterio de aceptación:
+
+1. Añado el conector en Claude Desktop pegando la URL, hago login con Google y aparecen las herramientas.
+2. Creo una campaña en Aethermoor y creamos tres personajes guiados por la IA.
+3. Jugamos una sesión con pruebas de habilidad, un combate, un acertijo con pistas y cambios de inventario y PV; todas las tiradas pasan por el servidor con su desglose.
+4. Cierro con `save_recap`. Otro día, en un chat nuevo, `start_session` retoma la partida de forma coherente.
+5. El mismo conector funciona con un segundo cliente MCP (además del MCP Inspector).
+
+### Fase 2: pantalla de solo lectura
+
+Web en Hosting: el dueño entra con Google y ve sus campañas; QR de invitación para que los jugadores entren sin cuenta y elijan su personaje. Fichas del grupo, feed de tiradas con desglose y escena actual, en tiempo real.
+
+### Fase 3: móviles interactivos
+
+Cada jugador ve su ficha en su móvil y tira dados desde ahí; la tirada queda pendiente hasta que la IA la lee ("ya he tirado"). Primeros minijuegos visuales (sección 10).
+
+### Fase 4: mapa en cuadrícula
+
+Mapa con fichas que la IA coloca y mueve mediante herramientas; se ve en la web.
+
+## 10. Aplazado (no olvidar)
+
+Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero tienen que estar en la hoja de ruta:**
+
+- **Minijuegos visuales en la web**: runas, puzles de piezas, memoria, cifrados. Planificados en la fase 3 o después.
+- **Combinación de objetos estilo point & click**: examinar escenas, encontrar objetos y combinarlos (`cuerda + gancho = garfio`), con las combinaciones definidas en el pack y validadas por el servidor.
+- **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").
+- Cuentas de jugador para grupos adultos.
+- La parte de negocio: web que guarda tu partida y da la capa visual.
+
+## 11. Preguntas abiertas
+
+1. Mapeo de las cinco clases originales de Aethermoor a clases del SRD 5.2 (o adaptar el pack a las clases del SRD).
+2. Librería de componentes y estilos de la web (Tailwind, shadcn/ui u otra): se decide al empezar la fase 2.
+3. Una función para MCP + OAuth o dos funciones separadas: se decide al implementar.
+4. Formato del token de acceso: opaco guardado (con hash) en Firestore, que es lo más sencillo de revocar, frente a un JWT firmado. Propuesta: opaco.
+
+## 12. Riesgos
+
+- **Compatibilidad OAuth entre clientes.** Cada cliente MCP implementa el flujo con matices. Hay que probar pronto con Claude Desktop y con un segundo cliente. Implementar: metadatos de recurso protegido (`/.well-known/oauth-protected-resource`), metadatos del servidor de autorización (`/.well-known/oauth-authorization-server`), registro dinámico de clientes, PKCE S256 y refresh tokens.
+- **Contexto en sesiones largas.** Un chat muy largo degrada al DM. Mitigación: `save_recap` en pausas y empezar un chat nuevo con `start_session`.
+- **La IA se salta las herramientas** (inventa tiradas, no actualiza la ficha). Mitigación: guía de DM clara, respuestas de herramienta que recuerdan el siguiente paso y probar con más de un modelo.
+- **Coste.** Alerta de presupuesto en Blaze desde el primer día.
