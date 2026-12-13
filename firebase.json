@@ -1,8 +1,22 @@
 {
   "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "functions": {
+    "source": "functions/dist",
+    "codebase": "default",
+    "predeploy": ["pnpm --filter @taleweaver/functions build"]
+  },
+  "hosting": {
+    "public": "hosting",
+    "rewrites": [
+      { "source": "/.well-known/**", "function": { "functionId": "mcp", "region": "europe-west1" } },
+      { "source": "**", "function": { "functionId": "mcp", "region": "europe-west1" } }
+    ]
+  },
   "emulators": {
     "auth": { "host": "127.0.0.1", "port": 9299 },
     "firestore": { "host": "127.0.0.1", "port": 8280 },
+    "functions": { "host": "127.0.0.1", "port": 5081 },
+    "hosting": { "host": "127.0.0.1", "port": 5080 },
     "ui": { "enabled": true, "host": "127.0.0.1", "port": 4300 },
     "singleProjectMode": true
   }

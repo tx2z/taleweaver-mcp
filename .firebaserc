@@ -1,1 +1,1 @@
-{ "projects": { "default": "demo-taleweaver" } }
+{ "projects": { "default": "demo-taleweaver", "prod": "taleweaver-mcp" } }

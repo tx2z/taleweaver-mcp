@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import {
   loadPack,
@@ -17,8 +17,10 @@ export interface Content {
   packSummaries: readonly PackSummary[]
 }
 
-/** Repository root, which holds `packs/`, `rules/` and `dm-guide.md`. */
-export const defaultContentRoot = resolve(import.meta.dirname, "../..")
+/** Folder that holds `packs/`, `rules/` and `dm-guide.md`: next to the bundle when deployed, the repository root from source. */
+export const defaultContentRoot = existsSync(join(import.meta.dirname, "dm-guide.md"))
+  ? import.meta.dirname
+  : resolve(import.meta.dirname, "../..")
 
 function readMarkdownTree(root: string): ContentFile[] {
   return readdirSync(root, { recursive: true, encoding: "utf8" })

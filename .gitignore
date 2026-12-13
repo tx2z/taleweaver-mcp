@@ -5,5 +5,7 @@ lib
 .gcloud/
 *-debug.log
 .env*
+!.env.demo-taleweaver
+!.env.taleweaver-mcp
 !.envrc
 *.local

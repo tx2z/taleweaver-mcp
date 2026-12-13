@@ -22,8 +22,8 @@ if (authEmulatorHost !== undefined && process.env["FUNCTIONS_EMULATOR"] !== "tru
 const publicBaseUrl = defineString("PUBLIC_BASE_URL", {
   description: "Public origin of this server, the OAuth issuer (no path), e.g. https://example.web.app",
 })
-const firebaseApiKey = defineString("FIREBASE_WEB_API_KEY", { description: "Public API key of the Firebase web app." })
-const firebaseAuthDomain = defineString("FIREBASE_AUTH_DOMAIN", { description: "Auth domain of the Firebase web app." })
+const firebaseApiKey = defineString("WEB_API_KEY", { description: "Public API key of the Firebase web app." })
+const firebaseAuthDomain = defineString("WEB_AUTH_DOMAIN", { description: "Auth domain of the Firebase web app." })
 
 const firebaseApp = initializeApp()
 const firestore = getFirestore(firebaseApp)
