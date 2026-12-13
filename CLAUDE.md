@@ -5,3 +5,9 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 - Design, decisions, phases and the deferred backlog: `docs/DESIGN.md`. Read it before any work; it is the single source of truth.
 - Project memory: `docs/memory/README.md`.
 - Content packs: `packs/<pack-id>/` (format in DESIGN.md section 6).
+
+## Development
+
+- `pnpm check` is the single verification command (format, lint, typecheck, tests); it also runs in the pre-commit hook.
+- Emulators: `pnpm emulators` (JDK 21, project `demo-taleweaver`; auth 9299, firestore 8280, UI 4300).
+- `.envrc` (direnv) scopes the gcloud config to `./.gcloud`.

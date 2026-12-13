@@ -1,0 +1,9 @@
+node_modules
+coverage
+dist
+lib
+.gcloud/
+*-debug.log
+.env*
+!.envrc
+*.local
