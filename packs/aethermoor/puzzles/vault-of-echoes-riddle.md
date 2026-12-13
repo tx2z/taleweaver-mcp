@@ -26,7 +26,7 @@ What am I?"
 
 - Where: the Vault of Echoes, in front of the sealed door (see sunken-temple-scenes).
 - The Sphinx is fair and delighted by good guesses. Players may confer and answer as often as they like; each wrong answer earns a teasing, encouraging remark, never anger or a fight.
-- Let the players discuss first. Offer a hint with `puzzle_hint` when they are stuck for a while or ask for help. The second hint needs a successful Intelligence (Investigation) check, DC 10, studying the murals; run it with `check` first. A failed check is not a penalty: the players may try again after trying a new idea, or take the third hint.
+- Let the players discuss first. Offer a hint with `puzzle_hint` when they are stuck for a while or ask for help. The second hint needs a check (see `puzzle_hint`); studying the murals fits. A failed check is not a penalty: the players may try again after trying a new idea, or take the third hint.
 - Reward cleverness: a player who reasons aloud well from the clues deserves praise from the Sphinx even before the right word is said.
 - If the players give up or fail repeatedly (never a dead end): the Sphinx offers a trade. A character who tells her a true, brave or funny story from their travels, or makes a sincere promise to protect the temple, can pass with a Charisma (Persuasion) check, DC 10. She keeps the riddle and says she hopes they will return with the answer for the next visitors. Alternatively, the party can find another way in by following the crystal-key-quest.
 - Never fight the Sphinx unless the players insist on attacking her; use her SRD stat block (`srd: sphinx-of-wonder`) only then, and have her seal the vault and retreat rather than harm anyone.

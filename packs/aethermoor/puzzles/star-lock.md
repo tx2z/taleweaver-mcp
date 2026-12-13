@@ -31,7 +31,7 @@ Tell the players the numbers aloud and let them work out the rule themselves.
 
 - Where: the stairs to the Portal Room in Starfall Tower, as the way to the trapped apprentice and the humming portal (see starfall-tower-scenes).
 - Players answer by naming the number for the sixth star. If they tell you the rule instead, ask them for the number.
-- Let the players discuss and use paper if they want. Offer `puzzle_hint` when they are stuck. The second hint needs a successful Intelligence (Investigation) check, DC 10, counting the dots and comparing the stars; run it with `check` first. A failed check may be retried after a new approach.
+- Let the players discuss and use paper if they want. Offer `puzzle_hint` when they are stuck. The second hint needs a check (see `puzzle_hint`); counting the dots and comparing the stars fits. A failed check may be retried after a new approach.
 - A wrong number makes the dial buzz and shake the dust off the stars; nothing else happens. Wrong answers are never punished.
 - If the players give up or fail repeatedly (never a dead end): the dial is old and loose. A Strength (Athletics) check, DC 15, forces the door open with a grinding noise; success lets everyone through, and on a failure the door still opens a crack that a Small or slender character can squeeze through to unlatch it from inside. Or the trapped apprentice's voice calls down hints through the keyhole and counts the dots aloud with the party.
 
