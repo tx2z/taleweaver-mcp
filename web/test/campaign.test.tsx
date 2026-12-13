@@ -1,0 +1,193 @@
+import { act, render, screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { App } from "../src/App"
+import type { CampaignRecord, EventRecord } from "../src/lib/data"
+import * as data from "../src/lib/data"
+import { woundedFighter } from "./fixtures"
+
+vi.mock("../src/lib/data", () => ({
+  watchOwner: vi.fn(),
+  watchOwnerCampaigns: vi.fn(),
+  watchCampaign: vi.fn(),
+  watchCharacters: vi.fn(),
+  watchEvents: vi.fn(),
+  loadOlderEvents: vi.fn(),
+  signInWithGoogle: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+const campaign: CampaignRecord = {
+  id: "c1",
+  ownerUid: "alice",
+  packId: "aethermoor",
+  name: "The Lost Crown",
+  language: "en",
+  createdAt: "2026-12-01T10:00:00.000Z",
+  recap: "The heroes found the crown in the cellar.",
+  openThreads: ["Who hid the crown?"],
+  currentScene: "The group rests at the mill.",
+  recapCount: 1,
+}
+
+const events: EventRecord[] = [
+  {
+    id: "e2",
+    type: "roll",
+    createdAt: "2026-12-01T10:05:00.000Z",
+    payload: {
+      reason: "Damage",
+      breakdown: {
+        kind: "dice",
+        expression: "2d6+3",
+        terms: [
+          {
+            kind: "dice",
+            sign: 1,
+            count: 2,
+            sides: 6,
+            subtotal: 9,
+            rolls: [
+              { value: 4, kept: true },
+              { value: 5, kept: true },
+            ],
+          },
+          { kind: "constant", value: 3 },
+        ],
+        total: 12,
+        critical: false,
+      },
+    },
+  },
+  {
+    id: "e1",
+    type: "puzzle",
+    createdAt: "2026-12-01T10:01:00.000Z",
+    payload: { puzzleId: "star-lock", action: "attempt_correct" },
+  },
+]
+
+function open(path: string) {
+  act(() => {
+    window.history.pushState(null, "", path)
+  })
+}
+
+beforeEach(() => {
+  vi.mocked(data.watchOwner).mockImplementation((onChange) => {
+    onChange({ uid: "alice", displayName: null })
+    return () => undefined
+  })
+  vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
+    onData(campaign)
+    return () => undefined
+  })
+  vi.mocked(data.watchCharacters).mockImplementation((_id, onData) => {
+    onData([{ id: "k1", createdAt: "2026-12-01T10:00:00.000Z", sheet: woundedFighter() }])
+    return () => undefined
+  })
+  vi.mocked(data.watchEvents).mockImplementation((_id, _count, onData) => {
+    onData(events)
+    return () => undefined
+  })
+})
+
+afterEach(() => {
+  document.documentElement.className = ""
+  vi.resetAllMocks()
+})
+
+it("shows the party, the feed, the scene and the owner-only recap on the owner page", () => {
+  open("/campaigns/c1")
+  render(<App />)
+  expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.getByText("The group rests at the mill.")).toBeInTheDocument()
+  expect(screen.getByText("The heroes found the crown in the cellar.")).toBeInTheDocument()
+  expect(screen.getByText("Who hid the crown?")).toBeInTheDocument()
+  expect(screen.getByRole("link", { name: "Table view" })).toHaveAttribute("href", "/campaigns/c1/table")
+  expect(data.watchEvents).toHaveBeenCalledWith("c1", 5, expect.any(Function), expect.any(Function))
+})
+
+it("shows the latest event in full and the previous ones as summaries", () => {
+  open("/campaigns/c1")
+  render(<App />)
+  expect(
+    within(screen.getByRole("region", { name: "Latest event" })).getByText(/Damage: 2d6 \(4, 5\) \+ 3 = 12/),
+  ).toBeInTheDocument()
+  expect(
+    within(screen.getByRole("list", { name: "Previous events" })).getByText("Puzzle star-lock: answered correctly"),
+  ).toBeInTheDocument()
+})
+
+it("applies the pack theme on the campaign pages only", () => {
+  open("/campaigns/c1")
+  const view = render(<App />)
+  expect(document.documentElement).toHaveClass("theme-ancient-runes")
+  view.unmount()
+  expect(document.documentElement).not.toHaveClass("theme-ancient-runes")
+  open("/")
+  vi.mocked(data.watchOwnerCampaigns).mockImplementation((_uid, onData) => {
+    onData([campaign])
+    return () => undefined
+  })
+  render(<App />)
+  expect(document.documentElement).not.toHaveClass("theme-ancient-runes")
+})
+
+it("keeps the readable font for descriptions, the scene and the feed on the campaign page", () => {
+  open("/campaigns/c1")
+  render(<App />)
+  for (const text of [
+    screen.getByText("Pack aethermoor"),
+    screen.getByText("The group rests at the mill."),
+    screen.getByText(/Damage: 2d6/),
+    screen.getByText("The heroes found the crown in the cellar."),
+  ]) {
+    expect(text.closest(".retro, .font-pixel")).toBeNull()
+  }
+  expect(screen.getByText("The Lost Crown").closest(".retro")).not.toBeNull()
+})
+
+it("shows the table view without the recap summary or the open threads", () => {
+  open("/campaigns/c1/table")
+  render(<App />)
+  expect(screen.getByText("The group rests at the mill.")).toBeInTheDocument()
+  expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.getByText(/Damage: 2d6/)).toBeInTheDocument()
+  expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Who hid the crown/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Open threads/)).not.toBeInTheDocument()
+  expect(screen.queryByRole("link", { name: "Table view" })).not.toBeInTheDocument()
+  expect(screen.queryAllByRole("link")).toHaveLength(0)
+  expect(document.documentElement).toHaveClass("theme-ancient-runes")
+})
+
+it("needs the owner session for the table view", () => {
+  open("/campaigns/c1/table")
+  vi.mocked(data.watchOwner).mockImplementation((onChange) => {
+    onChange(null)
+    return () => undefined
+  })
+  render(<App />)
+  expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument()
+  expect(screen.queryByText("The group rests at the mill.")).not.toBeInTheDocument()
+})
+
+it("shows the pack cover as a banner on the owner page and the table view", () => {
+  for (const path of ["/campaigns/c1", "/campaigns/c1/table"]) {
+    open(path)
+    const view = render(<App />)
+    const cover = view.container.querySelector<HTMLImageElement>('[data-slot="pack-cover"]')
+    expect(cover?.getAttribute("src")).toMatch(/cover.*\.svg|^data:image\/svg/)
+    view.unmount()
+  }
+})
+
+it("shows no banner for a pack without a cover", () => {
+  vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
+    onData({ ...campaign, packId: "no-such-pack" })
+    return () => undefined
+  })
+  open("/campaigns/c1")
+  const view = render(<App />)
+  expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
+})

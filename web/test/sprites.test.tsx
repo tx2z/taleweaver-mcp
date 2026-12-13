@@ -1,0 +1,73 @@
+import { render, screen } from "@testing-library/react"
+import { expect, it } from "vitest"
+import { PartyCard } from "../src/components/PartyCard"
+import { classIcon, conditionIcon, eventIcon, eventKind, portrait, spriteTiles } from "../src/lib/sprites"
+import { woundedFighter } from "./fixtures"
+
+const createdAt = "2026-12-01T10:00:00.000Z"
+
+it("has an image for every tile the tables can return", () => {
+  const files = import.meta.glob("../src/assets/kenney/tile_*.png", { query: "?url", import: "default", eager: true })
+  for (const tile of spriteTiles) {
+    expect(Object.keys(files)).toContain(`../src/assets/kenney/tile_${String(tile).padStart(4, "0")}.png`)
+  }
+  for (const id of ["fighter", "rogue", "wizard", "cleric", "unknown"]) {
+    expect(classIcon(id)).not.toBe("")
+    expect(portrait("human", id)).not.toBe("")
+  }
+  for (const id of ["poisoned", "charmed", "frightened", "restrained", "exhaustion 2", "blinded"]) {
+    expect(conditionIcon(id)).not.toBe("")
+  }
+})
+
+it("uses distinct sprites per class and a fallback for unknown ids", () => {
+  const icons = ["fighter", "rogue", "wizard", "cleric"].map(classIcon)
+  expect(new Set(icons).size).toBe(4)
+  expect(classIcon("bard")).toBe(conditionIcon("something-new"))
+  expect(portrait("human", "wizard")).not.toBe(portrait("human", "fighter"))
+  expect(portrait("dwarf", "wizard")).not.toBe(portrait("human", "wizard"))
+  expect(portrait("human", "bard")).not.toBe(portrait("human", "fighter"))
+  expect(portrait("human", "bard")).toBe(portrait("elf", "artificer"))
+  expect(conditionIcon("poisoned")).not.toBe(conditionIcon("blinded"))
+})
+
+it("classifies events for their icon", () => {
+  const breakdown = (kind: "attack_roll" | "saving_throw" | "ability_check") => ({
+    kind,
+    mode: "none" as const,
+    rolls: [10],
+    die: 10,
+    modifiers: [],
+    total: 10,
+  })
+  const check = (kind: "attack_roll" | "saving_throw" | "ability_check") => ({
+    type: "check" as const,
+    createdAt,
+    payload: { characterId: "k", characterName: "Lyra", label: "x", breakdown: breakdown(kind) },
+  })
+  const change = (type: "damage" | "heal" | "xp") => ({
+    type: "character_change" as const,
+    createdAt,
+    payload: { characterId: "k", characterName: "Lyra", changes: [{ type, text: "t" }] },
+  })
+  expect(eventKind(check("attack_roll"))).toBe("attack")
+  expect(eventKind(check("saving_throw"))).toBe("save")
+  expect(eventKind(check("ability_check"))).toBe("check")
+  expect(eventKind(change("damage"))).toBe("damage")
+  expect(eventKind(change("heal"))).toBe("heal")
+  expect(eventKind(change("xp"))).toBe("other")
+  expect(eventKind({ type: "puzzle", createdAt, payload: { puzzleId: "p", action: "attempt_correct" } })).toBe("puzzle")
+  expect(eventKind({ type: "recap", createdAt, payload: { n: 1 } })).toBe("recap")
+  expect(eventIcon(check("attack_roll"))).not.toBe(eventIcon(check("saving_throw")))
+})
+
+it("shows the portrait, class icon and condition icon on the party card, scaled without smoothing", () => {
+  const { container } = render(<PartyCard sheet={woundedFighter()} />)
+  const sprites = container.querySelectorAll("img[data-slot='sprite']")
+  expect(sprites).toHaveLength(3)
+  for (const sprite of sprites) expect(sprite.className).toContain("[image-rendering:pixelated]")
+  expect(sprites[0]?.getAttribute("src")).toBe(portrait("dwarf", "fighter"))
+  expect(sprites[1]?.getAttribute("src")).toBe(classIcon("fighter"))
+  expect(sprites[2]?.getAttribute("src")).toBe(conditionIcon("poisoned"))
+  expect(screen.getByText("poisoned")).toBeInTheDocument()
+})

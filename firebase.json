@@ -1,23 +1,122 @@
 {
-  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
   "functions": {
     "source": "functions/dist",
     "codebase": "default",
     "predeploy": ["pnpm --filter @taleweaver/functions build"]
   },
   "hosting": {
-    "public": "hosting",
+    "public": "web/dist",
+    "predeploy": ["pnpm --filter @taleweaver/web build"],
     "rewrites": [
-      { "source": "/.well-known/**", "function": { "functionId": "mcp", "region": "europe-west1" } },
-      { "source": "**", "function": { "functionId": "mcp", "region": "europe-west1" } }
+      {
+        "source": "/mcp",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/authorize",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/token",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/register",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/login/callback",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/.well-known/**",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "/api/**",
+        "function": {
+          "functionId": "mcp",
+          "region": "europe-west1"
+        }
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "{/,/index.html,/campaigns/**}",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com http://127.0.0.1:9299 http://127.0.0.1:8280; frame-src 'self' http://127.0.0.1:9299; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      },
+      {
+        "source": "/assets/*.svg",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; style-src 'unsafe-inline'"
+          }
+        ]
+      }
     ]
   },
   "emulators": {
-    "auth": { "host": "127.0.0.1", "port": 9299 },
-    "firestore": { "host": "127.0.0.1", "port": 8280 },
-    "functions": { "host": "127.0.0.1", "port": 5081 },
-    "hosting": { "host": "127.0.0.1", "port": 5080 },
-    "ui": { "enabled": true, "host": "127.0.0.1", "port": 4300 },
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9299
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8280
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5081
+    },
+    "hosting": {
+      "host": "127.0.0.1",
+      "port": 5080
+    },
+    "ui": {
+      "enabled": true,
+      "host": "127.0.0.1",
+      "port": 4300
+    },
     "singleProjectMode": true
   }
 }
