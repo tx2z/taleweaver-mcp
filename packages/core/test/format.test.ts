@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest"
-import { d20Test, formatBreakdown, rollDice, type D20TestInput } from "../src/index.js"
+import {
+  attackText,
+  d20Test,
+  formatBreakdown,
+  hitPointsText,
+  rollDice,
+  signed,
+  type D20TestInput,
+  type DerivedAttack,
+} from "../src/index.js"
 import { fixedRng } from "./fixed-rng.js"
 
 function d20Line(input: Partial<D20TestInput>, rolls: number[]): string {
@@ -114,5 +123,23 @@ describe("formatBreakdown: natural d20 in free rolls", () => {
     expect(diceLine({ expression: "1d20+1d20" }, [20, 3])).not.toContain("natural")
     expect(diceLine({ expression: "2d20" }, [20, 20])).not.toContain("natural")
     expect(diceLine({ expression: "1d8" }, [8])).not.toContain("natural")
+  })
+})
+
+describe("sheet text helpers", () => {
+  it("signs numbers", () => {
+    expect([signed(3), signed(0), signed(-1)]).toEqual(["+3", "+0", "-1"])
+  })
+
+  it("writes hit points with temporary ones only when present", () => {
+    expect(hitPointsText({ current: 5, max: 13, temp: 0 })).toBe("HP 5/13")
+    expect(hitPointsText({ current: 5, max: 13, temp: 3 })).toBe("HP 5/13 (+3 temp)")
+  })
+
+  it("writes an attack, optionally under another label", () => {
+    const attack = { name: "Greatsword", modifier: 5, damage: { dice: "2d6", modifier: 3, type: "slashing" } }
+    const flat = { ...attack, modifier: 2, damage: { dice: "1d4", modifier: 0, type: "piercing" } }
+    expect(attackText(attack as DerivedAttack)).toBe("Greatsword +5 to hit, 2d6+3 slashing")
+    expect(attackText(flat as DerivedAttack, "Dagger (id dagger)")).toBe("Dagger (id dagger) +2 to hit, 1d4 piercing")
   })
 })

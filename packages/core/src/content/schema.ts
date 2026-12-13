@@ -15,6 +15,16 @@ export const languageCodeSchema = z
   .string()
   .regex(/^[a-z]{2}(?:-[A-Z]{2})?$/, "language must look like es, en or pt-BR.")
 
+/** 8bitcn themes the web ships; `default` is the base look. The only list of theme ids. */
+export const packThemes = ["default", "ancient-runes"] as const
+export const packThemeSchema = z.enum(packThemes)
+export type PackTheme = z.infer<typeof packThemeSchema>
+
+/** Name of an image inside the pack folder, e.g. `cover.svg`. */
+export const packCoverSchema = z
+  .string()
+  .regex(/^[\w-]+\.(?:png|svg|webp)$/, "cover must be a png, svg or webp file name.")
+
 const common = {
   id: idSchema,
   name: z.string().min(1),
@@ -25,7 +35,13 @@ const withSrd = { ...common, srd: idSchema.optional() }
 
 /** Frontmatter of every content file, discriminated by `type`. */
 export const metaSchema = z.discriminatedUnion("type", [
-  z.strictObject({ ...common, type: z.literal("pack"), language: languageCodeSchema }),
+  z.strictObject({
+    ...common,
+    type: z.literal("pack"),
+    language: languageCodeSchema,
+    theme: packThemeSchema.optional(),
+    cover: packCoverSchema.optional(),
+  }),
   z.strictObject({ ...common, type: z.literal("location") }),
   z.strictObject({ ...withSrd, type: z.literal("npc") }),
   z.strictObject({ ...withSrd, type: z.literal("creature") }),

@@ -1,3 +1,4 @@
+import type { DerivedAttack } from "./character/derived.js"
 import type { D20Breakdown } from "./d20.js"
 import type { DiceBreakdown, DiceTermResult } from "./dice.js"
 
@@ -61,4 +62,18 @@ function formatD20(breakdown: D20Breakdown): string {
 /** One short English line that can be read aloud, e.g. `d20 (12) + DEX 3 = 15 vs DC 13: success`. */
 export function formatBreakdown(breakdown: Breakdown): string {
   return breakdown.kind === "dice" ? formatDice(breakdown) : formatD20(breakdown)
+}
+
+/** A number with an explicit sign, e.g. `+3` or `-1`. */
+export const signed = (value: number): string => (value >= 0 ? `+${String(value)}` : String(value))
+
+/** Hit points as `HP 5/13`, with `(+3 temp)` when there are temporary Hit Points. */
+export function hitPointsText({ current, max, temp }: { current: number; max: number; temp: number }): string {
+  return `HP ${String(current)}/${String(max)}${temp > 0 ? ` (+${String(temp)} temp)` : ""}`
+}
+
+/** An attack as `Greatsword +5 to hit, 2d6+3 slashing`; `label` replaces the weapon name. */
+export function attackText(attack: DerivedAttack, label: string = attack.name): string {
+  const { dice, modifier, type } = attack.damage
+  return `${label} ${signed(attack.modifier)} to hit, ${dice}${modifier === 0 ? "" : signed(modifier)} ${type}`
 }

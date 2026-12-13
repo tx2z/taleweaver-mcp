@@ -1,12 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   ESSENTIAL_RULE_IDS,
+  isProblem,
   loadPack,
   loadRules,
   lookup,
   packSummary,
+  parseDocument,
   type ContentFile,
   type PuzzleDoc,
   type RulesLibrary,
@@ -29,6 +31,28 @@ function loadRealRules(): RulesLibrary {
 }
 
 describe("real content", () => {
+  it("pack images contain no active content", () => {
+    const active = /<script|\son[a-z]+\s*=|<foreignObject|javascript:/i
+    const packsDir = join(repoRoot, "packs")
+    const images = readdirSync(packsDir, { recursive: true, encoding: "utf8" }).filter((entry) =>
+      entry.endsWith(".svg"),
+    )
+    expect(images.length).toBeGreaterThan(0)
+    for (const image of images) expect(readFileSync(join(packsDir, image), "utf8")).not.toMatch(active)
+  })
+
+  it("every pack cover is a file in the pack folder", () => {
+    const packsDir = join(repoRoot, "packs")
+    for (const entry of readdirSync(packsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+      const manifest = parseDocument({
+        path: "pack.md",
+        content: readFileSync(join(packsDir, entry.name, "pack.md"), "utf8"),
+      })
+      const cover = !isProblem(manifest) && manifest.meta.type === "pack" ? manifest.meta.cover : undefined
+      if (cover !== undefined) expect(existsSync(join(packsDir, entry.name, cover))).toBe(true)
+    }
+  })
+
   it("rules pass validation and contain the essential rules", () => {
     const rules = loadRealRules()
     for (const id of ESSENTIAL_RULE_IDS) expect(rules.byId.get(id)?.meta.type).toBe("rule")

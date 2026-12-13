@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { isProblem, parseDocument, splitSections } from "../../src/content/index.js"
-import { doc, puzzleFile } from "./fixtures.js"
+import { isProblem, packThemes, parseDocument, splitSections } from "../../src/content/index.js"
+import { doc, packFile, puzzleFile } from "./fixtures.js"
 
 describe("splitSections", () => {
   it("keeps preamble and ## sections in order, leaving ### inside", () => {
@@ -60,5 +60,43 @@ describe("parseDocument", () => {
   it("rejects a hint requirement with an unknown kind", () => {
     const content = `---\nid: a\ntype: puzzle\nname: A\ntags: []\nrelated: []\nanswers: [x]\nhints:\n  - text: t\n    requires: { kind: luck, name: n, dc: 5 }\n---\n`
     expect(isProblem(parseDocument({ path: "puzzles/a.md", content }))).toBe(true)
+  })
+})
+
+describe("pack theme", () => {
+  const withTheme = (theme: string) => {
+    const file = packFile()
+    return { ...file, content: file.content.replace("language: en\n", `language: en\ntheme: ${theme}\n`) }
+  }
+
+  it("is optional", () => {
+    const result = parseDocument(packFile())
+    expect(!isProblem(result) && result.meta.type === "pack" && result.meta.theme).toBeUndefined()
+  })
+
+  it.each(packThemes)("accepts the shipped theme %s", (theme) => {
+    const result = parseDocument(withTheme(theme))
+    expect(!isProblem(result) && result.meta.type === "pack" && result.meta.theme).toBe(theme)
+  })
+
+  it("rejects a theme that is not shipped", () => {
+    const result = parseDocument(withTheme("neon-city"))
+    expect(isProblem(result) && result.message).toMatch(/theme/)
+  })
+})
+
+describe("pack cover", () => {
+  const withCover = (cover: string) => {
+    const file = packFile()
+    return { ...file, content: file.content.replace("language: en\n", `language: en\ncover: ${cover}\n`) }
+  }
+
+  it.each(["cover.svg", "banner-1.png", "art.webp"])("accepts %s", (cover) => {
+    const result = parseDocument(withCover(cover))
+    expect(!isProblem(result) && result.meta.type === "pack" && result.meta.cover).toBe(cover)
+  })
+
+  it.each(["cover.gif", "../cover.svg", "art/cover.png", "cover"])("rejects %s", (cover) => {
+    expect(isProblem(parseDocument(withCover(cover)))).toBe(true)
   })
 })

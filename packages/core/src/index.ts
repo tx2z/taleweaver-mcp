@@ -21,7 +21,7 @@ export {
   type DiceTerm,
   type DiceTermResult,
 } from "./dice.js"
-export { formatBreakdown, type Breakdown } from "./format.js"
+export { attackText, formatBreakdown, hitPointsText, signed, type Breakdown } from "./format.js"
 export { err, ok, type DomainError, type Result } from "./result.js"
 export type { Rng } from "./rng.js"
 export * from "./srd/index.js"
@@ -59,3 +59,17 @@ export { notableItems } from "./character/notable-items.js"
 export { isDead } from "./character/change-support.js"
 export { isDying, partyLevel } from "./character/party.js"
 export * from "./content/index.js"
+export {
+  campaignSchema,
+  characterDocSchema,
+  eventSchema,
+  recapSchema,
+  toCharacterRecord,
+  type Campaign,
+  type CampaignRecord,
+  type CharacterDoc,
+  type CharacterRecord,
+  type EventData,
+  type EventRecord,
+  type RecapDoc,
+} from "./documents.js"
