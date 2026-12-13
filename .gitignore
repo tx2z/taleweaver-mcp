@@ -9,3 +9,4 @@ lib
 !.env.taleweaver-mcp
 !.envrc
 *.local
+.firebase/
