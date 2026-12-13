@@ -23,7 +23,7 @@ No es objetivo ahora: negocio, monetización, gestión de muchos usuarios. El di
 |---|---|
 | Quién hace de DM | La IA del cliente de chat (Claude Desktop u otro cliente con soporte MCP). Todo debe funcionar con cualquier modelo. |
 | Interacción | Todo pasa por el chat. Si se tira en otra pantalla o con dados físicos, se le dice a la IA ("ya he tirado" / "he sacado un 14") y ella lo lee con una herramienta. |
-| Servidor | MCP **remoto** en **Firebase Cloud Functions** (2ª gen), plan **Blaze** (se espera quedar dentro de la cuota gratuita; alerta de presupuesto de 1 €). |
+| Servidor | MCP **remoto** en **Firebase Cloud Functions** (2ª gen), plan **Blaze** (se espera quedar dentro de la cuota gratuita; alerta de presupuesto de 10 €). |
 | Datos | **Firestore** para el estado de las partidas. Packs y reglas en markdown dentro del repo, desplegados con la función. |
 | Web de apoyo | **Firebase Hosting**, tiempo real con suscripciones de Firestore. Fase 2 en adelante. |
 | Auth del MCP | **OAuth 2.1** sobre **Firebase Auth** (login con Google). Permite que otros lo usen creándose una cuenta. |
