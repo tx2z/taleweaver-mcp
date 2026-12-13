@@ -1,0 +1,25 @@
+---
+id: fort-ironhold
+type: location
+name: Fort Ironhold
+tags: [fort, military]
+related: [captain-thorne, swift-boots, mirror-shield, mistmoors, fort-ironhold-scenes]
+---
+
+## Description
+
+Military outpost protecting the realm's border.
+
+## Details
+
+Key features:
+- Training grounds
+- Armory
+- Watch tower
+- Commander's hall
+
+## Hooks
+
+- Spy infiltration
+- Siege preparation
+- Missing scouts
