@@ -2,15 +2,16 @@
 id: swift-boots
 type: item
 name: Swift Boots
-tags: [item, common]
+srd: boots-of-striding-and-springing
+tags: [item, magic, uncommon]
 related: [fort-ironhold-scenes]
 ---
 
 ## Description
 
-Run twice as fast for one scene.
+Light leather boots with tiny silver wings stitched at the heels. Their wearer strides tirelessly and leaps like a hare.
 
 ## Stats
 
-- Category: common
-- Usage limit: per scene
+- Rarity: Uncommon
+- Requires attunement

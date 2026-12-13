@@ -3,7 +3,7 @@ id: floating-gardens-scenes
 type: adventure
 name: Floating Gardens Scenes
 tags: [gardens, start, scenes]
-related: [floating-gardens]
+related: [floating-gardens, shadow-wisps]
 ---
 
 ## Details
@@ -30,7 +30,7 @@ Player options:
 
 ### Rare Flower
 
-A rare bloom opens only at noon, and its pollen can mend broken spells. The gardener asks you to guard it from Mischief Wisps.
+A rare bloom opens only at noon, and its pollen can mend broken spells. The gardener asks you to guard it from Shadow Wisps.
 
 Player options:
 - Guard the bloom

@@ -2,7 +2,8 @@
 id: mimic-chests
 type: creature
 name: Mimic Chests
-tags: [creature, medium]
+srd: mimic
+tags: [creature, cr-2]
 related: []
 ---
 
@@ -12,11 +13,11 @@ Shapeshifters that disguise as treasure chests.
 
 ## Details
 
-- Abilities: Surprise attack, Sticky surface, Swallow small items
+- Behavior: Wait disguised as a chest, stick to whatever touches them, swallow small items
 - Motivation: Ambush prey, protect real treasure
 - Kid-friendly note: Googly eyes and silly tongue, comedic
 
 ## Stats
 
-- Difficulty: Medium
-- Dice type: d8
+- SRD stat block: Mimic (CR 2, 450 XP)
+- A tougher fight for level 1; better suited to level 2-3 parties.

@@ -6,7 +6,7 @@ tags: [legacy, classes]
 related: []
 ---
 
-These 5 custom classes are kept from the original app; they will later be mapped to SRD 5.2 classes.
+These 5 custom classes from the original app are reference only; the pack uses the SRD 5.2 classes (Fighter, Rogue, Wizard, Cleric).
 
 ## Spell Weaver
 

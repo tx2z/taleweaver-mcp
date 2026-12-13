@@ -30,7 +30,7 @@ Two ley lines knot together in a glowing spiral, disrupting the lantern magic. T
 Player options:
 - Untie the knot
 - Channel magic into it
-- Ask a Spell Weaver
+- Ask a wizard
 
 ### 3. Lights Restored
 

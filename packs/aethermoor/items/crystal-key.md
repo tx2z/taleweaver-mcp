@@ -8,8 +8,4 @@ related: [crystal-key-quest]
 
 ## Description
 
-Opens magical locks.
-
-## Stats
-
-- Category: quest
+A key of living crystal, made to open magical locks.

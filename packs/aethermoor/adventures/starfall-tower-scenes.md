@@ -3,7 +3,7 @@ id: starfall-tower-scenes
 type: adventure
 name: Starfall Tower Scenes
 tags: [tower, scenes]
-related: [starfall-tower]
+related: [starfall-tower, star-lock]
 ---
 
 ## Details
@@ -13,6 +13,8 @@ Each scene lists the situation and the actions players can attempt; outcomes are
 ### Tower Cry
 
 An echoing plea rises from the tower's upper level. Dust swirls as a broken stairwell shifts, revealing a trapped apprentice and a humming portal nearby.
+
+The stairs to the Portal Room are sealed by a star dial: use the puzzle star-lock.
 
 Player options:
 - Help the apprentice

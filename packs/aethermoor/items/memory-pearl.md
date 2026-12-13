@@ -8,8 +8,4 @@ related: [sunken-temple-scenes, mistmoors-scenes]
 
 ## Description
 
-Stores one memory or message.
-
-## Stats
-
-- Category: quest
+A milky pearl that can hold one memory or message for whoever finds it.

@@ -2,14 +2,15 @@
 id: translator-lens
 type: item
 name: Translator Lens
-tags: [item, common]
+srd: helm-of-comprehending-languages
+tags: [item, magic, uncommon]
 related: [crystal-caves-scenes]
 ---
 
 ## Description
 
-Read any language.
+A rune-etched lens set into the brow of a leather cap. Strange writing looks familiar through it, and foreign words sound like home.
 
 ## Stats
 
-- Category: common
+- Rarity: Uncommon

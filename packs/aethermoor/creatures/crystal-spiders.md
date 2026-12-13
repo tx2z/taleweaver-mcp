@@ -2,7 +2,8 @@
 id: crystal-spiders
 type: creature
 name: Crystal Spiders
-tags: [creature, medium]
+srd: giant-spider
+tags: [creature, cr-1]
 related: [crystal-caves]
 ---
 
@@ -12,11 +13,11 @@ Transparent arachnids that refract light beautifully.
 
 ## Details
 
-- Abilities: Web traps, Climb any surface, Create illusions with light
+- Behavior: Spin webs that sparkle, climb any surface, scatter light into shimmering patterns
 - Motivation: Collect shiny objects for nests
 - Kid-friendly note: Beautiful rather than scary, like living jewelry
 
 ## Stats
 
-- Difficulty: Medium
-- Dice type: d8
+- SRD stat block: Giant Spider (CR 1, 200 XP)
+- Describe the Giant Spider stat block as crystal-clear.

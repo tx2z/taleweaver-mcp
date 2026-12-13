@@ -2,7 +2,8 @@
 id: mist-phantoms
 type: creature
 name: Mist Phantoms
-tags: [creature, medium]
+srd: specter
+tags: [creature, cr-1]
 related: [mistmoors, mist-crown]
 ---
 
@@ -12,11 +13,11 @@ Ethereal beings made of fog and lost memories.
 
 ## Details
 
-- Abilities: Pass through objects, Create illusions, Steal memories temporarily
+- Behavior: Drift through walls and creatures, flicker into illusions, borrow memories
 - Motivation: Seek their lost identities
 - Kid-friendly note: Mysterious, not malicious
 
 ## Stats
 
-- Difficulty: Medium
-- Dice type: d8
+- SRD stat block: Specter (CR 1, 200 XP)
+- Describe the Specter stat block as drifting fog; it is hindered by sunlight.

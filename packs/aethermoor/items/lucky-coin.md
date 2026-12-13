@@ -2,15 +2,16 @@
 id: lucky-coin
 type: item
 name: Lucky Coin
-tags: [item, starting]
+srd: stone-of-good-luck
+tags: [item, magic, uncommon]
 related: [missing-pig]
 ---
 
 ## Description
 
-Reroll one die per adventure.
+A polished agate carved into the shape of a coin, always warm in the pocket. Its owner tends to land on their feet.
 
 ## Stats
 
-- Category: starting
-- Usage limit: once per adventure
+- Rarity: Uncommon
+- Requires attunement

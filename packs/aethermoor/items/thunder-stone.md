@@ -2,15 +2,10 @@
 id: thunder-stone
 type: item
 name: Thunder Stone
-tags: [item, common]
+tags: [item, magic]
 related: []
 ---
 
 ## Description
 
-Creates loud noise to distract.
-
-## Stats
-
-- Category: common
-- Usage limit: one use
+A grey stone that rumbles like distant thunder when struck, handy for making a distraction.

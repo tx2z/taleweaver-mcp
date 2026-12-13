@@ -2,7 +2,8 @@
 id: corrupted-treants
 type: creature
 name: Corrupted Treants
-tags: [creature, hard]
+srd: awakened-tree
+tags: [creature, cr-2]
 related: [whispering-woods]
 ---
 
@@ -12,11 +13,11 @@ Once-peaceful tree shepherds twisted by dark magic.
 
 ## Details
 
-- Abilities: Control roots and vines, Very tough bark, Regenerate in nature
+- Behavior: Command roots and vines, shrug off most blows with thick bark
 - Motivation: Spread corruption, protect tainted groves
 - Kid-friendly note: Sad rather than evil, can be healed
 
 ## Stats
 
-- Difficulty: Hard
-- Dice type: d10
+- SRD stat block: Awakened Tree (CR 2, 450 XP)
+- Boss-style encounter for level 1-3 parties; healing the corruption is the intended solution.

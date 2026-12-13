@@ -2,14 +2,10 @@
 id: compass-of-truth
 type: item
 name: Compass of Truth
-tags: [item, starting]
+tags: [item, magic]
 related: [sunken-temple-scenes]
 ---
 
 ## Description
 
-Points to what you seek.
-
-## Stats
-
-- Category: starting
+A brass compass whose needle ignores north and points toward whatever its holder truly seeks.

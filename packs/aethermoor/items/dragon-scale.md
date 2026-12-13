@@ -2,15 +2,10 @@
 id: dragon-scale
 type: item
 name: Dragon Scale
-tags: [item, rare]
+tags: [item, magic]
 related: [dragons-rest-scenes]
 ---
 
 ## Description
 
-Immune to fire for one scene.
-
-## Stats
-
-- Category: rare
-- Usage limit: per scene
+A shimmering scale shed by a dragon, warm to the touch and said to hold the memory of flame.

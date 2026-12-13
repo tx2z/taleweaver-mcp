@@ -14,7 +14,7 @@ Classic high fantasy adventure.
 
 Aethermoor is a realm where magic flows through ancient ley lines that connect mystical standing stones across the land. Once united under the benevolent Council of Five Mages, the realm now exists as a collection of five allied kingdoms, each protecting their own territories while maintaining bonds of friendship forged through shared trials.
 
-The land itself is alive with wonder, from the Whispering Woods where trees share ancient secrets, to the Crystal Peaks where dragons once made their homes. Magic is neither purely good nor evil here; it simply exists, waiting to be shaped by those with the knowledge and courage to wield it.
+The land itself is alive with wonder, from the Whispering Woods where trees share ancient secrets, to the Dragon's Rest Mountains where dragons once made their homes. Magic is neither purely good nor evil here; it simply exists, waiting to be shaped by those with the knowledge and courage to wield it.
 
 Twenty years have passed since the Great Shadow was banished. The heroes of that time have become legends, their deeds sung in tavern halls and taught to young apprentices in the Mage Towers. But peace has made the realm complacent. Ancient seals weaken, forgotten ruins stir with activity, and strange portents trouble the wise. This is an age of new heroes: ordinary folk (a humble villager, wandering merchant, curious scholar or brave guard) called to extraordinary deeds.
 
@@ -28,7 +28,7 @@ Twenty years have passed since the Great Shadow was banished. The heroes of that
 
 ## Tone and themes
 
-Heroic, wondrous, accessible. Hopeful adventure, inclusive heroes, meaningful choices, with room for humor. See legacy/narrator-notes for narration guidance.
+Heroic, wondrous, accessible. Hopeful adventure, inclusive heroes, meaningful choices, with room for humor. See legacy/narrator-notes for narration guidance only; its dice and combat sections are superseded by the SRD 5.2.1.
 
 ## Age guidance
 
@@ -57,10 +57,9 @@ goblin-scouts, stone-guardians, shadow-wisps, dire-wolves, crystal-spiders, corr
 
 ## Items
 
-Starting: glowstone-lantern, lucky-coin, healing-potion, rope-of-returning, compass-of-truth.
-Common: thunder-stone, feather-token, mirror-shield, swift-boots, translator-lens.
-Rare: bag-of-endless-snacks, cloak-of-shadows, sending-stones, wand-of-small-wonders, dragon-scale.
-Quest: ancient-map, royal-seal, crystal-key, memory-pearl, seed-of-the-world-tree.
+Magic items with an SRD equivalent (the `srd` field names it): glowstone-lantern, lucky-coin, healing-potion, rope-of-returning, feather-token, swift-boots, translator-lens, cloak-of-shadows, sending-stones, wand-of-small-wonders.
+Narrative items (no rules effect): compass-of-truth, thunder-stone, mirror-shield, bag-of-endless-snacks, dragon-scale.
+Quest items (narrative): ancient-map, royal-seal, crystal-key, memory-pearl, seed-of-the-world-tree.
 
 ## Adventure hooks
 
@@ -75,4 +74,4 @@ Default starting location: millbrook-village.
 
 ## Legacy
 
-legacy/classes (5 original custom classes) and legacy/narrator-notes.
+legacy/classes (5 original custom classes, reference only) and legacy/narrator-notes (narration guidance only).

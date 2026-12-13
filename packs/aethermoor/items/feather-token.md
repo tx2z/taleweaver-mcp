@@ -2,15 +2,15 @@
 id: feather-token
 type: item
 name: Feather Token
-tags: [item, common]
+srd: feather-token
+tags: [item, magic]
 related: [festival-of-lights]
 ---
 
 ## Description
 
-Fall safely from any height.
+A silvery feather that does not drift or bend in the wind. Each one holds a single wonder; the Bird kind unfolds into a great painted bird that carries heroes safely down from any height.
 
 ## Stats
 
-- Category: common
-- Usage limit: one use
+- Rarity: Uncommon or Rare, depending on the kind of token

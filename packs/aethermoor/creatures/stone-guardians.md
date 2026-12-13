@@ -2,7 +2,8 @@
 id: stone-guardians
 type: creature
 name: Stone Guardians
-tags: [creature, medium]
+srd: animated-armor
+tags: [creature, cr-1]
 related: [sunken-temple]
 ---
 
@@ -12,11 +13,11 @@ Ancient statues animated by protective magic.
 
 ## Details
 
-- Abilities: Sturdy defense, Slow but strong attacks, Immune to mind effects
+- Behavior: Stand sturdy and strike slowly but hard; deaf to charm and fear
 - Motivation: Protect their assigned location
 - Kid-friendly note: Gentle unless threatened, make grinding stone sounds
 
 ## Stats
 
-- Difficulty: Medium
-- Dice type: d8
+- SRD stat block: Animated Armor (CR 1, 200 XP)
+- Describe the Animated Armor stat block as a living statue.

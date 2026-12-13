@@ -2,14 +2,10 @@
 id: mirror-shield
 type: item
 name: Mirror Shield
-tags: [item, common]
+tags: [item, magic]
 related: [fort-ironhold-scenes]
 ---
 
 ## Description
 
-Reflects magical attacks.
-
-## Stats
-
-- Category: common
+A shield polished until its face shows reflections as clear as a still pond.

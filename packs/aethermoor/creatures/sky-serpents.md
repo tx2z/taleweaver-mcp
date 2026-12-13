@@ -2,7 +2,8 @@
 id: sky-serpents
 type: creature
 name: Sky Serpents
-tags: [creature, medium-hard]
+srd: couatl
+tags: [creature, cr-4]
 related: [dragons-rest-mountains]
 ---
 
@@ -12,11 +13,11 @@ Feathered snakes that swim through air like water.
 
 ## Details
 
-- Abilities: Fly, Create wind gusts, Minor weather control
+- Behavior: Fly gracefully, stir gusts of wind, hint at the weather to come
 - Motivation: Protect sacred sites, curious about travelers
 - Kid-friendly note: Majestic and wise, not aggressive
 
 ## Stats
 
-- Difficulty: Medium-Hard
-- Dice type: d8
+- SRD stat block: Couatl (CR 4, 1,100 XP)
+- Boss-level creature far above a level 1-3 party. Run it as a social or story encounter, not a fight.

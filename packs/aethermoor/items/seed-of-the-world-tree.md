@@ -8,9 +8,4 @@ related: []
 
 ## Description
 
-Can grow anywhere instantly.
-
-## Stats
-
-- Category: quest
-- Usage limit: one use
+A golden seed said to grow anywhere, in an instant, if the world needs it.

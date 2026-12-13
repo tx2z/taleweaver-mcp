@@ -2,15 +2,15 @@
 id: healing-potion
 type: item
 name: Healing Potion
-tags: [item, starting]
+srd: potion-of-healing
+tags: [item, magic, common]
 related: []
 ---
 
 ## Description
 
-Restore 3 hearts.
+A small corked vial of red liquid that glimmers when shaken, brewed to mend scrapes and bruises.
 
 ## Stats
 
-- Category: starting
-- Usage limit: one use
+- Rarity: Common

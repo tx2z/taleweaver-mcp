@@ -3,7 +3,7 @@ id: starfall-tower
 type: location
 name: Starfall Tower
 tags: [tower, ruins]
-related: [starfall-tower-scenes, towers-call]
+related: [starfall-tower-scenes, towers-call, star-lock]
 ---
 
 ## Description

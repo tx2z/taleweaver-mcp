@@ -2,14 +2,10 @@
 id: bag-of-endless-snacks
 type: item
 name: Bag of Endless Snacks
-tags: [item, rare]
+tags: [item, magic]
 related: []
 ---
 
 ## Description
 
-Never run out of food.
-
-## Stats
-
-- Category: rare
+A patched satchel that always seems to hold one more snack.

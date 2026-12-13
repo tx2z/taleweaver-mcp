@@ -3,7 +3,7 @@ id: sunken-temple-scenes
 type: adventure
 name: Sunken Temple Scenes
 tags: [temple, scenes]
-related: [sunken-temple, stone-guardians, compass-of-truth, memory-pearl, crystal-key-quest]
+related: [sunken-temple, vault-of-echoes-riddle, stone-guardians, compass-of-truth, memory-pearl, crystal-key-quest]
 ---
 
 ## Details
@@ -33,6 +33,8 @@ Player options:
 The water recedes just enough to reveal a sealed vault door, its surface rippling like water. A keyhole shaped like a crystal shard glints in the dim light.
 
 Available after: turning the stone dial (Rising Waters)
+
+The Riddling Sphinx guards this door: use the puzzle vault-of-echoes-riddle.
 
 Player options:
 - Insert a crystal shard

@@ -8,8 +8,4 @@ related: []
 
 ## Description
 
-Proves your authority.
-
-## Stats
-
-- Category: quest
+A heavy signet ring that proves the authority of whoever carries it.

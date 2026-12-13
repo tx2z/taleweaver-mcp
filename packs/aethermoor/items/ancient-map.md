@@ -8,8 +8,4 @@ related: [last-dragon]
 
 ## Description
 
-Shows secret locations.
-
-## Stats
-
-- Category: quest
+A weathered map whose faded ink hints at secret locations.

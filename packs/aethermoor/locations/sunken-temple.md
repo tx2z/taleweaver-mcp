@@ -3,7 +3,7 @@ id: sunken-temple
 type: location
 name: The Sunken Temple
 tags: [temple, ruins, water]
-related: [stone-guardians, memory-pearl, compass-of-truth, crystal-key, sunken-temple-scenes, crystal-key-quest]
+related: [riddling-sphinx, vault-of-echoes-riddle, stone-guardians, memory-pearl, compass-of-truth, crystal-key, sunken-temple-scenes, crystal-key-quest]
 ---
 
 ## Description
@@ -23,3 +23,4 @@ Key features:
 - Rising water
 - Guardian awakens
 - Lost artifact
+- The Riddling Sphinx guards the Vault of Echoes and asks a riddle before anyone may pass

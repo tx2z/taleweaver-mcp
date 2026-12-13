@@ -2,14 +2,15 @@
 id: sending-stones
 type: item
 name: Sending Stones
-tags: [item, rare]
+srd: sending-stones
+tags: [item, magic, uncommon]
 related: []
 ---
 
 ## Description
 
-Two rocks that let you talk at distance.
+Two smooth grey stones that are always warm to the touch. Each is carved to match the other, and holders can speak across great distances.
 
 ## Stats
 
-- Category: rare
+- Rarity: Uncommon
