@@ -125,7 +125,8 @@ Objetivo: que el compilador y las herramientas atrapen los errores antes que nos
 3. **La IA narra y decide; el servidor calcula y recuerda.** La IA elige qué tirada pedir y su dificultad (CD). El servidor tira los dados, aplica modificadores de ficha e inventario y guarda todo.
 4. **Los secretos de juego no salen del servidor.** Las soluciones de acertijos nunca se devuelven a la IA: ella envía la respuesta de los jugadores y el servidor dice si es correcta.
 5. **Respuestas explicables.** Toda tirada devuelve su desglose (`d20 (12) + DES 3 + competencia 2 + capa élfica 1 = 18 vs CD 13: éxito`), que la IA puede leer en voz alta y la web muestra.
-6. **Idioma.** Los packs pueden estar en cualquier idioma (Aethermoor está en inglés). Cada campaña tiene un `language` (por defecto `es`) y la guía de DM pide narrar en ese idioma.
+6. **Motor SRD, packs intercambiables.** El motor de reglas es el SRD 5.2.1 fiel. Los packs solo aportan contenido (lore, lugares, NPCs, aventuras, acertijos), referencian el motor por id y no definen reglas propias; así cualquier mundo compatible funciona sin tocar código.
+7. **Idioma.** Los packs pueden estar en cualquier idioma (Aethermoor está en inglés). Cada campaña tiene un `language` (por defecto `es`) y la guía de DM pide narrar en ese idioma.
 
 ## 5. Herramientas de la fase 1
 
@@ -141,11 +142,11 @@ Nombres en inglés (son código). Contratos orientativos; se afinan al implement
 | `create_character(campaign_id, sheet)` | Crea un personaje validando contra las reglas (características con array estándar o compra por puntos, clase, especie, trasfondo, competencias, equipo inicial). Devuelve la ficha calculada o los errores. |
 | `get_character(campaign_id, character)` | Ficha completa con valores derivados (modificadores, CA, bonus de competencia, habilidades). |
 | `update_character(campaign_id, character, changes)` | Cambios atómicos: PV (+/-), condiciones, objetos (añadir/quitar/equipar), monedas, XP, usos de rasgos y conjuros, descansos. Subida de nivel cuando toque. Devuelve la ficha resultante. |
-| `roll(campaign_id, expression, reason?)` | Tirada libre: `1d20`, `2d6+3`, `4d6kh3`. |
-| `check(campaign_id, character, kind, name, dc?, advantage?, die_value?)` | Prueba de característica, habilidad, salvación o ataque. Aplica todos los modificadores de la ficha y el inventario. `advantage`: `advantage` / `disadvantage` / `none`. `die_value` para dados físicos (BYOD). Devuelve desglose y, si hay CD, éxito/fallo. |
+| `roll(campaign_id, expression, critical?, die_values?, reason?)` | Tirada libre: `1d20`, `2d6+3`, `4d6kh3`. `die_values`: todos los dados físicos en orden. |
+| `check(campaign_id, character, kind, name?, dc?, advantage?, die_values?, against?, tool?, reason?)` | Prueba de característica, habilidad, salvación, ataque o iniciativa de un personaje del grupo. Aplica todos los modificadores de la ficha y el inventario. `advantage`: `advantage` / `disadvantage` / `none`. `die_values` para dados físicos (BYOD): un d20, o dos si la tirada tiene ventaja o desventaja. `tool`: id de herramienta en una prueba de característica (suma competencia si la tiene). Devuelve desglose y, si hay CD, éxito/fallo. |
 | `puzzle_attempt(campaign_id, puzzle_id, answer)` | Comprueba una respuesta. Devuelve correcto/incorrecto y, si es correcto, el texto de resolución. |
 | `puzzle_hint(campaign_id, puzzle_id)` | Devuelve la siguiente pista de la escalera. Cada pista puede exigir una prueba superada (p. ej. Investigación CD 12); el servidor lo indica. |
-| `save_recap(campaign_id, summary, open_threads, current_scene)` | Cierra la sesión: guarda el resumen de lo jugado, los hilos abiertos y dónde se quedó el grupo. La guía de DM pide llamarla al terminar y en pausas largas. |
+| `save_recap(campaign_id, summary, open_threads, current_scene)` | Cierra la sesión: guarda el resumen de toda la historia hasta ahora (condensado, fusionando el recap anterior con la sesión), los hilos abiertos y dónde se quedó el grupo. La guía de DM pide llamarla al terminar y en pausas largas. |
 
 Todas las herramientas que cambian estado registran un evento en la campaña (sección 7). Es la fuente para la web de apoyo y para depurar.
 
@@ -156,9 +157,9 @@ La entrega `start_session`. Contenido mínimo:
 - Público: niños de 9-12 años y un adulto que juega con ellos. Tono de aventura, peligro con emoción pero sin crueldad gráfica.
 - Guiado pero libre: nunca forzar el camino; ofrecer 2-3 opciones y dejar siempre abierta la opción de "otra cosa"; si los jugadores hacen algo inesperado, decir que sí y buscar la consecuencia.
 - Turnos: dar protagonismo a cada jugador por turnos, llamarlos por el nombre de su personaje.
-- Tiradas: pedirlas solo cuando el resultado es incierto y hay algo en juego; usar siempre `check`/`roll`, nunca inventar resultados; leer el desglose; aceptar dados físicos con `die_value`.
+- Tiradas: pedirlas solo cuando el resultado es incierto y hay algo en juego; usar siempre `check`/`roll`, nunca inventar resultados; leer el desglose; aceptar dados físicos con `die_values`.
 - Estado: actualizar la ficha con `update_character` cada vez que algo cambie; no llevar el estado de memoria.
-- Acertijos: nunca dar la solución; usar `puzzle_attempt` y `puzzle_hint`.
+- Acertijos: nunca dar la solución; usar `puzzle_attempt` y `puzzle_hint`, traduciendo antes la respuesta de los jugadores al idioma del pack.
 - Enseñar las reglas poco a poco, explicando cada mecánica la primera vez que aparece.
 - Cerrar con `save_recap`.
 - Narrar en el idioma de la campaña.
@@ -193,19 +194,21 @@ related: [<ids de entidades relacionadas>]
 
 Secciones del cuerpo (las que apliquen): `## Description` (lo que perciben los jugadores), `## Details` (hechos para el DM), `## Goals` (NPCs), `## Secrets` (solo DM), `## Hooks`, `## Stats`.
 
+Los objetos, criaturas y NPCs con mecánica añaden `srd: <id del SRD 5.2.1>` (p. ej. `srd: cloak-of-elvenkind`, `srd: goblin-warrior`): las reglas o el bloque de estadísticas salen del SRD (`packages/core` y `rules/`) y el pack solo aporta nombre y sabor. Una entidad sin `srd` es solo narrativa. Los packs no definen efectos propios, para que sean intercambiables. En core se codifican solo los objetos mágicos del SRD que use algún pack; el validador falla si un `srd` no existe.
+
 Los acertijos añaden al frontmatter:
 
 ```yaml
-answers: ["sombra", "la sombra"]   # respuestas aceptadas; se comparan normalizadas (minúsculas, sin acentos ni artículos)
+answers: ["shadow", "a shadow"]   # respuestas aceptadas en el idioma del pack (con sinónimos); se comparan normalizadas (minúsculas, sin acentos salvo la ñ, sin artículos ni puntuación)
 hints:
   - text: "..."
   - text: "..."
     requires: { kind: skill, name: investigation, dc: 12 }
 ```
 
-El servidor elimina `answers` y las pistas no reveladas de cualquier respuesta de `lookup`.
+El servidor elimina `answers` y las pistas no reveladas de cualquier respuesta de `lookup`. El texto que se revela al acertar va en la sección `## Resolution` del acertijo, que `lookup` tampoco devuelve. Los acertijos no usan juegos de palabras (la IA traduce el enunciado al idioma de la campaña); son de lógica, descripción o números.
 
-**Primer pack: Aethermoor**, convertido desde la app iOS anterior (`~/dev/taleweaver`, archivada). Sus clases originales están en `packs/aethermoor/legacy/classes.md`; hay que mapearlas a clases del SRD 5.2 (pregunta abierta). Aethermoor no traía acertijos: hay que escribir al menos dos para la fase 1. La conversión dejó anotadas incoherencias del original (lugares citados que no existen, NPCs sin escenas, "Crystal Peaks" frente a "Dragon's Rest Mountains"); se pulen al preparar la primera partida, no bloquean la fase 1.
+**Primer pack: Aethermoor**, convertido desde la app iOS anterior (`~/dev/taleweaver`, archivada). Sus clases originales quedan solo como referencia en `packs/aethermoor/legacy/classes.md`; el pack usa las clases del SRD (sección 8). Aethermoor no traía acertijos: hay que escribir al menos dos para la fase 1. La conversión dejó anotadas incoherencias del original (lugares citados que no existen, NPCs sin escenas, "Crystal Peaks" frente a "Dragon's Rest Mountains"); se corrigen en la fase 1, junto con la adaptación del pack al SRD.
 
 ## 7. Modelo de datos (Firestore)
 
@@ -216,13 +219,13 @@ campaigns/{campaignId}                       ownerUid, packId, name, language, c
 campaigns/{campaignId}/characters/{charId}   ficha base: name, playerName, species, class, level, xp,
                                              abilities, proficiencies, hp {max, current, temp},
                                              conditions[], inventory[], coins, featureUses, spellSlots
-campaigns/{campaignId}/events/{eventId}      type (roll | check | character_change | puzzle | recap),
+campaigns/{campaignId}/events/{eventId}      type (campaign | roll | check | character_change | puzzle | recap),
                                              payload (incluye el desglose), createdAt
 campaigns/{campaignId}/puzzles/{puzzleId}    solved, hintsRevealed, attempts
 campaigns/{campaignId}/recaps/{n}            historial de save_recap
 campaigns/{campaignId}/invites/{inviteId}    fase 2: código de QR, expira, revocado
 campaigns/{campaignId}/players/{anonUid}     fase 2: jugador anónimo y personaje elegido
-oauth_clients/*, oauth_codes/*, oauth_tokens/*   solo servidor
+oauth_clients/*, oauth_codes/*, oauth_tokens/*, oauth_pending/*   solo servidor; los secretos se guardan con hash SHA-256 (id del documento)
 ```
 
 - Los valores derivados (modificadores, CA, bonus de ataque) se calculan en el servidor al leer, no se guardan: una sola fuente de verdad.
@@ -231,7 +234,7 @@ oauth_clients/*, oauth_codes/*, oauth_tokens/*   solo servidor
 
 ## 8. Reglas: 5e ligero
 
-Fuente: SRD 5.2 (CC-BY-4.0), resumido en `rules/` con la atribución que exige la licencia.
+Fuente: SRD 5.2.1 (CC-BY-4.0), resumido en `rules/` con la atribución exacta que exige la licencia.
 
 Fase 1 (niveles 1-3):
 
@@ -239,9 +242,12 @@ Fase 1 (niveles 1-3):
 - Habilidades y salvaciones con competencia.
 - Ventaja / desventaja.
 - Clase de armadura, puntos de golpe, iniciativa, ataque y daño, críticos.
+- Puntos de golpe al subir de nivel: valor fijo de la clase + modificador de CON (sin tirar).
 - Descanso corto y largo.
-- Subconjunto de clases (propuesta: Guerrero, Pícaro, Mago, Clérigo), especies y trasfondos del SRD.
-- Conjuros: trucos y nivel 1 de las clases incluidas.
+- Clases: Guerrero, Pícaro, Mago y Clérigo, con sus nombres del SRD. Las cinco clases del iOS original no se usan.
+- Especies: las nueve del SRD 5.2 (Dracónido, Enano, Elfo, Gnomo, Goliat, Mediano, Humano, Orco, Tiflin), con sus linajes y ancestros. Trasfondos: los cuatro del SRD 5.2 (Acólito, Criminal, Sabio, Soldado).
+- Conjuros: los que el SRD da a las clases incluidas en los niveles 1-3 (trucos, nivel 1 y, a partir del nivel 3 de personaje, nivel 2). En general, los niveles 1-3 siguen el SRD tal cual.
+- Equipo inicial: solo los paquetes fijos de clase y trasfondo (opción A del SRD); sin compra con oro al crear el personaje. Las monedas se usan durante el juego.
 - Equipo básico y objetos mágicos sencillos con bonus (los que necesite el pack).
 
 Las reglas se desbloquean al subir de nivel; `start_session` solo entrega las relevantes para el nivel del grupo.
@@ -281,13 +287,14 @@ Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero ti
 - **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").
 - Cuentas de jugador para grupos adultos.
 - La parte de negocio: web que guarda tu partida y da la capa visual.
+- Client ID Metadata Documents (CIMD) para el registro de clientes OAuth.
 
 ## 11. Preguntas abiertas
 
-1. Mapeo de las cinco clases originales de Aethermoor a clases del SRD 5.2 (o adaptar el pack a las clases del SRD).
+1. Resuelta (2026-12-13): el pack se adapta a las clases del SRD (sección 8).
 2. Librería de componentes y estilos de la web (Tailwind, shadcn/ui u otra): se decide al empezar la fase 2.
-3. Una función para MCP + OAuth o dos funciones separadas: se decide al implementar.
-4. Formato del token de acceso: opaco guardado (con hash) en Firestore, que es lo más sencillo de revocar, frente a un JWT firmado. Propuesta: opaco.
+3. Resuelta (2026-12-13): una sola función HTTP sirve MCP y OAuth en rutas distintas.
+4. Resuelta (2026-12-13): tokens de acceso y de refresco opacos, guardados con hash en Firestore (`oauth_tokens/*`); revocar es borrar el documento.
 
 ## 12. Riesgos
 
