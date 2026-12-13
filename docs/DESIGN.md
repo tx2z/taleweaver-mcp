@@ -137,16 +137,16 @@ Nombres en inglés (son código). Contratos orientativos; se afinan al implement
 | `list_packs` | Packs disponibles con su resumen. |
 | `list_campaigns` | Campañas del usuario autenticado. |
 | `create_campaign(pack_id, name, language?)` | Crea una campaña. |
-| `start_session(campaign_id)` | Devuelve: guía de DM, resumen del pack, recap de la campaña, hilos abiertos, escena actual, fichas del grupo, reglas activas para el nivel del grupo. Es lo primero que llama la IA en cada chat. |
-| `lookup(campaign_id, query)` | Busca en el pack (por id o texto) y en `rules/`. Devuelve la entidad o sección. Nunca devuelve soluciones de acertijos. |
+| `start_session(campaign_id)` | Devuelve: guía de DM, resumen del pack con su idioma, recap de la campaña, hilos abiertos, escena actual, estado de los acertijos empezados o resueltos (resuelto, pistas reveladas), fichas del grupo (una línea de estado y otra compacta con objetos notables, monedas y recursos que quedan; es un resumen, para decidir se usa `get_character`) y reglas activas para el nivel del grupo. Es lo primero que llama la IA en cada chat. |
+| `lookup(campaign_id, query, section?)` | Busca en el pack (por id o texto) y en `rules/`. Por id devuelve el documento; si es largo (más de unos 3000 caracteres) devuelve una introducción y la lista de sus secciones, y `section` pide una (el texto previo al primer `##` se pide como `Intro`; una subsección `###` como `Padre > Encabezado`). Un documento sin encabezados se devuelve entero. Por texto devuelve una lista compacta (id, tipo, nombre, fragmento) con un máximo de coincidencias; de las demás da el número y los ids de las primeras 20 ("more ids"). Nunca devuelve soluciones de acertijos. |
 | `create_character(campaign_id, sheet)` | Crea un personaje validando contra las reglas (características con array estándar o compra por puntos, clase, especie, trasfondo, competencias, equipo inicial). Devuelve la ficha calculada o los errores. |
-| `get_character(campaign_id, character)` | Ficha completa con valores derivados (modificadores, CA, bonus de competencia, habilidades). |
-| `update_character(campaign_id, character, changes)` | Cambios atómicos: PV (+/-), condiciones, objetos (añadir/quitar/equipar), monedas, XP, usos de rasgos y conjuros, descansos. Subida de nivel cuando toque. Devuelve la ficha resultante. |
-| `roll(campaign_id, expression, critical?, die_values?, reason?)` | Tirada libre: `1d20`, `2d6+3`, `4d6kh3`. `die_values`: todos los dados físicos en orden. |
+| `get_character(campaign_id, character, sections?)` | Ficha con valores derivados (modificadores, CA, bonus de competencia, habilidades, ataques, conjuros y libro de conjuros, rasgos, inventario). `sections` pide solo las partes necesarias (`summary`, `abilities`, `attacks`, `spells`, `features`, `inventory`, `conditions`); sin él devuelve la ficha completa. |
+| `update_character(campaign_id, character, changes)` | Cambios atómicos: PV (`heal` y `damage` con `amount` fijo o `dice` que tira el servidor, `dieValues` para dados físicos en orden y `critical` que duplica los dados del daño), condiciones, objetos (añadir/quitar/equipar), monedas, XP, usos de rasgos y conjuros, descansos. Subida de nivel cuando toque. Los rasgos que curan (Second Wind) se usan con `use_feature`: el servidor tira la curación (1d10 + nivel de Guerrero) y la aplica; `heal: false` gasta el uso sin curar (Tactical Mind) y `dieValues` admite dados físicos. Una poción o un conjuro de curación son `item_remove` o `spend_slot` en quien los da y `heal` con dados en el objetivo. El aviso de XP indica el nivel siguiente y los XP que faltan ("tras curar" si el personaje está a 0 PV). Un personaje a 0 PV o incapacitado no puede usar una curación. Devuelve los cambios y, si tocaron objetos, monedas, espacios o usos, una línea compacta con el estado del personaje. |
+| `roll(campaign_id, expression, critical?, die_values?, reason?)` | Tirada libre: `1d20`, `2d6+3`, `4d6kh3`. Si la expresión tiene un único d20 (también con kh/kl), marca el 20 y el 1 naturales. `die_values`: todos los dados físicos en orden. |
 | `check(campaign_id, character, kind, name?, dc?, advantage?, die_values?, against?, tool?, reason?)` | Prueba de característica, habilidad, salvación, ataque o iniciativa de un personaje del grupo. Aplica todos los modificadores de la ficha y el inventario. `advantage`: `advantage` / `disadvantage` / `none`. `die_values` para dados físicos (BYOD): un d20, o dos si la tirada tiene ventaja o desventaja. `tool`: id de herramienta en una prueba de característica (suma competencia si la tiene). Devuelve desglose y, si hay CD, éxito/fallo. |
-| `puzzle_attempt(campaign_id, puzzle_id, answer)` | Comprueba una respuesta. Devuelve correcto/incorrecto y, si es correcto, el texto de resolución. |
-| `puzzle_hint(campaign_id, puzzle_id)` | Devuelve la siguiente pista de la escalera. Cada pista puede exigir una prueba superada (p. ej. Investigación CD 12); el servidor lo indica. |
-| `save_recap(campaign_id, summary, open_threads, current_scene)` | Cierra la sesión: guarda el resumen de toda la historia hasta ahora (condensado, fusionando el recap anterior con la sesión), los hilos abiertos y dónde se quedó el grupo. La guía de DM pide llamarla al terminar y en pausas largas. |
+| `puzzle_attempt(campaign_id, puzzle_id, answer)` | Comprueba una respuesta, que la IA traduce antes al idioma del pack. Máximo 3 respuestas por minuto (al superarlo indica los segundos de espera); las respuestas numéricas van en cifras. Devuelve correcto/incorrecto (al fallar recuerda el idioma en que se compara) y, si es correcto, el texto de resolución. |
+| `puzzle_hint(campaign_id, puzzle_id)` | Devuelve la siguiente pista de la escalera. Cada pista puede exigir una prueba superada (p. ej. Investigación CD 12): el servidor lo indica y, al repetir la llamada con `character`, tira él la prueba. |
+| `save_recap(campaign_id, summary, open_threads, current_scene)` | Cierra la sesión: guarda el resumen de toda la historia hasta ahora (condensado, fusionando el recap anterior con la sesión), los hilos abiertos y dónde se quedó el grupo, todo en el idioma de la campaña, y debe mencionar los descansos hechos y los recursos gastados o recuperados (PV, espacios de conjuro, usos de rasgos). La guía de DM pide llamarla al terminar y en pausas largas. |
 
 Todas las herramientas que cambian estado registran un evento en la campaña (sección 7). Es la fuente para la web de apoyo y para depurar.
 
@@ -157,9 +157,10 @@ La entrega `start_session`. Contenido mínimo:
 - Público: niños de 9-12 años y un adulto que juega con ellos. Tono de aventura, peligro con emoción pero sin crueldad gráfica.
 - Guiado pero libre: nunca forzar el camino; ofrecer 2-3 opciones y dejar siempre abierta la opción de "otra cosa"; si los jugadores hacen algo inesperado, decir que sí y buscar la consecuencia.
 - Turnos: dar protagonismo a cada jugador por turnos, llamarlos por el nombre de su personaje.
-- Tiradas: pedirlas solo cuando el resultado es incierto y hay algo en juego; usar siempre `check`/`roll`, nunca inventar resultados; leer el desglose; aceptar dados físicos con `die_values`.
+- Tiradas: pedirlas solo cuando el resultado es incierto y hay algo en juego; usar siempre `check`, `roll` o los dados de `heal`/`damage` en `update_character`, nunca inventar resultados ni tirar dos veces; el daño de un monstruo a un personaje va como `damage` con dados (`critical: true` si es crítico); leer el desglose; aceptar dados físicos con `die_values`.
 - Estado: actualizar la ficha con `update_character` cada vez que algo cambie; no llevar el estado de memoria.
 - Acertijos: nunca dar la solución; usar `puzzle_attempt` y `puzzle_hint`, traduciendo antes la respuesta de los jugadores al idioma del pack.
+- Fichas: el resumen del grupo de `start_session` es solo un punto de partida; llamar a `get_character` (pidiendo solo las secciones necesarias) cuando una decisión dependa de la ficha, y nunca inventar lo que lleva un personaje. Traer solo lo necesario: secciones de `get_character` y `section` de `lookup` en vez de documentos enteros.
 - Enseñar las reglas poco a poco, explicando cada mecánica la primera vez que aparece.
 - Cerrar con `save_recap`.
 - Narrar en el idioma de la campaña.
@@ -170,7 +171,7 @@ Un pack es un **escenario vivo**, no un guion: lugares, NPCs con objetivos y sec
 
 ```
 packs/<pack-id>/
-  pack.md              visión general: premisa, tono, facciones, lugares clave, ganchos de aventura
+  pack.md              visión general: premisa, tono, facciones, lugares clave, ganchos de aventura; su frontmatter declara `language`
   locations/<id>.md
   npcs/<id>.md
   creatures/<id>.md
@@ -191,6 +192,8 @@ tags: [...]
 related: [<ids de entidades relacionadas>]
 ---
 ```
+
+El frontmatter de `pack.md` añade `language: <código>` (obligatorio, p. ej. `en`, `es`, `pt-BR`): el idioma del contenido del pack y de las respuestas de sus acertijos. Aethermoor declara `language: en`. `start_session` y `list_packs` lo muestran, y la IA traduce al idioma del pack las respuestas de los jugadores antes de llamar a `puzzle_attempt`.
 
 Secciones del cuerpo (las que apliquen): `## Description` (lo que perciben los jugadores), `## Details` (hechos para el DM), `## Goals` (NPCs), `## Secrets` (solo DM), `## Hooks`, `## Stats`.
 
@@ -247,7 +250,7 @@ Fase 1 (niveles 1-3):
 - Clases: Guerrero, Pícaro, Mago y Clérigo, con sus nombres del SRD. Las cinco clases del iOS original no se usan.
 - Especies: las nueve del SRD 5.2 (Dracónido, Enano, Elfo, Gnomo, Goliat, Mediano, Humano, Orco, Tiflin), con sus linajes y ancestros. Trasfondos: los cuatro del SRD 5.2 (Acólito, Criminal, Sabio, Soldado).
 - Conjuros: los que el SRD da a las clases incluidas en los niveles 1-3 (trucos, nivel 1 y, a partir del nivel 3 de personaje, nivel 2). En general, los niveles 1-3 siguen el SRD tal cual.
-- Equipo inicial: solo los paquetes fijos de clase y trasfondo (opción A del SRD); sin compra con oro al crear el personaje. Las monedas se usan durante el juego.
+- Equipo inicial: solo los paquetes fijos de clase y trasfondo (opción A del SRD); al crear solo se equipan la armadura y el escudo, y los ataques se derivan de todas las armas que lleva el personaje; sin compra con oro al crear el personaje. Las monedas se usan durante el juego.
 - Equipo básico y objetos mágicos sencillos con bonus (los que necesite el pack).
 
 Las reglas se desbloquean al subir de nivel; `start_session` solo entrega las relevantes para el nivel del grupo.

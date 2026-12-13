@@ -13,5 +13,5 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 - Deploy: `pnpm --filter @taleweaver/functions build` bundles the functions into `functions/dist` (git-ignored); `firebase deploy --only functions,hosting,firestore` uses it. Parameters come from `functions/.env.<projectId>` (`.env.demo-taleweaver` is the emulator one):
   - `PUBLIC_BASE_URL`: public origin, the OAuth issuer (`https://<project>.web.app`, no path).
   - `WEB_API_KEY`: public API key of the Firebase web app.
-  - `WEB_AUTH_DOMAIN`: auth domain of the Firebase web app (`<project>.firebaseapp.com`).
+  - `WEB_AUTH_DOMAIN`: auth domain for the login popup; the Hosting domain (`<project>.web.app`), which must be an authorized redirect of the Google OAuth client (see `docs/memory/production-firebase-setup.md`).
 - `.envrc` (direnv) scopes the gcloud config to `./.gcloud`.
