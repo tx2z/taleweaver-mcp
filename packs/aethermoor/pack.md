@@ -3,6 +3,8 @@ id: pack
 type: pack
 name: Realm of Aethermoor
 language: en
+theme: ancient-runes
+cover: cover.svg
 tags: [fantasy, high-fantasy, ley-lines]
 related: [millbrook-village, whispering-woods, starfall-tower, crystal-caves, merchants-crossing, sunken-temple, dragons-rest-mountains, mistmoors, fort-ironhold, floating-gardens]
 ---
