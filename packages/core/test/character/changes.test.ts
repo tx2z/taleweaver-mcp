@@ -223,7 +223,14 @@ describe("xp", () => {
   it("adds XP and announces an available level", () => {
     const small = run(fighter, [{ type: "xp", amount: 100 }])
     expect(small.sheet.xp).toBe(100)
-    expect(small.applied[0]).toEqual({ type: "xp", text: "Brunhild: +100 XP (total 100)" })
+    expect(small.applied[0]).toEqual({
+      type: "xp",
+      text: "Brunhild: +100 XP (total 100); level 2 needs 300 XP (200 more)",
+    })
+    const down = run(fighter, [{ type: "damage", amount: 13 }]).sheet
+    expect(run(down, [{ type: "xp", amount: 300 }]).applied[0]?.text).toContain(
+      "send a level_up change (after healing)",
+    )
     const enough = run(fighter, [{ type: "xp", amount: 300 }])
     expect(enough.applied[0]?.levelUpAvailable).toBe(true)
     expect(enough.applied[0]?.text).toContain("level 2 is available: send a level_up change")
@@ -239,10 +246,9 @@ describe("xp", () => {
 
 describe("feature uses and spell slots", () => {
   it("uses and restores features", () => {
-    const used = run(fighter, [{ type: "use_feature", key: "second-wind" }])
+    const used = run(withHp(fighter, { current: 5 }), [{ type: "use_feature", key: "second-wind" }], [4])
     expect(used.sheet.featureUses).toEqual({ "second-wind": 1 })
-    expect(used.applied[0]?.text).toBe("Brunhild: used Second Wind (1/2 left)")
-    const twice = run(used.sheet, [{ type: "use_feature", key: "second-wind" }])
+    const twice = run(used.sheet, [{ type: "use_feature", key: "second-wind" }], [1])
     expect(rejection(twice.sheet, [{ type: "use_feature", key: "second-wind" }])).toContain("has 0 of 2 uses left")
     expect(run(twice.sheet, [{ type: "restore_feature", key: "second-wind", count: 1 }]).sheet.featureUses).toEqual({
       "second-wind": 1,
@@ -258,6 +264,50 @@ describe("feature uses and spell slots", () => {
     expect(rejection({ ...fighter, featureUses: {}, inventory: [] }, [{ type: "use_feature", key: "x" }])).toContain(
       "Valid keys",
     )
+  })
+
+  it("rolls and applies the healing of Second Wind with the injected dice", () => {
+    const hurt = withHp(fighter, { current: 5 })
+    const used = run(hurt, [{ type: "use_feature", key: "second-wind" }], [4])
+    expect(used.sheet.hp.current).toBe(10)
+    expect(used.applied[0]?.text).toBe(
+      "Brunhild: used Second Wind (1/2 left), healing 1d10 (4) + 1 = 5: healed 5 (HP 10/13)",
+    )
+    const capped = run(hurt, [{ type: "use_feature", key: "second-wind" }], [10])
+    expect(capped.sheet.hp.current).toBe(13)
+    expect(rejection(hurt, [{ type: "use_feature", key: "second-wind", count: 2 }])).toContain("one use_feature change")
+    expect(run(fighter3, [{ type: "use_feature", key: "second-wind" }], [3]).applied[0]?.text).toContain("1d10 (3) + 3")
+  })
+
+  it("spends Second Wind without healing when heal is false", () => {
+    const hurt = withHp(fighter, { current: 5 })
+    const used = run(hurt, [{ type: "use_feature", key: "second-wind", heal: false }])
+    expect(used.sheet.hp.current).toBe(5)
+    expect(used.sheet.featureUses).toEqual({ "second-wind": 1 })
+    expect(used.applied[0]?.text).toBe("Brunhild: used Second Wind (1/2 left)")
+  })
+
+  it("takes the healing dice from physical dice", () => {
+    const hurt = withHp(fighter, { current: 5 })
+    const used = run(hurt, [{ type: "use_feature", key: "second-wind", dieValues: [7] }])
+    expect(used.sheet.hp.current).toBe(13)
+    expect(rejection(hurt, [{ type: "use_feature", key: "second-wind", dieValues: [11] }])).toContain("d10")
+  })
+
+  it("rejects a healing feature when the character can't take a Bonus Action", () => {
+    const down = withHp(fighter, { current: 0 })
+    expect(rejection(down, [{ type: "use_feature", key: "second-wind" }], [5])).toContain("is at 0 HP and can't take")
+    const stable = { ...down, deathSaves: { successes: 0, failures: 0, stable: true } }
+    expect(rejection(stable, [{ type: "use_feature", key: "second-wind" }], [5])).toContain("can't take a Bonus Action")
+    const tempOnly = { ...stable, hp: { current: 0, temp: 4 } }
+    expect(rejection(tempOnly, [{ type: "use_feature", key: "second-wind" }], [5])).toContain("is at 0 HP")
+    for (const condition of ["stunned", "paralyzed", "incapacitated"]) {
+      const sheet = { ...fighter, conditions: [condition] } as typeof fighter
+      expect(rejection(sheet, [{ type: "use_feature", key: "second-wind" }], [5])).toContain(`is ${condition}`)
+    }
+    expect(run(down, [{ type: "use_feature", key: "second-wind", heal: false }]).sheet.featureUses).toEqual({
+      "second-wind": 1,
+    })
   })
 
   it("restores charges that come back at dawn by count", () => {

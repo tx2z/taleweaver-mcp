@@ -1,6 +1,7 @@
 import { d20Test, type D20Breakdown } from "../d20.js"
+import { rollDice } from "../dice.js"
 import { formatBreakdown } from "../format.js"
-import { ok } from "../result.js"
+import { ok, type Result } from "../result.js"
 import { reject, withCondition, withUses, type ChangeContext, type ChangeResult } from "./change-support.js"
 import type { ChangeOf } from "./change-schema.js"
 import { speciesById } from "./lookup.js"
@@ -28,20 +29,40 @@ function revive(sheet: CharacterSheet, hp: number): CharacterSheet {
   }
 }
 
-export function applyDamage({ sheet, derived }: ChangeContext, change: ChangeOf<"damage">): ChangeResult {
+/** The Hit Points of a damage or heal change: its fixed amount, or its dice rolled (never below 0) with the breakdown to show. */
+function pointsOf(
+  ctx: ChangeContext,
+  change: { amount?: number | undefined; dice?: string | undefined; dieValues?: number[] | undefined },
+  critical?: boolean,
+): Result<{ points: number; roll?: string }, "change_rejected"> {
+  if (change.dice === undefined) {
+    return ok({ points: change.amount ?? 0 })
+  }
+  const rolled = rollDice({ expression: change.dice, critical, dieValues: change.dieValues }, ctx.rng, "dieValues")
+  return rolled.ok
+    ? ok({ points: Math.max(0, rolled.value.total), roll: formatBreakdown(rolled.value) })
+    : reject(rolled.error.message)
+}
+
+export function applyDamage(ctx: ChangeContext, change: ChangeOf<"damage">): ChangeResult {
+  const { sheet, derived } = ctx
+  const dealt = pointsOf(ctx, change, change.critical)
+  if (!dealt.ok) {
+    return dealt
+  }
   const max = derived.hitPoints.max
   const resisted = change.damageType !== undefined && derived.resistances.includes(change.damageType)
-  const amount = resisted ? Math.floor(change.amount / 2) : change.amount
+  const amount = resisted ? Math.floor(dealt.value.points / 2) : dealt.value.points
   const absorbed = Math.min(sheet.hp.temp, amount)
   const remaining = amount - absorbed
   const temp = sheet.hp.temp - absorbed
-  const label = `${String(change.amount)}${change.damageType === undefined ? "" : ` ${change.damageType}`} damage${resisted ? ` halved to ${String(amount)} by resistance` : ""}`
+  const label = `${dealt.value.roll ?? String(dealt.value.points)}${change.damageType === undefined ? "" : ` ${change.damageType}`} damage${resisted ? ` halved to ${String(amount)} by resistance` : ""}`
   const tempNote = absorbed > 0 ? `, ${String(absorbed)} absorbed by temporary HP` : ""
   const done = (hp: number, deathSaves: DeathSaves, text: string, extra: Partial<CharacterSheet> = {}): ChangeResult =>
     ok({ sheet: { ...sheet, ...extra, hp: { current: hp, temp }, deathSaves }, text: `${label}${tempNote}: ${text}` })
 
   const { current } = sheet.hp
-  if (current === 0 && amount > 0) {
+  if (current === 0 && remaining > 0) {
     if (remaining >= max) {
       return done(0, deadDeathSaves, `${sheet.name} dies`)
     }
@@ -72,13 +93,18 @@ export function applyDamage({ sheet, derived }: ChangeContext, change: ChangeOf<
   })
 }
 
-export function applyHeal({ sheet, derived }: ChangeContext, change: ChangeOf<"heal">): ChangeResult {
+export function applyHeal(ctx: ChangeContext, change: ChangeOf<"heal">): ChangeResult {
+  const { sheet, derived } = ctx
+  const restored = pointsOf(ctx, change)
+  if (!restored.ok) {
+    return restored
+  }
   const max = derived.hitPoints.max
-  const hp = Math.min(max, sheet.hp.current + change.amount)
-  const revived = sheet.hp.current === 0
+  const hp = Math.min(max, sheet.hp.current + restored.value.points)
+  const revived = sheet.hp.current === 0 && hp > 0
   return ok({
     sheet: revived ? revive(sheet, hp) : { ...sheet, hp: { ...sheet.hp, current: hp } },
-    text: `healed ${String(hp - sheet.hp.current)} (HP ${String(hp)}/${String(max)})${revived ? ", no longer Unconscious, death saves reset" : ""}`,
+    text: `${restored.value.roll === undefined ? "" : `${restored.value.roll}: `}healed ${String(hp - sheet.hp.current)} (HP ${String(hp)}/${String(max)})${revived ? ", no longer Unconscious, death saves reset" : ""}`,
   })
 }
 

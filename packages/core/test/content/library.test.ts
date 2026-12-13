@@ -58,14 +58,30 @@ describe("loadRules", () => {
   })
 })
 
+describe("loadPack: language", () => {
+  it("requires a valid language code in the pack manifest", () => {
+    const manifest = (extra: string) => doc("pack.md", "pack", { type: "pack", name: "P", extra })
+    expect(problemsOf([manifest("")])[0]).toContain("language")
+    expect(problemsOf([manifest("language: English\n")])[0]).toContain("language must look like")
+    expect(problemsOf([manifest("language: pt-BR\n")])).toEqual([])
+    const result = loadPack("test", [manifest("language: es\n")], rules)
+    expect(result.ok && result.value.language).toBe("es")
+  })
+})
+
 describe("loadPack", () => {
   it("loads a valid pack and summarizes it", () => {
     const result = loadPack("test", [packFile(), doc("locations/mill.md", "mill", { related: "pack" })], rules)
-    expect(result.ok && packSummary(result.value)).toEqual({ id: "test", name: "Test Pack", premise: "First para." })
+    expect(result.ok && packSummary(result.value)).toEqual({
+      id: "test",
+      name: "Test Pack",
+      language: "en",
+      premise: "First para.",
+    })
   })
 
   it("falls back to the first paragraph of the body for the premise", () => {
-    const file = doc("pack.md", "pack", { type: "pack", name: "P", body: "# P\n\nTagline." })
+    const file = doc("pack.md", "pack", { type: "pack", name: "P", extra: "language: en\n", body: "# P\n\nTagline." })
     const result = loadPack("test", [file], rules)
     expect(result.ok && packSummary(result.value).premise).toBe("# P")
   })
@@ -76,7 +92,11 @@ describe("loadPack", () => {
 
   it("rejects entities in unknown folders or a pack file elsewhere", () => {
     expect(
-      problemsOf([packFile(), doc("misc/x.md", "x"), doc("locations/pack2.md", "pack2", { type: "pack" })]),
+      problemsOf([
+        packFile(),
+        doc("misc/x.md", "x"),
+        doc("locations/pack2.md", "pack2", { type: "pack", extra: "language: en\n" }),
+      ]),
     ).toEqual([
       "misc/x.md: file is not in a recognized location",
       'locations/pack2.md: type "pack" does not match location (expected "location")',

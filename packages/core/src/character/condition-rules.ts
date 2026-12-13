@@ -12,6 +12,15 @@ export interface ConditionRules {
   notes: string[]
 }
 
+/** Conditions that leave the character unable to take actions, Bonus Actions or Reactions. */
+export const incapacitatingConditions: readonly ConditionId[] = [
+  "incapacitated",
+  "paralyzed",
+  "petrified",
+  "stunned",
+  "unconscious",
+]
+
 const abilityChecks: TestKind[] = ["ability", "skill", "initiative"]
 const strDex: AbilityId[] = ["str", "dex"]
 

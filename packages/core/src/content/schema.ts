@@ -10,6 +10,11 @@ export type CheckRequirement = z.infer<typeof checkRequirementSchema>
 
 const hintSchema = z.strictObject({ text: z.string().min(1), requires: checkRequirementSchema.optional() })
 
+/** Language code such as `es`, `en` or `pt-BR`. */
+export const languageCodeSchema = z
+  .string()
+  .regex(/^[a-z]{2}(?:-[A-Z]{2})?$/, "language must look like es, en or pt-BR.")
+
 const common = {
   id: idSchema,
   name: z.string().min(1),
@@ -20,7 +25,7 @@ const withSrd = { ...common, srd: idSchema.optional() }
 
 /** Frontmatter of every content file, discriminated by `type`. */
 export const metaSchema = z.discriminatedUnion("type", [
-  z.strictObject({ ...common, type: z.literal("pack") }),
+  z.strictObject({ ...common, type: z.literal("pack"), language: languageCodeSchema }),
   z.strictObject({ ...common, type: z.literal("location") }),
   z.strictObject({ ...withSrd, type: z.literal("npc") }),
   z.strictObject({ ...withSrd, type: z.literal("creature") }),

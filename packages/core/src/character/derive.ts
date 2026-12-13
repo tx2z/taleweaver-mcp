@@ -1,6 +1,7 @@
 import { abilityModifier, mapAbilities, proficiencyBonus, type AbilityId } from "../abilities.js"
 import { err, ok, type Result } from "../result.js"
 import {
+  ammunitionGear,
   levelXpThresholds,
   skills as srdSkills,
   type ArmorTraining,
@@ -8,16 +9,17 @@ import {
   type Feat,
   type SkillId,
   type Uses,
+  type Weapon,
   type WeaponTraining,
 } from "../srd/index.js"
 import { conditionRules } from "./condition-rules.js"
 import { deriveSpells } from "./derive-spells.js"
 import type { DerivedAttack, DerivedFeature, DerivedSheet, ModifierPart, RollEffect, UseSource } from "./derived.js"
 import { activeEffects, foldEffects, usesAvailable, type Bonus, type EffectTotals } from "./effects.js"
-import { unknownId } from "./lookup.js"
+import { gearById, unknownId } from "./lookup.js"
 import { abilityPart, breakdown, proficiencyPart, sumParts } from "./parts.js"
 import { isProficientWith, proficiencySources } from "./proficiency.js"
-import { resolveSheet, type BodyArmor, type Resolved, type ResolvedItem } from "./resolve.js"
+import { resolveSheet, resolveSheetCollecting, type BodyArmor, type Resolved, type ResolvedItem } from "./resolve.js"
 import { matchingRollEffects } from "./roll-effects.js"
 import { deathSaveTarget, itemUseId, type CharacterSheet } from "./sheet.js"
 
@@ -71,6 +73,14 @@ function armorClass(context: Context, bodyArmor: BodyArmor | undefined, training
   return { total: sumParts(parts), parts }
 }
 
+/** `needs Arrows; none carried` when the weapon uses ammunition and no matching gear is carried. */
+function missingAmmunition(items: readonly ResolvedItem[], weapon: Weapon): string | undefined {
+  if (weapon.ammunition === undefined) return undefined
+  const gear = ammunitionGear[weapon.ammunition]
+  const carried = items.some((item) => gear.includes(item.entry.srd ?? item.entry.id))
+  return carried ? undefined : `needs ${gear.map((id) => gearById.get(id)?.name ?? id).join(" or ")}; none carried`
+}
+
 function weaponAttack(
   context: Context,
   item: ResolvedItem & { kind: "weapon" },
@@ -92,6 +102,7 @@ function weaponAttack(
     ...(weapon.kind === "ranged" ? bonusParts(totals.bonuses["ranged-attack-rolls"]) : []),
   ]
   const twoHands = weapon.properties.includes("two-handed") || (weapon.properties.includes("versatile") && !shield)
+  const missing = missingAmmunition(context.resolved.items, weapon)
   const mastery = context.resolved.sheet.weaponMasteries.includes(weapon.id) ? weapon.mastery : undefined
   return {
     id: entry.id,
@@ -99,11 +110,17 @@ function weaponAttack(
     ability,
     proficient,
     ...breakdown(parts, exhaustion),
-    damage: { dice: weapon.damage.dice, modifier: mods[ability], type: weapon.damage.type },
+    damage: {
+      dice: weapon.damage.dice,
+      // A fixed damage value (Blowgun) takes no ability modifier.
+      modifier: weapon.damage.dice.includes("d") ? mods[ability] : 0,
+      type: weapon.damage.type,
+    },
     ...(weapon.versatileDice === undefined || shield ? {} : { versatileDice: weapon.versatileDice }),
     properties: weapon.properties,
     ...(weapon.range === undefined ? {} : { range: weapon.range }),
     ...(mastery === undefined ? {} : { mastery }),
+    ...(missing === undefined ? {} : { missingAmmunition: missing }),
     criticalRange: totals.criticalRange,
     ...(weapon.kind === "melee" && twoHands && totals.damageDieFloor !== undefined
       ? { damageDieFloor: totals.damageDieFloor }
@@ -111,7 +128,7 @@ function weaponAttack(
   }
 }
 
-/** The unarmed strike and the equipped weapons; a weapon that needs two hands can't be used with a shield. */
+/** The unarmed strike and every weapon carried; a weapon that needs two hands can't be used with a shield. */
 function attacks(context: Context, training: readonly WeaponTraining[], notes: string[]): DerivedAttack[] {
   const unarmed: DerivedAttack = {
     id: "unarmed-strike",
@@ -119,12 +136,12 @@ function attacks(context: Context, training: readonly WeaponTraining[], notes: s
     ability: "str",
     proficient: true,
     ...breakdown([abilityPart("str", context.mods), proficiencyPart(context.proficiency)], context.exhaustion),
-    damage: { dice: "1", modifier: context.mods.str, type: "bludgeoning" },
+    damage: { dice: String(Math.max(0, 1 + context.mods.str)), modifier: 0, type: "bludgeoning" },
     properties: [],
     criticalRange: context.totals.criticalRange,
   }
   const weapons = context.resolved.items.flatMap((item) => {
-    if (item.kind !== "weapon" || !item.entry.equipped) {
+    if (item.kind !== "weapon") {
       return []
     }
     const { weapon, entry } = item
@@ -391,6 +408,17 @@ function invariantProblems(sheet: CharacterSheet, hitPointMaximum: number): stri
     problems.push("deathSaves.stable is only possible at 0 HP.")
   }
   return problems
+}
+
+/**
+ * Derives a sheet whose choices may be invalid: the values are best-effort and `problems` lists every invalid
+ * choice found. Unknown ids can't be derived around and fail at once.
+ */
+export function deriveSheetCollecting(
+  sheet: CharacterSheet,
+): Result<{ derived: DerivedSheet; problems: string[] }, "unknown_id" | "invalid_choice"> {
+  const collected = resolveSheetCollecting(sheet)
+  return collected.ok ? ok({ derived: build(collected.value.resolved), problems: collected.value.problems }) : collected
 }
 
 /** Computes everything derivable from the stored sheet; unknown ids and invalid choices come back as errors. */

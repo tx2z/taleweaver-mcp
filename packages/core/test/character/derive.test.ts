@@ -53,9 +53,10 @@ describe("stored sheet schema", () => {
     expect(fighter.hp).toEqual({ current: 13, temp: 0 })
     expect(fighter.inventory.find((entry) => entry.id === "javelin")).toMatchObject({
       quantity: 8,
-      equipped: true,
+      equipped: false,
       attuned: false,
     })
+    expect(fighter.inventory.filter((entry) => entry.equipped).map((entry) => entry.id)).toEqual(["chain-mail"])
   })
 
   it("rejects bad values", () => {
@@ -130,7 +131,25 @@ describe("Fighter (Dwarf, Soldier, level 1)", () => {
     expect(sheet.proficiencies.tools).toEqual(["dice-set"])
   })
 
-  it("lists equipped weapons plus the unarmed strike", () => {
+  it("lists weapons that are carried without being equipped and a flat unarmed strike", () => {
+    const carried = variant(fighter, { inventory: [item("dagger")] })
+    expect(carried.attacks.map((entry) => entry.id)).toEqual(["unarmed-strike", "dagger"])
+    const weak = variant(fighter, { abilities: { ...fighter.abilities, str: 8 } })
+    expect(attack(weak, "unarmed-strike").damage).toEqual({ dice: "0", modifier: 0, type: "bludgeoning" })
+  })
+
+  it("flags a ranged weapon whose ammunition is not carried and adds no modifier to fixed damage", () => {
+    const bow = variant(fighter, { inventory: [item("shortbow")] })
+    expect(attack(bow, "shortbow").missingAmmunition).toBe("needs Arrows; none carried")
+    const stocked = variant(fighter, { inventory: [item("shortbow"), item("arrows", { quantity: 20 })] })
+    expect(attack(stocked, "shortbow").missingAmmunition).toBeUndefined()
+    const sling = variant(fighter, { inventory: [item("sling")] })
+    expect(attack(sling, "sling").missingAmmunition).toContain("needs Bullets, Firearm or Bullets, Sling")
+    const blowgun = variant(fighter, { inventory: [item("blowgun"), item("needles", { quantity: 5 })] })
+    expect(attack(blowgun, "blowgun").damage).toEqual({ dice: "1", modifier: 0, type: "piercing" })
+  })
+
+  it("lists every carried weapon plus the unarmed strike", () => {
     expect(sheet.attacks.map((entry) => entry.id)).toEqual([
       "unarmed-strike",
       "greatsword",
@@ -148,7 +167,7 @@ describe("Fighter (Dwarf, Soldier, level 1)", () => {
       criticalRange: 20,
     })
     expect(attack(sheet, "javelin").mastery).toBe("slow")
-    expect(attack(sheet, "unarmed-strike")).toMatchObject({ modifier: 5, damage: { dice: "1", modifier: 3 } })
+    expect(attack(sheet, "unarmed-strike")).toMatchObject({ modifier: 5, damage: { dice: "4", modifier: 0 } })
   })
 
   it("derives feature uses and heavy armor stealth disadvantage", () => {
@@ -706,7 +725,7 @@ describe("errors", () => {
     [
       "lineage unknown",
       { ...rogue3, species: { id: "elf", lineage: "dark", spellcastingAbility: "wis" } },
-      "unknown_id",
+      "invalid_choice",
       "lineage 'dark'",
     ],
     [
@@ -789,13 +808,13 @@ describe("errors", () => {
       "gaming set",
       stored({ background: { ...fighter.background, tool: undefined } }),
       "invalid_choice",
-      "background.tool: Soldier needs a gaming-set id.",
+      "background.tool: Soldier needs a gaming-set id: one of",
     ],
     [
       "gaming set of another group",
       stored({ background: { ...fighter.background, tool: "thieves-tools" } }),
       "invalid_choice",
-      "background.tool: Soldier needs a gaming-set id.",
+      "background.tool: Soldier needs a gaming-set id: one of",
     ],
     [
       "magic initiate ability",

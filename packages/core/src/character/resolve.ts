@@ -232,7 +232,20 @@ function unknownSpells(sheet: CharacterSheet): Result<undefined, "unknown_id"> {
   return ok(undefined)
 }
 
-export function resolveSheet(sheet: CharacterSheet): Result<Resolved, ResolveError> {
+/** A resolved sheet and the invalid choices found while resolving it, with stand-ins for what is invalid. */
+export interface CollectedResolution {
+  resolved: Resolved
+  problems: string[]
+}
+
+/**
+ * Resolves every id of the sheet and collects all invalid choices instead of stopping at the first. Unknown class,
+ * species, background, feat, item and subclass ids can't be worked around, so they fail at once. Unknown spell ids are
+ * left to the spell pick validation, which names the valid spells.
+ */
+export function resolveSheetCollecting(
+  sheet: CharacterSheet,
+): Result<CollectedResolution, "unknown_id" | "invalid_choice"> {
   const cls = find(classById, "class", sheet.class)
   if (!cls.ok) {
     return cls
@@ -257,14 +270,6 @@ export function resolveSheet(sheet: CharacterSheet): Result<Resolved, ResolveErr
   if (!species.ok) {
     return species
   }
-  const size = resolveSpeciesSize(species.value, sheet.species.size)
-  if (!size.ok) {
-    return size
-  }
-  const lineage = resolveLineage(species.value, sheet)
-  if (!lineage.ok) {
-    return lineage
-  }
   const background = find(backgroundById, "background", sheet.background.id)
   if (!background.ok) {
     return background
@@ -277,21 +282,35 @@ export function resolveSheet(sheet: CharacterSheet): Result<Resolved, ResolveErr
   if (!items.ok) {
     return items
   }
-  const spells = unknownSpells(sheet)
-  if (!spells.ok) {
-    return spells
+
+  const problems: string[] = []
+  const size = resolveSpeciesSize(species.value, sheet.species.size)
+  if (!size.ok) {
+    problems.push(size.error.message)
+  }
+  const lineage = resolveLineage(species.value, sheet)
+  if (!lineage.ok) {
+    problems.push(lineage.error.message)
   }
 
+  const fixedList = background.value.originFeat.spellList
   const backgroundFeatPicks: FeatChoices = {
     ...sheet.background.feat,
-    spellList: background.value.originFeat.spellList ?? sheet.background.feat.spellList,
+    spellList: fixedList ?? sheet.background.feat.spellList,
   }
   const speciesFeat = sheet.species.feat === undefined ? undefined : featById.get(sheet.species.feat.feat)
   const features = [...cls.value.features, ...(subclass?.features ?? [])].filter(
     (feature) => feature.level <= sheet.level,
   )
-  const problems = [
-    ...validateFeatPicks("background", backgroundFeat.value, backgroundFeatPicks),
+  problems.push(
+    ...validateFeatPicks(
+      "background",
+      backgroundFeat.value,
+      backgroundFeatPicks,
+      fixedList === undefined
+        ? undefined
+        : `${background.value.name} fixes the ${backgroundFeat.value.name} spell list to ${fixedList}.`,
+    ),
     ...validateSpeciesPicks(species.value, sheet.species, background.value, backgroundFeatPicks),
     ...validateFeatureChoices(
       features,
@@ -304,28 +323,42 @@ export function resolveSheet(sheet: CharacterSheet): Result<Resolved, ResolveErr
     ),
     ...validateWeaponMasteries(cls.value, classLevel.weaponMasteryCount ?? 0, sheet.weaponMasteries),
     ...validateNoSpells(cls.value, sheet.spells),
-  ]
+  )
   const { tool } = background.value
   if (tool.kind === "choice" && gearById.get(sheet.background.tool ?? "")?.toolGroup !== tool.group) {
-    problems.push(`background.tool: ${background.value.name} needs a ${tool.group} id.`)
-  }
-  if (problems.length > 0) {
-    return invalid(problems.join("\n"))
+    const options = [...gearById.values()].filter((gear) => gear.toolGroup === tool.group).map((gear) => gear.id)
+    problems.push(`background.tool: ${background.value.name} needs a ${tool.group} id: one of ${options.join(", ")}.`)
   }
   return ok({
-    sheet,
-    cls: cls.value,
-    classLevel,
-    subclass,
-    species: species.value,
-    size: size.value,
-    lineage: lineage.value,
-    background: background.value,
-    backgroundFeat: backgroundFeat.value,
-    backgroundFeatPicks,
-    speciesFeat,
-    speciesFeatPicks: sheet.species.feat ?? emptyFeatChoices,
-    ...collectFeatureChoices(features, sheet.featureChoices),
-    items: items.value,
+    problems,
+    resolved: {
+      sheet,
+      cls: cls.value,
+      classLevel,
+      subclass,
+      species: species.value,
+      size: size.ok ? size.value : (species.value.sizes[0] ?? "medium"),
+      lineage: lineage.ok ? lineage.value : undefined,
+      background: background.value,
+      backgroundFeat: backgroundFeat.value,
+      backgroundFeatPicks,
+      speciesFeat,
+      speciesFeatPicks: sheet.species.feat ?? emptyFeatChoices,
+      ...collectFeatureChoices(features, sheet.featureChoices),
+      items: items.value,
+    },
   })
+}
+
+export function resolveSheet(sheet: CharacterSheet): Result<Resolved, ResolveError> {
+  const spells = unknownSpells(sheet)
+  if (!spells.ok) {
+    return spells
+  }
+  const collected = resolveSheetCollecting(sheet)
+  if (!collected.ok) {
+    return collected
+  }
+  const { resolved, problems } = collected.value
+  return problems.length > 0 ? invalid(problems.join("\n")) : ok(resolved)
 }

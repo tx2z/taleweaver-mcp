@@ -64,7 +64,7 @@ describe("applyPuzzleAttempt", () => {
     }
     const refused = applyPuzzleAttempt(state, puzzle, "echo", at(30))
     expect(refused).toMatchObject({ ok: false, error: { code: "too_many_attempts" } })
-    expect(!refused.ok && refused.error.message).toContain("Too many attempts; let the players think")
+    expect(!refused.ok && refused.error.message).toContain("accepted in 30 seconds")
     expect(state.attempts).toBe(3)
   })
 

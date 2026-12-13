@@ -347,11 +347,11 @@ describe("createCharacter: errors", () => {
     )
     fail(
       withSpells({ spellbook: ["magic-missile"] }),
-      "spells.spellbook: the spellbook starts with exactly 6 level 1 spells, got 1",
+      "spells.spellbook: The spellbook starts with exactly 6 level 1 spells, got 1",
     )
     fail(
       withSpells({ spellbook: ["magic-missile", "shield", "mage-armor", "sleep", "thunderwave", "scorching-ray"] }),
-      "scorching-ray not wizard spells of level 1 (",
+      "scorching-ray not wizard spells of level 1.",
     )
     fail(
       { ...fighterCreation, spells: { cantrips: ["light"], prepared: [], spellbook: [] } },
@@ -363,7 +363,7 @@ describe("createCharacter: errors", () => {
         ...clericCreation,
         spells: { ...clericCreation.spells, prepared: ["healing-word", "guiding-bolt", "shield-of-faith", "aid"] },
       },
-      "aid not among the cleric spells of level 1 (",
+      "aid not among the cleric spells of level 1.",
     )
     fail(
       {
@@ -400,15 +400,77 @@ describe("createCharacter: errors", () => {
   it("surfaces rule errors found while deriving the sheet", () => {
     fail(
       { ...fighterCreation, background: { ...fighterCreation.background, tool: undefined } },
-      "background.tool: Soldier needs a gaming-set id.",
+      "background.tool: Soldier needs a gaming-set id: one of",
     )
     for (const tool of ["thieves-tools", "greatsword"]) {
       fail(
         { ...fighterCreation, background: { ...fighterCreation.background, tool } },
-        "background.tool: Soldier needs a gaming-set id.",
+        "background.tool: Soldier needs a gaming-set id: one of",
       )
     }
     fail({ ...fighterCreation, species: { id: "gnome" } }, "Gnome needs a lineage")
+  })
+})
+
+describe("createCharacter: all problems at once", () => {
+  const broken = {
+    ...wizardCreation,
+    species: {
+      id: "human",
+      skill: "perception",
+      feat: { feat: "skilled", skills: ["athletics", "history", "stealth"] },
+    },
+    background: {
+      ...wizardCreation.background,
+      feat: { spellcastingAbility: "int", cantrips: ["sacred-flame", "guidance"], spells: ["bless"] },
+    },
+    spells: { ...wizardCreation.spells, cantrips: ["sacred-flame", "light", "fire-bolt"], prepared: ["bless"] },
+  }
+
+  it("reports the size, the Magic Initiate picks and the spell lists in one response", () => {
+    const { message } = problems(broken)
+    expect(message).toContain("set species.size")
+    expect(message).toContain("background.feat.cantrips: sacred-flame, guidance not on the wizard level 0 spell list")
+    expect(message).toContain("Sage fixes the Magic Initiate spell list to wizard")
+    expect(message).toContain("spells.cantrips: sacred-flame not on the wizard cantrip list")
+    expect(message).toContain("spells.prepared: Wizard prepares exactly 4")
+    expect(message).not.toContain("weapon mastery and spell checks run once these are fixed")
+  })
+
+  it("lists the valid options for counts and choices", () => {
+    expect(problems({ ...fighterCreation, skills: ["perception"] }).message).toContain(
+      "picks exactly 2 skills, got 1. Options: acrobatics, animal-handling, athletics",
+    )
+    expect(problems({ ...fighterCreation, weaponMasteries: ["greatsword"] }).message).toMatch(
+      /masters exactly 3 kinds of weapon, got 1\. Options: .*flail.*greatsword/,
+    )
+    expect(
+      problems({ ...fighterCreation, background: { ...fighterCreation.background, tool: undefined } }).message,
+    ).toContain("one of dice-set, dragonchess-set, playing-cards-set, three-dragon-ante-set")
+    expect(
+      problems({ ...wizardCreation, spells: { ...wizardCreation.spells, cantrips: ["light"] } }).message,
+    ).toContain("knows exactly 3 cantrips, got 1. Options: ")
+  })
+
+  it("says more checks follow when an unknown id stops the later ones", () => {
+    expect(problems({ ...fighterCreation, class: "bard" }).message).toContain(
+      "weapon mastery and spell checks run once these are fixed",
+    )
+  })
+
+  it("stores the extra spellbook spells and derives them apart from the prepared ones", () => {
+    const sheet = create(wizardCreation)
+    expect(sheet.spells.spellbook).toEqual(wizardCreation.spells?.spellbook)
+    const derived = deriveSheet(sheet)
+    expect(derived.ok && derived.value.spellcasting?.spellbook).toEqual(
+      expect.arrayContaining(["thunderwave", "detect-magic"]),
+    )
+  })
+
+  it("equips only the armor and the shield at creation", () => {
+    const cleric = create(clericCreation)
+    expect(cleric.inventory.find((entry) => entry.id === "shield")?.equipped).toBe(true)
+    expect(cleric.inventory.find((entry) => entry.id === "mace")?.equipped).toBe(false)
   })
 })
 

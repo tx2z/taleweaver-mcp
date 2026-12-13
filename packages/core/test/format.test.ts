@@ -88,3 +88,31 @@ describe("formatBreakdown", () => {
     )
   })
 })
+
+describe("formatBreakdown: natural d20 in free rolls", () => {
+  it("flags a natural 20 and a natural 1 of a single d20 term", () => {
+    expect(diceLine({ expression: "1d20+5" }, [20])).toBe(
+      "1d20 (20) + 5 = 25 (natural 20: a critical hit if this is an attack roll)",
+    )
+    expect(diceLine({ expression: "d20-1" }, [1])).toContain("(natural 1: a miss if this is an attack roll)")
+  })
+
+  it("uses the kept die of kh/kl terms", () => {
+    expect(diceLine({ expression: "2d20kh1+3" }, [20, 4])).toContain("natural 20")
+    expect(diceLine({ expression: "2d20kl1" }, [20, 1])).toContain("natural 1")
+    expect(diceLine({ expression: "2d20kh1" }, [3, 5])).not.toContain("natural")
+  })
+
+  it("flags a natural d20 in a critical or subtracted roll only when one die is kept", () => {
+    expect(diceLine({ expression: "1d20+2", critical: true }, [20, 20])).not.toContain("natural")
+    expect(diceLine({ expression: "-1d20" }, [20])).not.toContain("natural")
+    expect(diceLine({ expression: "1d20+1d6" }, [20, 3])).toContain("natural 20")
+  })
+
+  it("does not flag other rolls", () => {
+    expect(diceLine({ expression: "1d20+5" }, [12])).not.toContain("natural")
+    expect(diceLine({ expression: "1d20+1d20" }, [20, 3])).not.toContain("natural")
+    expect(diceLine({ expression: "2d20" }, [20, 20])).not.toContain("natural")
+    expect(diceLine({ expression: "1d8" }, [8])).not.toContain("natural")
+  })
+})

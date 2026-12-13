@@ -21,6 +21,7 @@ export const packFile = (): ContentFile =>
   doc("pack.md", "pack", {
     type: "pack",
     name: "Test Pack",
+    extra: "language: en\n",
     body: "# T\n\nTagline.\n\n## Premise\n\nFirst para.\n\nSecond.",
   })
 

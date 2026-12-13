@@ -192,6 +192,7 @@ function splitDieValues(
   terms: readonly DiceTerm[],
   critical: boolean,
   dieValues: readonly number[],
+  field: string,
 ): Result<number[][], "invalid_input"> {
   const expected = terms.map((term) => diceInTerm(term, critical))
   const total = expected.reduce((sum, count) => sum + count, 0)
@@ -203,8 +204,8 @@ function splitDieValues(
     return err(
       "invalid_input",
       total === 0
-        ? "This expression has no dice, so there is nothing to put in die_values."
-        : `This roll needs exactly ${String(total)} dice in die_values (${wanted}, in that order), got ${String(dieValues.length)}.`,
+        ? `This expression has no dice, so there is nothing to put in ${field}.`
+        : `This roll needs exactly ${String(total)} dice in ${field} (${wanted}, in that order), got ${String(dieValues.length)}.`,
     )
   }
   let offset = 0
@@ -217,7 +218,7 @@ function splitDieValues(
       if (wrong >= 0) {
         return err(
           "invalid_input",
-          `Die ${String(offset - values.length + wrong + 1)} is a d${String(term.sides)} but shows ${String(values[wrong])}; it can only show 1 to ${String(term.sides)}. This roll needs ${wanted} in die_values, in that order.`,
+          `Die ${String(offset - values.length + wrong + 1)} is a d${String(term.sides)} but shows ${String(values[wrong])}; it can only show 1 to ${String(term.sides)}. This roll needs ${wanted} in ${field}, in that order.`,
         )
       }
     }
@@ -226,8 +227,11 @@ function splitDieValues(
   return ok(perTerm)
 }
 
-/** Validates `{ expression, critical?, dieValues? }` and rolls it with the injected RNG, or uses the physical dice. */
-export function rollDice(input: unknown, rng: Rng): Result<DiceBreakdown, DiceError> {
+/**
+ * Validates `{ expression, critical?, dieValues? }` and rolls it with the injected RNG, or uses the physical dice;
+ * `field` is the parameter the dice are sent in, named in the errors.
+ */
+export function rollDice(input: unknown, rng: Rng, field = "die_values"): Result<DiceBreakdown, DiceError> {
   const parsedInput = rollInputSchema.safeParse(input)
   if (!parsedInput.success) {
     return err(
@@ -247,7 +251,7 @@ export function rollDice(input: unknown, rng: Rng): Result<DiceBreakdown, DiceEr
       `A critical hit doubles the dice, which is not defined for a term that keeps dice (kh/kl). Roll "${expression.trim()}" without critical, or write the doubled dice yourself.`,
     )
   }
-  const physical = dieValues === undefined ? undefined : splitDieValues(parsedTerms.value, critical, dieValues)
+  const physical = dieValues === undefined ? undefined : splitDieValues(parsedTerms.value, critical, dieValues, field)
   if (physical?.ok === false) {
     return physical
   }

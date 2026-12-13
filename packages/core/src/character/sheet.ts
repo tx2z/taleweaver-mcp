@@ -58,13 +58,17 @@ export const backgroundChoicesSchema = z.object({
 const spellIdsSchema = z.array(idSchema).max(MAX_SPELLS)
 
 export const characterSpellsSchema = z.object({
-  cantrips: spellIdsSchema.default([]).describe("Class cantrip ids known."),
+  cantrips: spellIdsSchema.default([]).describe("Class cantrip ids known; ids come from lookup spell-lists."),
   prepared: spellIdsSchema
     .default([])
-    .describe("Level 1+ spell ids prepared; spells the class always prepares are added automatically."),
+    .describe(
+      "Level 1+ spell ids prepared (ids come from lookup spell-lists); spells the class always prepares are added automatically.",
+    ),
   spellbook: spellIdsSchema
     .default([])
-    .describe("Wizard spellbook spell ids, excluding spells added by subclass features. Other classes leave it empty."),
+    .describe(
+      "Wizard spellbook spell ids (ids come from lookup spell-lists), excluding spells added by subclass features. Other classes leave it empty.",
+    ),
 })
 export type CharacterSpells = z.infer<typeof characterSpellsSchema>
 

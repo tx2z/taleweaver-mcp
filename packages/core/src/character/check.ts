@@ -173,6 +173,9 @@ function resolveTarget(
     }
     case "attack": {
       const attack = derived.attacks.find((candidate) => candidate.id === key || normalizeName(candidate.name) === key)
+      if (attack?.missingAmmunition !== undefined) {
+        return err("unknown_target", `${attack.name} ${attack.missingAmmunition}.`)
+      }
       if (attack !== undefined) {
         return ok({
           context: { kind, ability: attack.ability },
@@ -197,7 +200,7 @@ function resolveTarget(
       ]
       return err(
         "unknown_target",
-        `'${name}' is not an attack this character can make. Equip the weapon first, or use one of: ${available.join(", ")}.`,
+        `'${name}' is not an attack this character can make. Use a weapon the character carries, or one of: ${available.join(", ")}.`,
       )
     }
   }

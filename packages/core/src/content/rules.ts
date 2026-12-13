@@ -21,7 +21,7 @@ export function rulesForLevel(rules: RulesLibrary, level: number): RulesForLevel
     if (doc.meta.type !== "rule" || doc.meta.level > level) continue
     const { id, name } = doc.meta
     if (ESSENTIAL_RULE_IDS.includes(id)) {
-      essential.push({ id, name, text: doc.body })
+      essential.push({ id, name, text: doc.body.replace(/^# .*\r?\n+/, "") })
       continue
     }
     const category = doc.dir === "" ? "general" : doc.dir

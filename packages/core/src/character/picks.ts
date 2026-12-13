@@ -13,7 +13,20 @@ import { isProficientWith } from "./proficiency.js"
 import { featById, gearById, listSpells, spellById, unknownId, weaponById } from "./lookup.js"
 import type { CharacterSheet, CharacterSpells, FeatChoices } from "./sheet.js"
 
-export const list = (values: readonly string[]): string => values.join(", ")
+export const list = (values: Iterable<string>): string => [...values].join(", ")
+
+/** One problem line for a pick list: the sentences found, an optional note and the valid options, listed once. */
+function withOptions(path: string, sentences: readonly string[], options: readonly string[], note?: string): string[] {
+  return sentences.length === 0
+    ? []
+    : [
+        `${path}: ${[
+          ...sentences,
+          ...(note === undefined ? [] : [note]),
+          ...(options.length === 0 ? [] : [`Options: ${list(options)}.`]),
+        ].join(" ")}`,
+      ]
+}
 
 function duplicates(values: readonly string[]): string[] {
   return [...new Set(values.filter((value, index) => values.indexOf(value) !== index))]
@@ -46,7 +59,7 @@ function featureChoiceCount(feature: ClassFeature): number {
 const featsInCategory = (category: Feat["category"]): string[] =>
   [...featById.values()].filter((feat) => feat.category === category).map((feat) => feat.id)
 
-function featureChoiceHint(feature: ClassFeature): string {
+function featureChoiceHint(feature: ClassFeature, ctx: FeatureChoiceContext): string {
   const choice = feature.choice
   switch (choice?.kind) {
     case undefined:
@@ -57,7 +70,7 @@ function featureChoiceHint(feature: ClassFeature): string {
       return `one of ${list(choice.options.map((option) => option.id))}`
     case "expertise":
       return choice.from === undefined
-        ? "skills you are proficient in"
+        ? `skills you are proficient in (${list(ctx.proficient)})`
         : `skills from ${list(choice.from)} you are proficient in`
     case "spellbook-spells":
       return `${choice.school} spells of level 1-${String(choice.maxSpellLevel)}`
@@ -166,7 +179,7 @@ export function validateFeatureChoices(
     const path = `featureChoices.${feature.id}`
     if (given.length !== count) {
       problems.push(
-        `${path}: ${feature.name} needs exactly ${String(count)} pick${count === 1 ? "" : "s"} (${featureChoiceHint(feature)}), got ${String(given.length)}.`,
+        `${path}: ${feature.name} needs exactly ${String(count)} pick${count === 1 ? "" : "s"} (${featureChoiceHint(feature, ctx)}), got ${String(given.length)}.`,
       )
     }
     problems.push(...noDuplicates(path, given), ...featureChoiceValueProblems(feature, given, ctx))
@@ -178,24 +191,24 @@ export function validateFeatureChoices(
  * Checks the picks of a feat: the counts its choices must have, that every spell is on the chosen list and that no
  * pick is given for a choice the feat does not offer.
  */
-export function validateFeatPicks(label: string, feat: Feat, picks: FeatChoices): string[] {
+export function validateFeatPicks(label: string, feat: Feat, picks: FeatChoices, listNote?: string): string[] {
   const problems: string[] = []
   const choice = feat.choice
   const path = `${label}.feat`
   const expect = (field: "cantrips" | "spells", count: number, spellList: SpellListId | undefined): void => {
     const ids = picks[field]
     const level = field === "cantrips" ? 0 : 1
+    const valid = spellList === undefined ? undefined : listSpells(spellList, level)
+    const sentences: string[] = []
     if (ids.length !== count) {
-      problems.push(`${path}.${field}: ${feat.name} needs exactly ${String(count)}, got ${String(ids.length)}.`)
+      sentences.push(`${feat.name} needs exactly ${String(count)}, got ${String(ids.length)}.`)
     }
+    const bad = valid === undefined ? [] : ids.filter((id) => !valid.includes(id))
+    if (bad.length > 0) {
+      sentences.push(`${list(bad)} not on the ${String(spellList)} level ${String(level)} spell list.`)
+    }
+    problems.push(...withOptions(`${path}.${field}`, sentences, valid ?? [], listNote))
     problems.push(...noDuplicates(`${path}.${field}`, ids))
-    if (spellList !== undefined) {
-      const valid = listSpells(spellList, level)
-      const bad = ids.filter((id) => !valid.includes(id))
-      if (bad.length > 0) {
-        problems.push(`${path}.${field}: ${list(bad)} not on the ${spellList} level ${String(level)} spell list.`)
-      }
-    }
   }
   if (choice?.kind === "spell-list") {
     const { spellList } = picks
@@ -280,21 +293,23 @@ export function validateWeaponMasteries(cls: CharacterClass, limit: number, pick
   if (limit === 0) {
     return picks.length > 0 ? [`weaponMasteries: ${cls.name} has no Weapon Mastery at this level; leave it empty.`] : []
   }
-  const problems: string[] = []
-  if (picks.length !== limit) {
-    problems.push(
-      `weaponMasteries: ${cls.name} masters exactly ${String(limit)} kinds of weapon, got ${String(picks.length)}.`,
-    )
-  }
-  problems.push(...noDuplicates("weaponMasteries", picks))
   const eligible = [...weaponById.values()].filter((weapon) => isProficientWith(weapon, cls.weaponTraining))
+  const sentences: string[] = []
+  if (picks.length !== limit) {
+    sentences.push(`${cls.name} masters exactly ${String(limit)} kinds of weapon, got ${String(picks.length)}.`)
+  }
   const bad = picks.filter((id) => !eligible.some((weapon) => weapon.id === id))
   if (bad.length > 0) {
-    problems.push(
-      `weaponMasteries: ${list(bad)} not a weapon ${cls.name} is proficient with (${list(eligible.map((weapon) => weapon.id))}).`,
-    )
+    sentences.push(`${list(bad)} not a weapon ${cls.name} is proficient with.`)
   }
-  return problems
+  return [
+    ...withOptions(
+      "weaponMasteries",
+      sentences,
+      eligible.map((weapon) => weapon.id),
+    ),
+    ...noDuplicates("weaponMasteries", picks),
+  ]
 }
 
 /** Spells on a class that doesn't cast spells. */
@@ -338,26 +353,27 @@ export function validateSpellPicks(
   const outside = (ids: readonly string[], valid: readonly string[]): string[] =>
     ids.filter((id) => !valid.includes(id))
 
+  const validCantrips = listSpells(casting.list, 0)
+  const cantripSentences: string[] = []
   if (cantrips.length !== caster.cantripsKnown) {
-    problems.push(
-      `spells.cantrips: ${cls.name} knows exactly ${String(caster.cantripsKnown)} cantrips, got ${String(cantrips.length)}.`,
+    cantripSentences.push(
+      `${cls.name} knows exactly ${String(caster.cantripsKnown)} cantrips, got ${String(cantrips.length)}.`,
     )
   }
-  const validCantrips = listSpells(casting.list, 0)
   const badCantrips = outside(cantrips, validCantrips)
   if (badCantrips.length > 0) {
-    problems.push(
-      `spells.cantrips: ${list(badCantrips)} not on the ${casting.list} cantrip list (${list(validCantrips)}).`,
-    )
+    cantripSentences.push(`${list(badCantrips)} not on the ${casting.list} cantrip list.`)
   }
+  problems.push(...withOptions("spells.cantrips", cantripSentences, validCantrips))
 
   const spellbookRule = casting.spellbook
   let preparable = Array.from({ length: maxSlotLevel }, (_, index) => listSpells(casting.list, index + 1)).flat()
   if (spellbookRule !== undefined) {
+    const bookSentences: string[] = []
     if (rule.mode === "creation") {
       if (spellbook.length !== spellbookRule.startingSpells) {
-        problems.push(
-          `spells.spellbook: the spellbook starts with exactly ${String(spellbookRule.startingSpells)} level ${levels} spells, got ${String(spellbook.length)}.`,
+        bookSentences.push(
+          `The spellbook starts with exactly ${String(spellbookRule.startingSpells)} level ${levels} spells, got ${String(spellbook.length)}.`,
         )
       }
     } else {
@@ -374,19 +390,19 @@ export function validateSpellPicks(
     }
     const badBook = outside(spellbook, preparable)
     if (badBook.length > 0) {
-      problems.push(
-        `spells.spellbook: ${list(badBook)} not ${casting.list} spells of level ${levels} (${list(preparable)}).`,
-      )
+      bookSentences.push(`${list(badBook)} not ${casting.list} spells of level ${levels}.`)
     }
-    preparable = caster.spellbook
+    problems.push(...withOptions("spells.spellbook", bookSentences, preparable))
+    preparable = caster.spellbook.filter((id) => preparable.includes(id))
   } else if (spellbook.length > 0) {
     problems.push(`spells.spellbook: ${cls.name} has no spellbook; leave it empty.`)
   }
 
   const exact = rule.mode !== "change"
+  const preparedSentences: string[] = []
   if (prepared.length > caster.preparedLimit || (exact && prepared.length < caster.preparedLimit)) {
-    problems.push(
-      `spells.prepared: ${cls.name} prepares ${exact ? "exactly" : "at most"} ${String(caster.preparedLimit)} level 1+ spells at level ${String(sheet.level)}, got ${String(prepared.length)}; send the full list.`,
+    preparedSentences.push(
+      `${cls.name} prepares ${exact ? "exactly" : "at most"} ${String(caster.preparedLimit)} level 1+ spells at level ${String(sheet.level)}, got ${String(prepared.length)}; send the full list.`,
     )
   }
   const always = derived.spells.filter((spell) => spell.alwaysPrepared && spell.origin === cls.name)
@@ -399,7 +415,8 @@ export function validateSpellPicks(
   const badPrepared = outside(prepared, preparable)
   if (badPrepared.length > 0) {
     const source = spellbookRule === undefined ? `${casting.list} spells of level ${levels}` : "spells in the spellbook"
-    problems.push(`spells.prepared: ${list(badPrepared)} not among the ${source} (${list(preparable)}).`)
+    preparedSentences.push(`${list(badPrepared)} not among the ${source}.`)
   }
+  problems.push(...withOptions("spells.prepared", preparedSentences, preparable))
   return problems
 }

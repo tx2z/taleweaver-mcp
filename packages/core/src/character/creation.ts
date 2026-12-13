@@ -10,17 +10,8 @@ import {
   type CharacterClass,
   type ItemStack,
 } from "../srd/index.js"
-import { deriveSheet } from "./derive.js"
-import {
-  armorById,
-  backgroundById,
-  classById,
-  gearById,
-  speciesById,
-  srdItemName,
-  unknownId,
-  weaponById,
-} from "./lookup.js"
+import { deriveSheetCollecting } from "./derive.js"
+import { armorById, backgroundById, classById, gearById, speciesById, srdItemName, unknownId } from "./lookup.js"
 import { list, noDuplicates, validateSpellPicks } from "./picks.js"
 import {
   abilityScoresSchema,
@@ -157,7 +148,9 @@ function classSkillProblems(cls: CharacterClass, skills: readonly string[]): str
   const problems: string[] = []
   const skillCount = cls.skillChoices.count
   if (skills.length !== skillCount) {
-    problems.push(`skills: ${cls.name} picks exactly ${String(skillCount)} skills, got ${String(skills.length)}.`)
+    problems.push(
+      `skills: ${cls.name} picks exactly ${String(skillCount)} skills, got ${String(skills.length)}. Options: ${list(cls.skillChoices.from)}.`,
+    )
   }
   const notOnList = skills.filter((skill) => !cls.skillChoices.from.some((allowed) => allowed === skill))
   if (notOnList.length > 0) {
@@ -180,7 +173,7 @@ function startingInventory(stacks: readonly ItemStack[]): InventoryEntry[] {
       id,
       name: detail === undefined ? name : `${name} (${detail})`,
       quantity,
-      equipped: weaponById.has(id) || armorById.has(id),
+      equipped: armorById.has(id),
       attuned: false,
     })
   }
@@ -267,28 +260,32 @@ export function createCharacter(input: unknown): Result<CharacterSheet, "invalid
     problems.push(...increaseProblems(background, data))
   }
   if (cls === undefined || species === undefined || background === undefined) {
-    return rejected(problems)
+    return rejected(problems, true)
   }
 
   const sheet = assembleSheet(data, cls, background)
   if (!sheet.ok) {
-    return rejected([...problems, sheet.error.message])
+    return rejected([...problems, sheet.error.message], true)
   }
-  const derived = deriveSheet(sheet.value)
+  const derived = deriveSheetCollecting(sheet.value)
   if (!derived.ok) {
-    return rejected([...problems, ...derived.error.message.split("\n")])
+    return rejected([...problems, derived.error.message], true)
   }
-  problems.push(...validateSpellPicks(sheet.value, derived.value, cls, { mode: "creation" }))
+  problems.push(
+    ...derived.value.problems,
+    ...validateSpellPicks(sheet.value, derived.value.derived, cls, { mode: "creation" }),
+  )
   if (problems.length > 0) {
     return rejected(problems)
   }
-  return ok({ ...sheet.value, hp: { ...sheet.value.hp, current: derived.value.hitPoints.max } })
+  return ok({ ...sheet.value, hp: { ...sheet.value.hp, current: derived.value.derived.hitPoints.max } })
 }
 
-function rejected(problems: readonly string[]): Result<never, "invalid_character"> {
+/** `staged` is set when an unknown id stopped the species, feat, feature, weapon mastery and spell checks. */
+function rejected(problems: readonly string[], staged = false): Result<never, "invalid_character"> {
   const numbered = problems.map((problem, index) => `${String(index + 1)}. ${problem}`).join("\n")
   return err(
     "invalid_character",
-    `The character can't be created yet: ${String(problems.length)} problem${problems.length === 1 ? "" : "s"}.\n${numbered}\nFix all of them and send the character again.`,
+    `The character can't be created yet: ${String(problems.length)} problem${problems.length === 1 ? "" : "s"}.\n${numbered}\nFix all of them and send the character again.${staged ? " The species, background feat, class feature, weapon mastery and spell checks run once these are fixed, so more problems may follow." : ""}`,
   )
 }

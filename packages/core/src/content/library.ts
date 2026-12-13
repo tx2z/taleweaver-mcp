@@ -18,11 +18,14 @@ export interface RulesLibrary {
 export interface PackLibrary extends RulesLibrary {
   /** Pack folder name (`packs/<id>`). */
   id: string
+  /** Language the pack content and puzzle answers are written in. */
+  language: string
 }
 
 export interface PackSummary {
   id: string
   name: string
+  language: string
   premise: string
 }
 
@@ -142,7 +145,9 @@ export function loadPack(
   const { docs, problems } = loadDocs(files, expectedPackType)
   if (!docs.some((doc) => doc.meta.type === "pack")) problems.push({ path: "pack.md", message: "pack.md is missing" })
   problems.push(...checkSrdReferences(docs, rules))
-  return problems.length > 0 ? fail(problems) : { ok: true, value: { id: packId, ...toLibrary(docs) } }
+  const manifest = docs.find((doc) => doc.meta.type === "pack")?.meta
+  const language = manifest?.type === "pack" ? manifest.language : ""
+  return problems.length > 0 ? fail(problems) : { ok: true, value: { id: packId, language, ...toLibrary(docs) } }
 }
 
 const firstParagraph = (text: string): string => text.split(/\n\s*\n/)[0]?.trim() ?? ""
@@ -150,11 +155,16 @@ const firstParagraph = (text: string): string => text.split(/\n\s*\n/)[0]?.trim(
 /** Id, name and the first paragraph of the Description (or Premise) section of pack.md. */
 export function packSummary(pack: PackLibrary): PackSummary {
   const doc = pack.docs.find((candidate) => candidate.meta.type === "pack")
-  if (!doc) return { id: pack.id, name: pack.id, premise: "" }
+  if (!doc) return { id: pack.id, name: pack.id, language: pack.language, premise: "" }
   const section = doc.sections.find(
     (candidate) => candidate.heading === "Description" || candidate.heading === "Premise",
   )
-  return { id: pack.id, name: doc.meta.name, premise: firstParagraph(section?.text ?? doc.body) }
+  return {
+    id: pack.id,
+    name: doc.meta.name,
+    language: pack.language,
+    premise: firstParagraph(section?.text ?? doc.body),
+  }
 }
 
 /** Id and name of every pack entity of one type, e.g. the pack's adventures or puzzles. */

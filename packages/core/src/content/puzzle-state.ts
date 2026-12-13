@@ -38,9 +38,10 @@ export function applyPuzzleAttempt(
   const nowMs = Date.parse(now)
   const recent = state.recentAttempts.filter((time) => nowMs - Date.parse(time) < ATTEMPT_WINDOW_MS)
   if (recent.length >= MAX_ATTEMPTS_PER_MINUTE) {
+    const wait = Math.ceil((Math.min(...recent.map((time) => Date.parse(time))) + ATTEMPT_WINDOW_MS - nowMs) / 1000)
     return err(
       "too_many_attempts",
-      "Too many attempts; let the players think or use puzzle_hint. A puzzle accepts 3 answers per minute.",
+      `Too many attempts; let the players think or use puzzle_hint. A puzzle accepts ${String(MAX_ATTEMPTS_PER_MINUTE)} answers per minute: the next answer is accepted in ${String(wait)} seconds.`,
     )
   }
   const checked = checkPuzzleAnswer(puzzle, answer)

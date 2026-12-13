@@ -693,6 +693,14 @@ const pack = (id: string, name: string, weightLb: number, costCp: number, conten
   contents,
 })
 
+/** Gear ids that serve as ammunition for each Ammunition kind of weapon. */
+export const ammunitionGear: Readonly<Record<NonNullable<Weapon["ammunition"]>, readonly string[]>> = {
+  arrow: ["arrows"],
+  bolt: ["bolts"],
+  bullet: ["firearm-bullets", "sling-bullets"],
+  needle: ["needles"],
+}
+
 export const equipmentGear: readonly Gear[] = [
   gear("arcane-focus", "Arcane Focus", undefined, undefined),
   // Ammunition is priced and weighed per piece: the SRD bundle cost and weight divided by the bundle size.

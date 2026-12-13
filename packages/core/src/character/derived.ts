@@ -55,6 +55,8 @@ export const derivedAttackSchema = z.object({
   properties: z.array(weaponPropertySchema),
   range: z.object({ normal: z.int(), long: z.int() }).optional(),
   mastery: weaponMasterySchema.optional(),
+  /** Set when the weapon needs ammunition the character carries none of, e.g. `needs Arrows; none carried`. */
+  missingAmmunition: z.string().optional(),
   /** Lowest natural d20 that is a Critical Hit. */
   criticalRange: z.int().min(2).max(20),
   /** Damage dice below this value count as this value (Great Weapon Fighting, two-handed). */

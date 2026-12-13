@@ -55,6 +55,7 @@ export {
 export { MAX_CHANGES, changeSchema, changeTypes, changesSchema, type Change } from "./character/change-schema.js"
 export { applyChanges, changeSummarySchema, type AppliedChanges, type ChangeSummary } from "./character/changes.js"
 export { createCharacter, createCharacterInputSchema, type CreateCharacterInput } from "./character/creation.js"
+export { notableItems } from "./character/notable-items.js"
 export { isDead } from "./character/change-support.js"
 export { isDying, partyLevel } from "./character/party.js"
 export * from "./content/index.js"

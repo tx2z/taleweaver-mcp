@@ -15,10 +15,21 @@ function formatDiceTerm(term: DiceTermResult, isFirst: boolean): string {
   return `${joiner}${String(term.count)}d${String(term.sides)}${keep} (${rolls})`
 }
 
+/** Flags a natural 20 or 1 when the expression holds exactly one added d20 term that keeps a single die. */
+function naturalD20Note(breakdown: DiceBreakdown): string {
+  const d20Terms = breakdown.terms.filter((term) => term.kind === "dice" && term.sides === 20)
+  const term = d20Terms.length === 1 ? d20Terms[0] : undefined
+  if (term?.kind !== "dice" || term.sign < 0) return ""
+  const kept = term.rolls.filter((roll) => roll.kept)
+  const natural = kept.length === 1 ? kept[0]?.value : undefined
+  if (natural === 20) return " (natural 20: a critical hit if this is an attack roll)"
+  return natural === 1 ? " (natural 1: a miss if this is an attack roll)" : ""
+}
+
 function formatDice(breakdown: DiceBreakdown): string {
   const terms = breakdown.terms.map((term, index) => formatDiceTerm(term, index === 0)).join("")
   const suffix = breakdown.critical ? " (critical: dice doubled)" : ""
-  return `${terms} = ${String(breakdown.total)}${suffix}`
+  return `${terms} = ${String(breakdown.total)}${suffix}${naturalD20Note(breakdown)}`
 }
 
 function formatD20(breakdown: D20Breakdown): string {

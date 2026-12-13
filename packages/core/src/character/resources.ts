@@ -1,8 +1,12 @@
+import { formatBreakdown } from "../format.js"
+import { rollDice } from "../dice.js"
 import { ok, type Result } from "../result.js"
 import { levelXpThresholds } from "../srd/index.js"
 import type { ChangeOf } from "./change-schema.js"
 import { reject, withUses, type ChangeContext, type ChangeResult } from "./change-support.js"
+import { incapacitatingConditions } from "./condition-rules.js"
 import { deriveSheet } from "./derive.js"
+import { applyHeal } from "./hit-points.js"
 import type { DerivedFeatureUse } from "./derived.js"
 import { classById } from "./lookup.js"
 import { validateSpellPicks } from "./picks.js"
@@ -33,13 +37,21 @@ export function applyCoins({ sheet }: ChangeContext, change: ChangeOf<"coins">):
   return ok({ sheet: { ...sheet, coins }, text: `coins ${parts.join(", ")} (now ${balance.join(", ") || "none"})` })
 }
 
+/** What the XP total means for the next level: the XP still needed, or that the level is available. */
+function nextLevelNote(xp: number, next: { level: number; xp: number } | undefined): string {
+  if (next === undefined) return ""
+  return xp >= next.xp
+    ? `; level ${String(next.level)} is available: send a level_up change`
+    : `; level ${String(next.level)} needs ${String(next.xp)} XP (${String(next.xp - xp)} more)`
+}
+
 export function applyXp({ sheet }: ChangeContext, change: ChangeOf<"xp">): ChangeResult {
   const xp = sheet.xp + change.amount
   const next = levelXpThresholds.find((threshold) => threshold.level === sheet.level + 1)
   const available = next !== undefined && xp >= next.xp
   return ok({
     sheet: { ...sheet, xp },
-    text: `+${String(change.amount)} XP (total ${String(xp)})${available ? `; level ${String(next.level)} is available: send a level_up change` : ""}`,
+    text: `+${String(change.amount)} XP (total ${String(xp)})${nextLevelNote(xp, next)}${available && sheet.hp.current === 0 ? " (after healing)" : ""}`,
     ...(available ? { levelUpAvailable: true as const } : {}),
   })
 }
@@ -53,6 +65,17 @@ function findUse({ sheet, derived }: ChangeContext, key: string): Result<Derived
     : ok(use)
 }
 
+/** Why the character can't take a Bonus Action, or undefined when it can. */
+function cantAct({ sheet }: ChangeContext): string | undefined {
+  if (sheet.hp.current === 0) return "is at 0 HP"
+  const condition = sheet.conditions.find((candidate) => incapacitatingConditions.includes(candidate))
+  return condition === undefined ? undefined : `is ${condition}`
+}
+
+/**
+ * Spends uses of a limited feature. A feature that restores Hit Points (Second Wind) rolls its healing with the
+ * injected RNG and applies it with the use.
+ */
 export function applyUseFeature(ctx: ChangeContext, change: ChangeOf<"use_feature">): ChangeResult {
   const found = findUse(ctx, change.key)
   if (!found.ok) {
@@ -64,9 +87,37 @@ export function applyUseFeature(ctx: ChangeContext, change: ChangeOf<"use_featur
       `${use.name} has ${String(use.remaining)} of ${String(use.max)} uses left, can't use it ${String(change.count)} time(s).`,
     )
   }
+  const spent = withUses(ctx.sheet.featureUses, { [use.id]: use.used + change.count })
+  const text = `used ${use.name} (${String(use.remaining - change.count)}/${String(use.max)} left)`
+  const healing = ctx.derived.features.find((feature) => feature.id === use.id)?.healing
+  if (healing === undefined || !change.heal) {
+    return ok({ sheet: { ...ctx.sheet, featureUses: spent }, text })
+  }
+  if (change.count !== 1) {
+    return reject(`${use.name} heals on each use: send one use_feature change per use.`)
+  }
+  const blocker = cantAct(ctx)
+  if (blocker !== undefined) {
+    return reject(`${use.name} heals as a Bonus Action but ${ctx.sheet.name} ${blocker} and can't take a Bonus Action.`)
+  }
+  const rolled = rollDice(
+    {
+      expression: healing.bonus > 0 ? `${healing.dice}+${String(healing.bonus)}` : healing.dice,
+      dieValues: change.dieValues,
+    },
+    ctx.rng,
+    "dieValues",
+  )
+  if (!rolled.ok) {
+    return reject(rolled.error.message)
+  }
+  const healed = applyHeal(ctx, { type: "heal", amount: rolled.value.total })
+  if (!healed.ok) {
+    return healed
+  }
   return ok({
-    sheet: { ...ctx.sheet, featureUses: withUses(ctx.sheet.featureUses, { [use.id]: use.used + change.count }) },
-    text: `used ${use.name} (${String(use.remaining - change.count)}/${String(use.max)} left)`,
+    sheet: { ...healed.value.sheet, featureUses: spent },
+    text: `${text}, healing ${formatBreakdown(rolled.value)}: ${healed.value.text}`,
   })
 }
 

@@ -236,7 +236,7 @@ describe("buildD20Input: errors", () => {
     [{ kind: "skill", name: "juggling" }, "unknown_target: Unknown skill 'juggling'. Use one of: acrobatics"],
     [
       { kind: "attack", name: "greatsword" },
-      "unknown_target: 'greatsword' is not an attack this character can make. Equip the weapon first, or use one of: unarmed-strike, dagger, shortsword, shortbow.",
+      "unknown_target: 'greatsword' is not an attack this character can make. Use a weapon the character carries, or one of: unarmed-strike, dagger, shortsword, shortbow.",
     ],
     [{ kind: "attack", name: "shield-of-faith" }, "unknown_target"],
     [
@@ -246,6 +246,17 @@ describe("buildD20Input: errors", () => {
     [{ kind: "save", name: "dex", dc: 1.5 }, "invalid_request"],
   ])("%j", (request, message) => {
     expect(buildError(rogue, request)).toContain(message)
+  })
+})
+
+describe("buildD20Input: ammunition", () => {
+  it("rejects an attack with a weapon whose ammunition is not carried", () => {
+    const bare = derive(rogueBase, { inventory: [item("shortbow", { equipped: true })] })
+    expect(buildError(bare, { kind: "attack", name: "shortbow" })).toBe(
+      "unknown_target: shortbow needs Arrows; none carried.",
+    )
+    const stocked = derive(rogueBase, { inventory: [item("shortbow"), item("arrows", { quantity: 3 })] })
+    expect(build(stocked, { kind: "attack", name: "shortbow" }).label).toBe("shortbow attack")
   })
 })
 

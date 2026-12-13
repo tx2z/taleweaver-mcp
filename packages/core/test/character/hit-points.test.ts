@@ -8,6 +8,41 @@ const orc = created({
   background: { id: "soldier", tool: "dice-set", abilityIncrease: { str: 2, con: 1 } },
 })
 
+describe("damage and heal with dice", () => {
+  it("rolls a dice expression with the server dice and shows the breakdown", () => {
+    const hit = run(fighter, [{ type: "damage", dice: "2d6+1", damageType: "fire" }], [3, 4])
+    expect(hit.sheet.hp.current).toBe(5)
+    expect(hit.applied[0]?.text).toBe("Brunhild: 2d6 (3, 4) + 1 = 8 fire damage: HP 5/13")
+    const potion = run(withHp(fighter, { current: 3 }), [{ type: "heal", dice: "2d4+2" }], [2, 3])
+    expect(potion.sheet.hp.current).toBe(10)
+    expect(potion.applied[0]?.text).toBe("Brunhild: 2d4 (2, 3) + 2 = 7: healed 7 (HP 10/13)")
+  })
+
+  it("doubles the dice on a critical hit, applies resistance to the rolled total and takes physical dice", () => {
+    expect(run(fighter, [{ type: "damage", dice: "1d6", critical: true }], [2, 3]).sheet.hp.current).toBe(8)
+    const poison = run(fighter, [{ type: "damage", dice: "2d6", damageType: "poison" }], [3, 4])
+    expect(poison.applied[0]?.text).toContain("halved to 3 by resistance")
+    expect(run(fighter, [{ type: "damage", dice: "1d8", dieValues: [6] }]).sheet.hp.current).toBe(7)
+  })
+
+  it("sends exactly one of amount and dice", () => {
+    for (const type of ["damage", "heal"]) {
+      expect(changeSchema.safeParse({ type, amount: 3, dice: "1d4" }).success).toBe(false)
+      expect(changeSchema.safeParse({ type }).success).toBe(false)
+      expect(changeSchema.safeParse({ type, dice: "1d4" }).success).toBe(true)
+      expect(changeSchema.safeParse({ type, amount: 3 }).success).toBe(true)
+    }
+    expect(JSON.stringify(changeSchema.safeParse({ type: "heal" }).error?.issues)).toContain(
+      "send either amount (a fixed number) or dice",
+    )
+  })
+
+  it("rejects a bad dice expression without applying anything", () => {
+    expect(rejection(fighter, [{ type: "heal", dice: "banana" }])).toContain("Cannot read")
+    expect(rejection(fighter, [{ type: "damage", dice: "2d6kh1", critical: true }], [3, 4])).toContain("kh/kl")
+  })
+})
+
 describe("damage", () => {
   it("lowers Hit Points and describes the result", () => {
     const { sheet, applied } = run(fighter, [{ type: "damage", amount: 5, damageType: "slashing" }])
@@ -65,15 +100,50 @@ describe("damage", () => {
     expect(isDead(run(down, [{ type: "damage", amount: 12 }]).sheet)).toBe(false)
   })
 
-  it("counts damage soaked by temporary HP as a death save failure at 0 HP", () => {
+  it("counts only the damage left after temporary HP as a death save failure at 0 HP", () => {
     const down = run(fighter, [{ type: "damage", amount: 13 }]).sheet
-    const shielded = run(withHp(down, { temp: 4 }), [{ type: "damage", amount: 4 }])
-    expect(shielded.sheet.hp).toEqual({ current: 0, temp: 0 })
-    expect(shielded.sheet.deathSaves.failures).toBe(1)
-    expect(shielded.applied[0]?.text).toContain("4 absorbed by temporary HP: death save failure 1/3")
-    const critical = run(withHp(down, { temp: 4 }), [{ type: "damage", amount: 1, critical: true }])
-    expect(critical.sheet.hp.temp).toBe(3)
+    const soaked = run(withHp(down, { temp: 4 }), [{ type: "damage", amount: 4 }])
+    expect(soaked.sheet.hp).toEqual({ current: 0, temp: 0 })
+    expect(soaked.sheet.deathSaves.failures).toBe(0)
+    expect(soaked.applied[0]?.text).toContain("no Hit Points lost")
+    const spill = run(withHp(down, { temp: 4 }), [{ type: "damage", amount: 5 }])
+    expect(spill.sheet.deathSaves.failures).toBe(1)
+    expect(spill.applied[0]?.text).toContain("4 absorbed by temporary HP: death save failure 1/3")
+    const critical = run(withHp(down, { temp: 4 }), [{ type: "damage", amount: 5, critical: true }])
     expect(critical.sheet.deathSaves.failures).toBe(2)
+  })
+
+  it("clamps dice totals at 0 and does not revive on a 0 heal", () => {
+    const down = run(fighter, [{ type: "damage", amount: 13 }]).sheet
+    const none = run(down, [{ type: "heal", dice: "1d4-3" }], [1])
+    expect(none.sheet.hp.current).toBe(0)
+    expect(none.sheet.conditions).toContain("unconscious")
+    const revived = run(down, [{ type: "heal", dice: "1d4" }], [2])
+    expect(revived.sheet.hp.current).toBe(2)
+    expect(revived.sheet.conditions).not.toContain("unconscious")
+    const harmless = run(fighter, [{ type: "damage", dice: "1d4-3" }], [1])
+    expect(harmless.sheet.hp.current).toBe(fighter.hp.current)
+  })
+
+  it("doubles the dice of a critical hit and names dieValues in errors", () => {
+    const crit = run(fighter, [{ type: "damage", dice: "1d6", critical: true, dieValues: [3, 4] }])
+    expect(crit.sheet.hp.current).toBe(fighter.hp.current - 7)
+    expect(rejection(fighter, [{ type: "damage", dice: "1d6", dieValues: [3, 4] }])).toContain("in dieValues")
+    expect(rejection(fighter, [{ type: "heal", dice: "1d4", dieValues: [5] }])).toContain("dieValues")
+  })
+
+  it("halves a critical physical-dice roll by resistance", () => {
+    const hit = run(fighter, [{ type: "damage", dice: "1d6", critical: true, damageType: "poison", dieValues: [5, 6] }])
+    expect(hit.sheet.hp.current).toBe(fighter.hp.current - 5)
+    expect(hit.applied[0]?.text).toContain("= 11 (critical: dice doubled) poison damage halved to 5 by resistance")
+  })
+
+  it("rejects dieValues without dice", () => {
+    for (const type of ["damage", "heal"]) {
+      expect(JSON.stringify(changeSchema.safeParse({ type, amount: 3, dieValues: [2] }).error?.issues)).toContain(
+        "dieValues needs dice",
+      )
+    }
   })
 
   it("is no damage at 0 HP when resistance halves it to nothing", () => {

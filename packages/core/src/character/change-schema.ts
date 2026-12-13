@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { rollInputSchema } from "../dice.js"
 import { conditionIdSchema, damageTypeSchema, idSchema } from "../srd/index.js"
 import { spellsPatchSchema } from "./sheet.js"
 
@@ -6,6 +7,22 @@ import { spellsPatchSchema } from "./sheet.js"
 export const MAX_CHANGES = 50
 
 const amount = (meaning: string) => z.int().min(1, "amount must be at least 1").describe(meaning)
+/** Hit Points as a fixed `amount` or a rolled `dice` expression, exactly one of them. */
+const amountOrDice = (meaning: string) => ({
+  amount: amount(`${meaning} Send either amount or dice.`).optional(),
+  dice: rollInputSchema.shape.expression
+    .optional()
+    .describe("Dice expression the server rolls instead of a fixed amount, e.g. 2d4+2. Send either amount or dice."),
+  dieValues: rollInputSchema.shape.dieValues.describe(
+    "Physical dice of the dice expression, every die in order (twice the dice on a critical damage hit). Omit to let the server roll.",
+  ),
+})
+const exactlyOneAmount = (change: { amount?: number | undefined; dice?: string | undefined }) =>
+  (change.amount === undefined) !== (change.dice === undefined)
+const diceForValues = (change: { dice?: string | undefined; dieValues?: number[] | undefined }) =>
+  change.dieValues === undefined || change.dice !== undefined
+const amountMessage =
+  "send either amount (a fixed number) or dice (an expression such as 2d4+2), not both and not neither"
 const itemId = (meaning: string) => ({ id: idSchema.describe(meaning) })
 const coinDelta = (name: string) =>
   z.int().optional().describe(`Signed change in ${name}: positive gains, negative spends. Omit when unchanged.`)
@@ -19,16 +36,27 @@ const featureKey = z
   )
 
 export const changeSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: tag("damage", "Hit Points lost."),
-    amount: amount("Damage points before resistance; the server halves it for a resisted damage type."),
-    damageType: damageTypeSchema.optional().describe("Damage type, so the character's resistances apply."),
-    critical: z
-      .boolean()
-      .optional()
-      .describe("True for a Critical Hit: damage to a character already at 0 HP counts as two death save failures."),
-  }),
-  z.object({ type: tag("heal", "Hit Points regained, up to the maximum."), amount: amount("Hit Points regained.") }),
+  z
+    .object({
+      type: tag("damage", "Hit Points lost."),
+      ...amountOrDice("Damage before resistance (the server halves it for a resisted damage type)."),
+      damageType: damageTypeSchema.optional().describe("Damage type, so the character's resistances apply."),
+      critical: z
+        .boolean()
+        .optional()
+        .describe(
+          "True for a Critical Hit: doubles the dice of a dice expression, and damage to a character already at 0 HP counts as two death save failures.",
+        ),
+    })
+    .refine(exactlyOneAmount, amountMessage)
+    .refine(diceForValues, "dieValues needs dice"),
+  z
+    .object({
+      type: tag("heal", "Hit Points regained, up to the maximum."),
+      ...amountOrDice("Hit Points regained."),
+    })
+    .refine(exactlyOneAmount, amountMessage)
+    .refine(diceForValues, "dieValues needs dice"),
   z.object({
     type: tag("temp_hp", "Temporary Hit Points; they do not stack, the larger value is kept."),
     amount: amount("Temporary Hit Points granted."),
@@ -110,9 +138,23 @@ export const changeSchema = z.discriminatedUnion("type", [
     amount: amount("Experience points to add."),
   }),
   z.object({
-    type: tag("use_feature", "Spends uses of a limited feature, spell cast or item charge."),
+    type: tag(
+      "use_feature",
+      "Spends uses of a limited feature, spell cast or item charge. A feature that heals also rolls and applies its healing: send only this change, never a separate heal.",
+    ),
     key: featureKey,
     count: z.int().min(1).default(1).describe("Uses to spend. Default 1."),
+    heal: z
+      .boolean()
+      .default(true)
+      .describe("False spends the use without the healing the feature normally gives. Default true."),
+    dieValues: z
+      .array(z.int().min(1))
+      .max(20)
+      .optional()
+      .describe(
+        "Physical dice of the healing roll, every die in order. Omit to let the server roll. Ignored when heal is false.",
+      ),
   }),
   z.object({
     type: tag("restore_feature", "Gives back uses of a limited feature outside a rest."),
