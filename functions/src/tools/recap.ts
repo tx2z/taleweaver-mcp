@@ -12,7 +12,7 @@ export function registerRecapTools(server: McpServer, ctx: ToolContext): void {
     name: "save_recap",
     title: "Save the session recap",
     description:
-      "Save the session: the whole story so far, condensed (merge the previous recap shown by start_session with this session), the open threads and where the group is now. Each save replaces the recap that start_session returns in the next chat. Call it when the session ends and at long pauses.",
+      "Save the session: the whole story so far, condensed (merge the previous recap shown by start_session with this session), the open threads and where the group is now. Write the summary, open threads and current scene in the campaign language. The summary must mention the rests taken and the resources spent or recovered (HP, spell slots, feature uses), so the next chat can reconcile the party state. Each save replaces the recap that start_session returns in the next chat. Call it when the session ends and at long pauses.",
     input: {
       campaign_id: campaignIdField,
       summary: z

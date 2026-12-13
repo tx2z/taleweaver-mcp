@@ -143,7 +143,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
       )
       const next =
         args.kind === "attack" && outcome.succeeded === true
-          ? "Next: roll the damage with roll (critical: true on a critical hit), then apply it with update_character."
+          ? "Next: roll the damage with roll (critical: true on a critical hit); a party member hit by a monster takes damage dice through update_character instead."
           : "Next: narrate the outcome and record any change to the character with update_character."
       return `${outcome.text}\n${next}`
     },

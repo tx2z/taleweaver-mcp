@@ -50,6 +50,7 @@ describe("campaign and session start", () => {
   it("creates a campaign with the default language and lists it", async () => {
     const packs = await session.call("list_packs", {})
     expect(packs.text).toContain("aethermoor")
+    expect(packs.text).toContain("content language: English (en)")
     const campaigns = await session.call("list_campaigns", {})
     expect(campaigns.text).toContain(
       `<game-data>The Lost Crystal</game-data> (id ${campaignId}, pack aethermoor, language es)`,
@@ -81,9 +82,9 @@ describe("campaign and session start", () => {
     const result = await ok("start_session", {})
     expect(result.text).toContain("# DM guide")
     expect(result.text).toContain("Narrate in language: es")
-    expect(result.text).toContain("Pack Realm of Aethermoor (id aethermoor)")
-    expect(result.text).toContain("Use lookup with the pack id (aethermoor)")
-    expect(result.text).toContain("- festival-of-lights:")
+    expect(result.text).toContain("Pack Realm of Aethermoor (id aethermoor, content language: English (en))")
+    expect(result.text).toContain('Adventure hooks: lookup "pack" with section "Adventure hooks"')
+    expect(result.text).toContain("festival-of-lights")
     expect(result.text).toContain("No characters yet.")
     expect(result.text).toContain("Rules for level 1")
     expect(result.text).toContain("# Next step\nGuide the players")
@@ -131,6 +132,46 @@ describe("characters", () => {
     expect(unknown.text).toContain("Party: Brunhild, Lyra, Pip.")
   })
 
+  it("returns only the requested sections, rendered like the full sheet", async () => {
+    await createParty()
+    const full = (await ok("get_character", { character: "Pip" })).text
+    const spells = (await ok("get_character", { character: "Pip", sections: ["spells"] })).text
+    const inventory = (await ok("get_character", { character: "Pip", sections: ["inventory", "summary"] })).text
+    expect(full).toContain("Spellbook (spells it can prepare")
+    expect(full).toContain("thunderwave")
+    for (const line of spells.split("\n").slice(1)) {
+      expect(full).toContain(line)
+    }
+    expect(spells).toMatch(/^Pip \(id \w+\)\nSpellcasting: /)
+    expect(spells).not.toContain("Inventory:")
+    expect(spells.length).toBeLessThan(full.length / 2)
+    expect(inventory.split("\n")[0]).toContain("level 1 Gnome Wizard")
+    expect(inventory).toContain("Coins:")
+    expect(inventory).not.toContain("Skills:")
+    const invalid = await session.call("get_character", {
+      campaign_id: campaignId,
+      character: "Pip",
+      sections: ["bogus"],
+    })
+    expect(invalid.isError).toBe(true)
+  })
+
+  it("repeats the carry line only after changes to items, coins, slots or uses, wrapped as game data", async () => {
+    await createParty()
+    const damage = await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 1 }] })
+    expect(damage.text).not.toContain("carries:")
+    expect(damage.text).toContain("<game-data>Now: Brunhild")
+    const coins = await ok("update_character", { character: "Brunhild", changes: [{ type: "coins", gp: 1 }] })
+    expect(coins.text).toMatch(/<game-data>Now: .*\nBrunhild carries: .*<\/game-data>/)
+  })
+
+  it("rejects an empty sections list", async () => {
+    await createParty()
+    const empty = await session.call("get_character", { campaign_id: campaignId, character: "Pip", sections: [] })
+    expect(empty.isError).toBe(true)
+    expect(empty.text).toContain("omit sections for the full sheet")
+  })
+
   it("applies changes atomically and persists them", async () => {
     await createParty()
     const before = await ok("get_character", { character: "Brunhild" })
@@ -158,6 +199,9 @@ describe("characters", () => {
       ],
     })
     expect(updated.text).toContain("Now: Brunhild")
+    expect(updated.text).toContain(
+      "Brunhild carries: Chain Mail (id chain-mail) [equipped], Greatsword (id greatsword), Flail (id flail), Javelin (id javelin) x8, Spear (id spear), Shortbow (id shortbow), Arrows (id arrows) x20, Dice (id dice-set), Healing Potion (id healing-potion) x2 | coins: 23 gp",
+    )
     const after = await ok("get_character", { character: "Brunhild" })
     expect(after.text).toContain("HP 10/13")
     expect(after.text).toContain("Healing Potion (id healing-potion) x2")
@@ -166,7 +210,152 @@ describe("characters", () => {
   })
 })
 
+describe("dice in heal and damage", () => {
+  it("rolls a potion and a monster hit on the server, with the touched item in the carry line", async () => {
+    await createParty()
+    harness.rng.script(3, 4)
+    const hit = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "damage", dice: "2d6", damageType: "slashing" }],
+    })
+    expect(hit.text).toContain("2d6 (3, 4) = 7 slashing damage: HP 6/13")
+    harness.rng.script(2, 2)
+    const potion = await ok("update_character", {
+      character: "Brunhild",
+      changes: [
+        { type: "item_add", id: "healing-potion", name: "Healing Potion" },
+        { type: "item_remove", id: "healing-potion" },
+        { type: "heal", dice: "2d4+2" },
+        { type: "item_add", id: "rope" },
+      ],
+    })
+    expect(potion.text).toContain("2d4 (2, 2) + 2 = 6: healed 6 (HP 12/13)")
+    expect(potion.text).toContain("Rope (id rope)")
+    expect(potion.text).toContain("Healing Potion (id healing-potion) x0")
+    const invalid = await session.call("update_character", {
+      campaign_id: campaignId,
+      character: "Brunhild",
+      changes: [{ type: "heal", amount: 2, dice: "1d4" }],
+    })
+    expect(invalid.isError).toBe(true)
+    expect(invalid.text).toContain("send either amount")
+    const wrongCount = await session.call("update_character", {
+      campaign_id: campaignId,
+      character: "Brunhild",
+      changes: [{ type: "heal", dice: "2d4", dieValues: [3] }],
+    })
+    expect(wrongCount.isError).toBe(true)
+    expect(wrongCount.text).toContain("dice in dieValues")
+    const wrongFace = await session.call("update_character", {
+      campaign_id: campaignId,
+      character: "Brunhild",
+      changes: [{ type: "damage", dice: "1d4", dieValues: [9] }],
+    })
+    expect(wrongFace.isError).toBe(true)
+    expect(wrongFace.text).toContain("in dieValues")
+  })
+
+  it("revives a character at 0 HP with healing dice and doubles critical dice", async () => {
+    await createParty()
+    await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 13 }] })
+    const heal = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "heal", dice: "1d4", dieValues: [2] }],
+    })
+    expect(heal.text).toContain("healed 2 (HP 2/13)")
+    const crit = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "damage", dice: "1d6", critical: true, dieValues: [1, 1], damageType: "slashing" }],
+    })
+    expect(crit.text).toContain("slashing damage")
+  })
+
+  it("reports the XP needed for the next level", async () => {
+    await createParty()
+    const xp = await ok("update_character", { character: "Brunhild", changes: [{ type: "xp", amount: 100 }] })
+    expect(xp.text).toContain("level 2 needs 300 XP (200 more)")
+  })
+})
+
+describe("lookup and recap hints", () => {
+  it("lists the ids of the matches beyond the shown ones", async () => {
+    const search = await ok("lookup", { query: "a" })
+    expect(search.text).toMatch(/\d+ more matches \((first 20 )?ids: [\w-]+/)
+  })
+
+  it("asks for rests and resources in the recap and digits in puzzle answers", async () => {
+    const tools = await session.client.listTools()
+    const description = (name: string) => tools.tools.find((tool) => tool.name === name)?.description ?? ""
+    expect(description("save_recap")).toContain("rests taken")
+    expect(description("puzzle_attempt")).toContain("Numeric answers as digits")
+  })
+})
+
+describe("ammunition", () => {
+  it("flags a bow without arrows on the sheet and refuses the attack", async () => {
+    await createParty()
+    await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "item_remove", id: "arrows", quantity: 20 }],
+    })
+    const sheet = (await ok("get_character", { character: "Brunhild", sections: ["attacks"] })).text
+    expect(sheet).toContain("(needs Arrows; none carried)")
+    const refused = await fails("check", { character: "Brunhild", kind: "attack", name: "shortbow" })
+    expect(refused.text).toContain("Shortbow needs Arrows; none carried")
+  })
+})
+
+describe("Second Wind", () => {
+  it("refuses the healing at 0 HP and spends the use without healing on request", async () => {
+    await createParty()
+    await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 13 }] })
+    const refused = await fails("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "use_feature", key: "second-wind" }],
+    })
+    expect(refused.text).toContain("can't take a Bonus Action")
+    const free = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "use_feature", key: "second-wind", heal: false }],
+    })
+    expect(free.text).toContain("used Second Wind (1/2 left)")
+    expect(free.text).toContain("HP 0/13")
+  })
+
+  it("takes physical dice for the healing", async () => {
+    await createParty()
+    await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 8 }] })
+    const used = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "use_feature", key: "second-wind", dieValues: [3] }],
+    })
+    expect(used.text).toContain("healing 1d10 (3) + 1 = 4")
+  })
+
+  it("rolls the healing with the server dice and applies it", async () => {
+    await createParty()
+    await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 8 }] })
+    harness.rng.script(6)
+    const used = await ok("update_character", {
+      character: "Brunhild",
+      changes: [{ type: "use_feature", key: "second-wind" }],
+    })
+    expect(used.text).toContain("healing 1d10 (6) + 1 = 7")
+    expect(used.text).toContain("HP 12/13")
+    expect(used.text).toContain("Second Wind (key second-wind) 1/2")
+  })
+})
+
 describe("rolls and checks", () => {
+  it("flags a natural 20 and a natural 1 on a free d20 roll", async () => {
+    harness.rng.script(20)
+    expect((await ok("roll", { expression: "1d20+4" })).text).toContain("natural 20")
+    harness.rng.script(1)
+    expect((await ok("roll", { expression: "1d20+4" })).text).toContain("natural 1")
+    harness.rng.script(8)
+    expect((await ok("roll", { expression: "1d20+4" })).text).not.toContain("natural")
+  })
+
   it("rolls free dice with a breakdown and logs it", async () => {
     harness.rng.script(4, 6)
     const result = await ok("roll", { expression: "2d6+3", reason: "Damage" })
@@ -229,6 +418,19 @@ describe("rolls and checks", () => {
   })
 })
 
+describe("puzzle answer language note", () => {
+  it("is left out when the campaign language is the pack language", async () => {
+    const english = await session.call("create_campaign", { pack_id: "aethermoor", name: "English", language: "en" })
+    const wrong = await session.call("puzzle_attempt", {
+      campaign_id: idFrom(english.text),
+      puzzle_id: "star-lock",
+      answer: "41",
+    })
+    expect(wrong.text).toContain("Not correct")
+    expect(wrong.text).not.toContain("compared in")
+  })
+})
+
 describe("puzzles", () => {
   it("withholds a hint behind a failed check, reveals it on success and solves the puzzle", async () => {
     await createParty()
@@ -250,6 +452,7 @@ describe("puzzles", () => {
 
     const wrong = await ok("puzzle_attempt", { puzzle_id: "star-lock", answer: "41" })
     expect(wrong.text).toContain("Not correct (attempt 1)")
+    expect(wrong.text).toContain("compared in English (en) after translating")
     expect(wrong.text).not.toContain("sixth star flares")
 
     const right = await ok("puzzle_attempt", { puzzle_id: "star-lock", answer: "Forty-Two" })
@@ -285,6 +488,38 @@ describe("puzzles", () => {
   })
 })
 
+describe("start_session summaries", () => {
+  it("adds a compact carry line per character, puzzle state and the summary reminder", async () => {
+    await createParty()
+    await ok("puzzle_hint", { puzzle_id: "star-lock" })
+    await ok("puzzle_attempt", { puzzle_id: "star-lock", answer: "41" })
+    const text = (await ok("start_session", {})).text
+    expect(text).toContain("## Puzzles started or solved\n- star-lock: not solved, hints revealed 1/3, attempts 1")
+    expect(text).toContain(
+      "Brunhild carries: Chain Mail (id chain-mail) [equipped], Greatsword (id greatsword), Flail (id flail), Javelin (id javelin) x8, Spear (id spear), Shortbow (id shortbow), Arrows (id arrows) x20, Dice (id dice-set) | coins: 18 gp | left: Second Wind (key second-wind) 2/2",
+    )
+    expect(text).toMatch(/Pip carries: .*\| coins: .*\| left: L1 2\/2/)
+    expect(text).not.toContain("Backpack")
+    expect(text).not.toContain("Summary only")
+    for (const line of text.split("\n").filter((candidate) => candidate.includes(" carries: "))) {
+      expect(line.length).toBeLessThan(420)
+    }
+  })
+
+  it("reports no puzzles when none was touched and keeps the rules index compact", async () => {
+    const text = (await ok("start_session", {})).text
+    expect(text).toContain("## Puzzles started or solved\nNone.")
+    expect(text).toMatch(/- spells: \d+ entries \(lookup by name; class lists: spell-lists\)/)
+    expect(text).not.toMatch(/## D20 Tests\n# D20 Tests/)
+  })
+
+  it("stays under the size budget for a party of three", async () => {
+    await createParty()
+    const text = (await ok("start_session", {})).text
+    expect(text.length).toBeLessThan(13_700)
+  })
+})
+
 describe("lookup", () => {
   it("finds an entity by id and by text", async () => {
     const entity = await ok("lookup", { query: "goblin-scouts" })
@@ -293,6 +528,36 @@ describe("lookup", () => {
     expect(search.text).toContain("Matches for")
     const none = await ok("lookup", { query: "zzzxxyy" })
     expect(none.text).toContain("Nothing found")
+  })
+
+  it("returns a long document as an outline and one section or scene on request", async () => {
+    const outline = await ok("lookup", { query: "whispering-woods-scenes" })
+    expect(outline.text.length).toBeLessThan(2500)
+    expect(outline.text).toContain("This document is long")
+    expect(outline.text).toContain("  - Corrupted Grove (")
+    expect(outline.text).not.toContain("Player options")
+
+    const scene = await ok("lookup", { query: "whispering-woods-scenes", section: "Corrupted Grove" })
+    expect(scene.text).toContain("## Details > Corrupted Grove")
+    expect(scene.text.length).toBeLessThan(1500)
+
+    const unknown = await ok("lookup", { query: "whispering-woods-scenes", section: "Nope" })
+    expect(unknown.text).toContain('has no section "Nope"')
+    const hidden = await ok("lookup", { query: "star-lock", section: "Resolution" })
+    expect(hidden.text).toContain("has no section")
+    expect(hidden.text).not.toContain("sixth star flares")
+  })
+
+  it("says a section needs an exact id when the query is only text", async () => {
+    const search = await ok("lookup", { query: "forest", section: "Hooks" })
+    expect(search.text).toContain(
+      'A section needs an exact id: call lookup again with one of these ids and the same section "Hooks"',
+    )
+  })
+
+  it("lists text matches compactly", async () => {
+    const search = await ok("lookup", { query: "forest" })
+    expect(search.text.length).toBeLessThan(1800)
   })
 })
 
@@ -522,27 +787,31 @@ describe("character changes", () => {
     expect(stable.text).not.toContain("is at 0 HP")
   })
 
-  it("equips, unequips, removes items and takes a long rest", async () => {
+  it("attacks with a carried weapon that is not equipped, and equips armor, removes items and takes a long rest", async () => {
     await createParty()
     await ok("update_character", {
       character: "Brunhild",
       changes: [
-        { type: "unequip", id: "greatsword" },
+        { type: "unequip", id: "chain-mail" },
         { type: "item_add", id: "rope", quantity: 2 },
         { type: "item_remove", id: "rope" },
         { type: "damage", amount: 6 },
       ],
     })
-    const unarmed = await fails("check", { character: "Brunhild", kind: "attack", name: "greatsword" })
-    expect(unarmed.text).toContain("Equip the weapon first")
+    harness.rng.script(15)
+    const carried = await ok("check", { character: "Brunhild", kind: "attack", name: "greatsword", dc: 12 })
+    expect(carried.text).toContain("Greatsword")
+    const missing = await fails("check", { character: "Brunhild", kind: "attack", name: "longbow" })
+    expect(missing.text).toContain("Use a weapon the character carries")
     await ok("update_character", {
       character: "Brunhild",
-      changes: [{ type: "equip", id: "greatsword" }, { type: "long_rest" }],
+      changes: [{ type: "equip", id: "chain-mail" }, { type: "long_rest" }],
     })
     const sheet = (await ok("get_character", { character: "Brunhild" })).text
     expect(sheet).toContain("HP 13/13")
     expect(sheet).toContain("Rope (id rope) x2")
-    expect(sheet).toContain("Greatsword (id greatsword) [equipped]")
+    expect(sheet).toContain("Chain Mail (id chain-mail) [equipped]")
+    expect(sheet).toContain("Greatsword (id greatsword),")
   })
 
   it("writes no event when update_character fails", async () => {
@@ -712,6 +981,7 @@ describe("puzzle attempts", () => {
     }
     const limited = await fails("puzzle_attempt", { puzzle_id: "star-lock", answer: "4" })
     expect(limited.text).toContain("Too many attempts; let the players think or use puzzle_hint")
+    expect(limited.text).toMatch(/accepted in \d+ seconds/)
     const state = await harness.firestore.doc(`campaigns/${campaignId}/puzzles/star-lock`).get()
     expect(state.get("attempts")).toBe(3)
     expect((await events()).filter((event) => event["type"] === "puzzle")).toHaveLength(3)

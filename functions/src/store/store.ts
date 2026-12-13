@@ -171,6 +171,12 @@ export class Store {
     return snapshot.data() ?? initialPuzzleState
   }
 
+  /** The stored state of every puzzle the campaign has touched, by puzzle id. */
+  async listPuzzleStates(campaignId: string): Promise<Map<string, PuzzleState>> {
+    const snapshot = await this.puzzles(campaignId).get()
+    return new Map(snapshot.docs.map((doc) => [doc.id, doc.data()]))
+  }
+
   /** Reads the puzzle state (a fresh one when none is stored), lets `decide` act on it and writes what it asks for atomically. */
   async updatePuzzleState<T>(
     campaignId: string,

@@ -23,6 +23,7 @@ import {
 } from "./context.js"
 import type { PuzzleDecision } from "../store/store.js"
 import { performCheck } from "./dice.js"
+import { languageLabel } from "./format.js"
 
 const puzzleIdField = z
   .string()
@@ -46,7 +47,7 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
     name: "puzzle_attempt",
     title: "Check a puzzle answer",
     description:
-      "Check the players' answer to a puzzle. First translate their answer into the pack's language. Returns correct or incorrect and, when correct, the resolution text to read out. Never reveals the solution. At most 3 answers per minute.",
+      "Check the players' answer to a puzzle. Numeric answers as digits (42, not forty-two). First translate their answer into the pack's language (shown by start_session and list_packs, not necessarily the campaign language). Returns correct or incorrect and, when correct, the resolution text to read out. Never reveals the solution. At most 3 answers per minute.",
     input: {
       campaign_id: campaignIdField,
       puzzle_id: puzzleIdField,
@@ -59,7 +60,8 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
     },
     run: async (args, uid) => {
       const campaign = await requireCampaign(ctx, uid, args.campaign_id)
-      const puzzle = requirePuzzle(requirePack(ctx, campaign), args.puzzle_id)
+      const pack = requirePack(ctx, campaign)
+      const puzzle = requirePuzzle(pack, args.puzzle_id)
       const { state, attempt } = await ctx.store.updatePuzzleState(campaign.id, args.puzzle_id, (current) => {
         const result = applyPuzzleAttempt(current, puzzle, args.answer, ctx.now())
         if (!result.ok) {
@@ -91,7 +93,7 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
         case "correct":
           return `Correct! Read this to the players:\n${attempt.resolution}\nNext: narrate the consequences and continue the story.`
         case "incorrect":
-          return `Not correct (attempt ${String(state.attempts)}). The players may try again. If they are stuck, call puzzle_hint. Never reveal or hint at the answer beyond what the tools return.`
+          return `Not correct (attempt ${String(state.attempts)}). ${campaign.language === pack.language ? "" : `Answers are compared in ${languageLabel(pack.language)} after translating: check your translation. `}The players may try again. If they are stuck, call puzzle_hint. Never reveal or hint at the answer beyond what the tools return.`
       }
     },
   })
