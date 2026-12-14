@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest"
+import { NO_TILE, isWalkable, parseGameMap, revealedMask, zonesAt } from "../../src/map/index.js"
+import { corridor, gameMap, rooms, tiled, type MapSpec } from "./fixtures.js"
+
+function problemOf(raw: unknown): string {
+  const parsed = parseGameMap(raw)
+  return parsed.ok ? "" : parsed.error.message
+}
+
+/** The fixture with `change` applied to the parsed JSON. */
+function broken(change: (json: Record<string, unknown> & { layers: Record<string, unknown>[] }) => unknown): string {
+  const json = structuredClone(tiled(rooms)) as Record<string, unknown> & { layers: Record<string, unknown>[] }
+  change(json)
+  return problemOf(json)
+}
+
+/** Overwrites fields of one object of an object layer. */
+function patch(json: { layers: Record<string, unknown>[] }, layerName: string, index: number, fields: object): object {
+  const objects = layer(json, layerName)["objects"] as object[]
+  return Object.assign(objects[index] ?? {}, fields)
+}
+
+const layer = (json: { layers: Record<string, unknown>[] }, name: string) => {
+  const found = json.layers.find((candidate) => candidate["name"] === name)
+  if (found === undefined) throw new Error(name)
+  return found
+}
+
+describe("parseGameMap", () => {
+  it("reads layers, zones and spawns in cells", () => {
+    const map = gameMap(rooms)
+    expect([map.width, map.height]).toEqual([9, 5])
+    expect(map.floor[10]).toBe(0)
+    expect(map.walls[0]).toBe(40)
+    expect(map.walls[10]).toBe(NO_TILE)
+    expect(map.zones[1]).toEqual({ name: "East", x: 4, y: 0, width: 5, height: 5 })
+    expect(map.partySpawns).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+    ])
+    expect(map.creatureSpawns).toEqual([{ creature: "goblin-scouts", x: 6, y: 1 }])
+  })
+
+  it("treats walls and empty cells as not walkable and reports the zones of a cell", () => {
+    const map = gameMap(rooms)
+    expect(isWalkable(map, 1, 1)).toBe(true)
+    expect(isWalkable(map, 0, 0)).toBe(false)
+    expect(isWalkable(map, 4, 3)).toBe(true)
+    expect(isWalkable(map, -1, 0)).toBe(false)
+    expect(isWalkable(map, 9, 0)).toBe(false)
+    expect(zonesAt(map, 4, 3).map((zone) => zone.name)).toEqual(["West", "East"])
+    expect(zonesAt(map, 1, 1).map((zone) => zone.name)).toEqual(["West"])
+  })
+
+  it("accepts a map without a decor layer", () => {
+    const json = structuredClone(tiled(corridor)) as { layers: Record<string, unknown>[] }
+    json.layers = json.layers.filter((entry) => entry["name"] !== "decor")
+    const parsed = parseGameMap(json)
+    expect(parsed.ok && parsed.value.decor.every((tile) => tile === NO_TILE)).toBe(true)
+  })
+
+  it("rejects anything outside the supported Tiled subset", () => {
+    expect(problemOf("not a map")).not.toBe("")
+    expect(broken((json) => (json["orientation"] = "isometric"))).toContain("orientation")
+    expect(broken((json) => (json["tilewidth"] = 32))).toContain("tilewidth")
+    expect(broken((json) => (json["tilesets"] = [{ firstgid: 1, name: "other" }]))).toContain("tilesets")
+    expect(broken((json) => (json["infinite"] = true))).toContain("infinite")
+    expect(broken((json) => (json["width"] = 41))).toContain("width")
+    expect(broken((json) => (json["height"] = 31))).toContain("height")
+    expect(broken((json) => (layer(json, "floor")["data"] = [1, 2, 9999]))).toContain("data")
+    expect(broken((json) => (layer(json, "floor")["name"] = "ceiling"))).toContain("name")
+  })
+
+  it("reports layer problems", () => {
+    expect(broken((json) => (layer(json, "floor")["data"] = [1, 1]))).toContain('layer "floor" must be 9x5 cells')
+    expect(broken((json) => (json.layers = json.layers.filter((entry) => entry["name"] !== "walls")))).toContain(
+      'tile layer "walls" is missing',
+    )
+    expect(broken((json) => json.layers.push(structuredClone(layer(json, "floor"))))).toContain(
+      "appears more than once",
+    )
+    expect(broken((json) => (json.layers = json.layers.filter((entry) => entry["name"] !== "zones")))).toContain(
+      'object layer "zones" is missing',
+    )
+  })
+
+  it("reports zone problems", () => {
+    expect(broken((json) => patch(json, "zones", 1, { name: "west" }))).toContain("is repeated")
+    expect(broken((json) => patch(json, "zones", 0, { name: "" }))).toContain("has no name")
+    expect(broken((json) => patch(json, "zones", 0, { width: 0 }))).toContain("must be a rectangle")
+    expect(broken((json) => patch(json, "zones", 0, { width: 16 * 20 }))).toContain("is outside the map")
+    expect(broken((json) => patch(json, "zones", 0, { x: 5 }))).toContain("16 px grid")
+  })
+
+  it("reports spawn problems", () => {
+    expect(broken((json) => patch(json, "spawns", 0, { point: false }))).toContain("must be a point")
+    expect(broken((json) => patch(json, "spawns", 2, { name: "Not An Id" }))).toContain(
+      'must be "party" or a creature id',
+    )
+    expect(broken((json) => (layer(json, "spawns")["objects"] = []))).toContain('at least one "party" point')
+    expect(broken((json) => patch(json, "spawns", 0, { x: 0, y: 0 }))).toContain(
+      "a spawn at 0,0 is not on a walkable cell",
+    )
+  })
+
+  it("reports a repeated object layer", () => {
+    expect(broken((json) => json.layers.push(structuredClone(layer(json, "zones"))))).toContain(
+      'layer "zones" appears more than once',
+    )
+  })
+
+  it("requires every walkable cell and every wall next to one to be in a zone", () => {
+    const message = broken((json) => {
+      const zones = layer(json, "zones")["objects"] as unknown[]
+      zones.pop()
+    })
+    expect(message).toContain("walkable cells outside every zone: 5,1 6,1 7,1 5,2 6,2 ...")
+    expect(problemOf(tiled({ ...corridor, zones: [["Hall", 0, 0, 5, 3]] }))).toContain(
+      "walkable cells outside every zone: 5,1 6,1 7,1 8,1 9,1 ...",
+    )
+    expect(problemOf(tiled({ ...corridor, zones: [["Hall", 0, 0, 10, 3]] }))).toContain(
+      "outside every zone: 10,1 11,1 12,1",
+    )
+    expect(problemOf(tiled({ ...corridor, zones: [["Hall", 0, 1, 14, 1]] }))).toContain(
+      "walls next to walkable cells outside every zone: 0,0 1,0 2,0 3,0 4,0 ...",
+    )
+  })
+
+  it("lets a walkable cell lie in two zones only when it is a doorway", () => {
+    expect(problemOf(tiled(rooms))).toBe("")
+    const wideGap = { ...rooms, rows: ["#########", "#...#...#", "#.......#", "#.......#", "#########"] }
+    expect(problemOf(tiled(wideGap))).toContain("walkable cells in several zones that are not doorways: 4,2 4,3")
+    const vertical: MapSpec = {
+      rows: ["###", "#.#", "#.#", "#.#", "###"],
+      zones: [
+        ["Top", 0, 0, 3, 3],
+        ["Bottom", 0, 2, 3, 3],
+      ],
+      party: [[1, 1]],
+    }
+    expect(problemOf(tiled(vertical))).toBe("")
+  })
+})
+
+describe("revealedMask", () => {
+  it("marks the cells of the revealed zones", () => {
+    const map = gameMap(rooms)
+    const mask = revealedMask(map, ["East"])
+    expect(mask[1 * 9 + 5]).toBe(true)
+    expect(mask[1 * 9 + 4]).toBe(true)
+    expect(mask[1 * 9 + 3]).toBe(false)
+    expect(revealedMask(map, []).some(Boolean)).toBe(false)
+  })
+})

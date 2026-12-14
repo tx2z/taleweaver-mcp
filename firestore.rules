@@ -1,20 +1,36 @@
 rules_version = '2';
 
-// Clients only read, and only the owner of a campaign reads it (signed in with Google). Every write, the oauth_*
-// collections, recaps, invites, players, puzzles and anything not matched below are denied; the server uses the admin SDK.
+// Clients only read. The owner (signed in with Google) reads their campaign, its characters, events, map, recaps,
+// invites and players. A player (anonymous) reads the campaign, characters, events and map of the campaigns where a membership
+// document exists for them, plus that membership. Every write, the oauth_* collections, puzzles, character claims,
+// other players' memberships (to anyone but the owner) and anything not matched below are denied; the server uses the admin SDK.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isGoogleUser() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
+    function isAnonymousUser() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function isOwner(campaignId) {
+      return isGoogleUser()
+        && get(/databases/$(database)/documents/campaigns/$(campaignId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isPlayer(campaignId) {
+      return isAnonymousUser()
+        && exists(/databases/$(database)/documents/campaigns/$(campaignId)/players/$(request.auth.uid));
+    }
+
     match /campaigns/{campaignId} {
-      allow read: if isGoogleUser() && resource.data.ownerUid == request.auth.uid;
+      allow read: if (isGoogleUser() && resource.data.ownerUid == request.auth.uid) || isPlayer(campaignId);
 
       match /{collection}/{documentId} {
-        allow read: if collection in ['characters', 'events']
-          && isGoogleUser()
-          && get(/databases/$(database)/documents/campaigns/$(campaignId)).data.ownerUid == request.auth.uid;
+        allow read: if (collection in ['characters', 'events', 'map'] && (isOwner(campaignId) || isPlayer(campaignId)))
+          || (collection in ['recaps', 'invites'] && isOwner(campaignId))
+          || (collection == 'players' && (isOwner(campaignId) || (isAnonymousUser() && documentId == request.auth.uid)));
       }
     }
   }

@@ -59,10 +59,15 @@ export { notableItems } from "./character/notable-items.js"
 export { isDead } from "./character/change-support.js"
 export { isDying, partyLevel } from "./character/party.js"
 export * from "./content/index.js"
+export * from "./map/index.js"
 export {
   campaignSchema,
   characterDocSchema,
   eventSchema,
+  inviteSchema,
+  mapDocSchema,
+  mapTokenSchema,
+  playerSchema,
   recapSchema,
   toCharacterRecord,
   type Campaign,
@@ -71,5 +76,18 @@ export {
   type CharacterRecord,
   type EventData,
   type EventRecord,
+  type InviteDoc,
+  type MapDoc,
+  type MapState,
+  type MapToken,
+  type PlayerDoc,
   type RecapDoc,
 } from "./documents.js"
+export {
+  chooseCharacterBodySchema,
+  idPattern,
+  inviteCreatedSchema,
+  joinBodySchema,
+  joinedSchema,
+  type InviteCreated,
+} from "./api.js"

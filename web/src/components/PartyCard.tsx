@@ -30,11 +30,11 @@ export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <Sprite src={portrait(derived.species.id, derived.class.id)} size="size-[4em]" />
+          <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[4em]" />
           <div className="flex flex-col gap-2">
             <CardTitle className="text-[0.7em]">{derived.name}</CardTitle>
             <CardDescription className="flex items-center gap-2">
-              <Sprite src={classIcon(derived.class.id)} />
+              <Sprite tile={classIcon(derived.class.id)} />
               <span>
                 Level {derived.level} {derived.species.name} {derived.class.name} (player {derived.playerName})
               </span>
@@ -63,7 +63,7 @@ export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
             {conditions.map((condition) => (
               <li key={condition}>
                 <Badge variant="destructive" font="normal" className="gap-1">
-                  <Sprite src={conditionIcon(condition)} size="size-[1.2em]" />
+                  <Sprite tile={conditionIcon(condition)} size="size-[1.2em]" />
                   {condition}
                 </Badge>
               </li>

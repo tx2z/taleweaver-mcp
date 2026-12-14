@@ -3,14 +3,20 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { App } from "../src/App"
 import type { CampaignRecord, EventRecord } from "../src/lib/data"
 import * as data from "../src/lib/data"
-import { woundedFighter } from "./fixtures"
+import { caveMap, woundedFighter } from "./fixtures"
 
 vi.mock("../src/lib/data", () => ({
-  watchOwner: vi.fn(),
+  watchUser: vi.fn(),
+  watchRecap: vi.fn(),
+  watchMemberCount: vi.fn(),
+  watchInvites: vi.fn(),
+  createInvite: vi.fn(),
+  revokeInvite: vi.fn(),
   watchOwnerCampaigns: vi.fn(),
   watchCampaign: vi.fn(),
   watchCharacters: vi.fn(),
   watchEvents: vi.fn(),
+  watchMap: vi.fn(),
   loadOlderEvents: vi.fn(),
   signInWithGoogle: vi.fn(),
   signOut: vi.fn(),
@@ -23,8 +29,6 @@ const campaign: CampaignRecord = {
   name: "The Lost Crown",
   language: "en",
   createdAt: "2026-12-01T10:00:00.000Z",
-  recap: "The heroes found the crown in the cellar.",
-  openThreads: ["Who hid the crown?"],
   currentScene: "The group rests at the mill.",
   recapCount: 1,
 }
@@ -73,12 +77,30 @@ function open(path: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(data.watchOwner).mockImplementation((onChange) => {
-    onChange({ uid: "alice", displayName: null })
+  vi.mocked(data.watchUser).mockImplementation((onChange) => {
+    onChange({ uid: "alice", displayName: null, anonymous: false })
     return () => undefined
   })
   vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
     onData(campaign)
+    return () => undefined
+  })
+  vi.mocked(data.watchInvites).mockImplementation((_id, onData) => {
+    onData([])
+    return () => undefined
+  })
+  vi.mocked(data.watchMemberCount).mockImplementation((_id, onData) => {
+    onData(0)
+    return () => undefined
+  })
+  vi.mocked(data.watchRecap).mockImplementation((_id, _n, onData) => {
+    onData({
+      n: 1,
+      summary: "The heroes found the crown in the cellar.",
+      openThreads: ["Who hid the crown?"],
+      currentScene: "The group rests at the mill.",
+      createdAt: "2026-12-01T10:00:00.000Z",
+    })
     return () => undefined
   })
   vi.mocked(data.watchCharacters).mockImplementation((_id, onData) => {
@@ -147,6 +169,38 @@ it("keeps the readable font for descriptions, the scene and the feed on the camp
   expect(screen.getByText("The Lost Crown").closest(".retro")).not.toBeNull()
 })
 
+function mapIs(state: typeof caveMap | undefined) {
+  vi.mocked(data.watchMap).mockImplementation((_id, onData) => {
+    onData(state)
+    return () => undefined
+  })
+}
+
+it("shows nothing for the map until one is loaded", () => {
+  mapIs(undefined)
+  open("/campaigns/c1")
+  render(<App />)
+  expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.queryByRole("img", { name: "Map grid" })).not.toBeInTheDocument()
+})
+
+it("shows the map with the unrevealed zones dimmed on the owner page and black on the table view", () => {
+  mapIs(caveMap)
+  open("/campaigns/c1")
+  const owner = render(<App />)
+  expect(screen.getByRole("img", { name: "Map grid" })).toBeInTheDocument()
+  expect(screen.getByRole("img", { name: "Spider 1" })).toBeInTheDocument()
+  expect(owner.container.querySelector("[data-fog='dim']")).not.toBeNull()
+  owner.unmount()
+
+  open("/campaigns/c1/table")
+  const table = render(<App />)
+  expect(screen.getByRole("img", { name: "Map grid" })).toBeInTheDocument()
+  expect(screen.queryByRole("img", { name: "Spider 1" })).not.toBeInTheDocument()
+  expect(table.container.querySelector("[data-fog='dim']")).toBeNull()
+  expect(table.container.querySelector("[data-fog='hidden']")).not.toBeNull()
+})
+
 it("shows the table view without the recap summary or the open threads", () => {
   open("/campaigns/c1/table")
   render(<App />)
@@ -163,7 +217,7 @@ it("shows the table view without the recap summary or the open threads", () => {
 
 it("needs the owner session for the table view", () => {
   open("/campaigns/c1/table")
-  vi.mocked(data.watchOwner).mockImplementation((onChange) => {
+  vi.mocked(data.watchUser).mockImplementation((onChange) => {
     onChange(null)
     return () => undefined
   })

@@ -57,7 +57,7 @@ describe("tool definitions", () => {
 
   it("marks every tool as closed-world and non-destructive, with a title and the right read-only hint", async () => {
     const { tools } = await session.client.listTools()
-    const readOnly = ["get_character", "list_campaigns", "list_packs", "lookup", "start_session"]
+    const readOnly = ["get_character", "list_campaigns", "list_maps", "list_packs", "lookup", "start_session"]
     for (const tool of tools) {
       expect(tool.title, tool.name).toBeTruthy()
       expect(tool.annotations, tool.name).toMatchObject({

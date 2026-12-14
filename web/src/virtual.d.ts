@@ -5,3 +5,9 @@ declare module "virtual:pack-looks" {
   const packLooks: Record<string, { theme?: PackTheme; cover?: string } | undefined>
   export default packLooks
 }
+
+declare module "virtual:pack-maps" {
+  /** The parsed JSON of each pack file by pack id and path inside the pack (`maps/<id>.json`); unvalidated. */
+  const packJson: Record<string, Record<string, unknown> | undefined>
+  export default packJson
+}

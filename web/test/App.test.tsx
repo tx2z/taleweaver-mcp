@@ -2,15 +2,21 @@ import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { App } from "../src/App"
-import type { CampaignRecord, Owner } from "../src/lib/data"
+import type { CampaignRecord, User } from "../src/lib/data"
 import * as data from "../src/lib/data"
 
 vi.mock("../src/lib/data", () => ({
-  watchOwner: vi.fn(),
+  watchUser: vi.fn(),
+  watchRecap: vi.fn(),
+  watchMemberCount: vi.fn(),
+  watchInvites: vi.fn(),
+  createInvite: vi.fn(),
+  revokeInvite: vi.fn(),
   watchOwnerCampaigns: vi.fn(),
   watchCampaign: vi.fn(),
   watchCharacters: vi.fn(),
   watchEvents: vi.fn(),
+  watchMap: vi.fn(),
   loadOlderEvents: vi.fn(),
   signInWithGoogle: vi.fn(),
   signOut: vi.fn(),
@@ -23,15 +29,13 @@ const campaign: CampaignRecord = {
   name: "The Lost Crown",
   language: "es",
   createdAt: "2026-12-01T10:00:00.000Z",
-  recap: "",
-  openThreads: [],
   currentScene: "",
   recapCount: 0,
 }
 
-function signedInAs(owner: Owner | null) {
-  vi.mocked(data.watchOwner).mockImplementation((onChange) => {
-    onChange(owner)
+function signedInAs(user: User | null) {
+  vi.mocked(data.watchUser).mockImplementation((onChange) => {
+    onChange(user)
     return () => undefined
   })
 }
@@ -50,6 +54,14 @@ function goTo(path: string) {
 }
 
 beforeEach(() => {
+  vi.mocked(data.watchInvites).mockImplementation((_id, onData) => {
+    onData([])
+    return () => undefined
+  })
+  vi.mocked(data.watchMemberCount).mockImplementation((_id, onData) => {
+    onData(0)
+    return () => undefined
+  })
   vi.mocked(data.watchCharacters).mockImplementation((_id, onData) => {
     onData([])
     return () => undefined
@@ -82,7 +94,7 @@ it("shows a message when the sign-in popup fails", async () => {
 })
 
 it("lists the owner's campaigns with links to them", () => {
-  signedInAs({ uid: "alice", displayName: "Alice" })
+  signedInAs({ uid: "alice", displayName: "Alice", anonymous: false })
   campaignsAre([campaign])
   render(<App />)
   expect(data.watchOwnerCampaigns).toHaveBeenCalledWith("alice", expect.any(Function), expect.any(Function))
@@ -93,7 +105,7 @@ it("lists the owner's campaigns with links to them", () => {
 })
 
 it("explains that campaigns are created from the chat when there are none", () => {
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   campaignsAre([])
   render(<App />)
   expect(screen.getByText("No campaigns yet")).toBeInTheDocument()
@@ -101,7 +113,7 @@ it("explains that campaigns are created from the chat when there are none", () =
 })
 
 it("signs out", async () => {
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   campaignsAre([])
   vi.mocked(data.signOut).mockResolvedValue()
   render(<App />)
@@ -111,7 +123,7 @@ it("signs out", async () => {
 
 it("shows the campaign name and pack on the campaign page", () => {
   goTo("/campaigns/c1")
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
     onData(campaign)
     return () => undefined
@@ -125,7 +137,7 @@ it("shows the campaign name and pack on the campaign page", () => {
 
 it("shows not found when the campaign cannot be read", () => {
   goTo("/campaigns/other")
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   vi.mocked(data.watchCampaign).mockImplementation((_id, _onData, onError) => {
     onError(new Error("permission-denied"))
     return () => undefined
@@ -135,7 +147,7 @@ it("shows not found when the campaign cannot be read", () => {
 })
 
 it("shows an error when the sign-in state cannot be read", () => {
-  vi.mocked(data.watchOwner).mockImplementation((_onChange, onError) => {
+  vi.mocked(data.watchUser).mockImplementation((_onChange, onError) => {
     onError(new Error("auth/network-request-failed"))
     return () => undefined
   })
@@ -145,14 +157,14 @@ it("shows an error when the sign-in state cannot be read", () => {
 
 it("shows not found for a malformed campaign path", () => {
   goTo("/campaigns/%E0%A4%A")
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   render(<App />)
   expect(screen.getByText(/Page not found/)).toBeInTheDocument()
 })
 
 it("shows not found for an unknown path", () => {
   goTo("/nowhere")
-  signedInAs({ uid: "alice", displayName: null })
+  signedInAs({ uid: "alice", displayName: null, anonymous: false })
   render(<App />)
   expect(screen.getByText(/Page not found/)).toBeInTheDocument()
 })

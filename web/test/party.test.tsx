@@ -10,6 +10,10 @@ vi.mock("../src/lib/data", () => ({
     onData([])
     return () => undefined
   },
+  watchMap: (_id: string, onData: (map: undefined) => void) => {
+    onData(undefined)
+    return () => undefined
+  },
   loadOlderEvents: () => Promise.resolve([]),
   watchEvents: (_id: string, _count: number, onData: (events: never[]) => void) => {
     onData([])
@@ -89,4 +93,7 @@ it("writes one line per event, with rolls as the server recorded them", () => {
     }),
   ).toBe("Lyra: took 4 damage")
   expect(eventText({ type: "recap", createdAt, payload: { n: 2 } })).toBe("Session saved")
+  expect(eventText({ type: "map", createdAt, payload: { text: "Lyra moved to 5,6 (15 ft)" } })).toBe(
+    "Lyra moved to 5,6 (15 ft)",
+  )
 })

@@ -1,4 +1,5 @@
-import { armor, equipmentGear, magicItems, weapons } from "../srd/index.js"
+import { MAP_PATH_PATTERN, parseGameMap, type GameMap } from "../map/schema.js"
+import { armor, equipmentGear, idSchema, magicItems, weapons } from "../srd/index.js"
 import { parseDocument, isProblem, type ContentFile, type ContentProblem } from "./parse.js"
 import type { ContentDoc, MetaType } from "./schema.js"
 
@@ -20,6 +21,8 @@ export interface PackLibrary extends RulesLibrary {
   id: string
   /** Language the pack content and puzzle answers are written in. */
   language: string
+  /** Validated maps by map id. */
+  maps: ReadonlyMap<string, GameMap>
 }
 
 export interface PackSummary {
@@ -136,18 +139,64 @@ function checkSrdReferences(docs: readonly ContentDoc[], rules: RulesLibrary): C
   return problems
 }
 
-/** Loads and validates `packs/<packId>/**` (paths relative to the pack folder) against the loaded rules. */
+/** Parses the pack's map files; a creature spawn must name a creature of the pack. */
+function loadMaps(
+  files: readonly ContentFile[],
+  docs: readonly ContentDoc[],
+): { maps: Map<string, GameMap>; problems: ContentProblem[] } {
+  const creatureIds = new Set(docs.filter((doc) => doc.meta.type === "creature").map((doc) => doc.meta.id))
+  const maps = new Map<string, GameMap>()
+  const problems: ContentProblem[] = []
+  for (const file of files) {
+    const mapId = MAP_PATH_PATTERN.exec(file.path)?.[1] ?? ""
+    if (!idSchema.safeParse(mapId).success) {
+      problems.push({ path: file.path, message: "the map id (file name) must be kebab-case" })
+      continue
+    }
+    let raw: unknown
+    try {
+      raw = JSON.parse(file.content)
+    } catch (error) {
+      problems.push({
+        path: file.path,
+        message: `invalid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      })
+      continue
+    }
+    const parsed = parseGameMap(raw)
+    if (!parsed.ok) {
+      problems.push({ path: file.path, message: parsed.error.message })
+      continue
+    }
+    for (const spawn of parsed.value.creatureSpawns.filter((candidate) => !creatureIds.has(candidate.creature))) {
+      problems.push({ path: file.path, message: `spawn "${spawn.creature}" is not a creature of the pack` })
+    }
+    maps.set(mapId, parsed.value)
+  }
+  return { maps, problems }
+}
+
+/**
+ * Loads and validates `packs/<packId>/**` (paths relative to the pack folder, markdown files and `maps/*.json`)
+ * against the loaded rules.
+ */
 export function loadPack(
   packId: string,
   files: readonly ContentFile[],
   rules: RulesLibrary,
 ): ContentResult<PackLibrary> {
-  const { docs, problems } = loadDocs(files, expectedPackType)
+  const isMap = (file: ContentFile): boolean => MAP_PATH_PATTERN.test(file.path)
+  const { docs, problems } = loadDocs(
+    files.filter((file) => !isMap(file)),
+    expectedPackType,
+  )
   if (!docs.some((doc) => doc.meta.type === "pack")) problems.push({ path: "pack.md", message: "pack.md is missing" })
   problems.push(...checkSrdReferences(docs, rules))
+  const { maps, problems: mapProblems } = loadMaps(files.filter(isMap), docs)
+  problems.push(...mapProblems)
   const manifest = docs.find((doc) => doc.meta.type === "pack")?.meta
   const language = manifest?.type === "pack" ? manifest.language : ""
-  return problems.length > 0 ? fail(problems) : { ok: true, value: { id: packId, language, ...toLibrary(docs) } }
+  return problems.length > 0 ? fail(problems) : { ok: true, value: { id: packId, language, maps, ...toLibrary(docs) } }
 }
 
 const firstParagraph = (text: string): string => text.split(/\n\s*\n/)[0]?.trim() ?? ""

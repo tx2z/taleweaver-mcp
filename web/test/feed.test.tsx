@@ -147,6 +147,7 @@ it("takes the die from the natural d20 of a check and the total of a roll", () =
   expect(dieFace(check(20))).toEqual({ value: 20, glow: "hit" })
   expect(dieFace(check(1))).toEqual({ value: 1, glow: "miss" })
   expect(dieFace({ type: "recap", createdAt: stamp(1), payload: { n: 1 } })).toBeUndefined()
+  expect(dieFace({ type: "map", createdAt: stamp(1), payload: { text: "x" } })).toBeUndefined()
 })
 
 it("glows on the critical range of an attack, not only on a natural 20", () => {

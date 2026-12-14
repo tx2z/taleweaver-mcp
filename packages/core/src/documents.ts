@@ -15,8 +15,6 @@ export const campaignSchema = z.object({
   name: z.string().min(1),
   language: languageCodeSchema,
   createdAt: timestamp,
-  recap: z.string(),
-  openThreads: z.array(z.string()),
   currentScene: z.string(),
   /** Number of `recaps/{n}` documents written so far; the next recap is `recapCount + 1`. */
   recapCount: z.int().min(0),
@@ -83,6 +81,7 @@ export const eventSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.object({ type: z.literal("recap"), createdAt: timestamp, payload: z.object({ n: z.int().min(1) }) }),
+  z.object({ type: z.literal("map"), createdAt: timestamp, payload: z.object({ text: z.string() }) }),
 ])
 export type EventData = z.infer<typeof eventSchema>
 export type EventRecord = EventData & { id: string }
@@ -95,3 +94,39 @@ export const recapSchema = z.object({
   createdAt: timestamp,
 })
 export type RecapDoc = z.infer<typeof recapSchema>
+
+/** `campaigns/{id}/invites/{sha256(token)}`: the campaign's current invite; the token itself is never stored. */
+export const inviteSchema = z.object({ createdAt: timestamp, expiresAt: timestamp })
+export type InviteDoc = z.infer<typeof inviteSchema>
+
+/** `campaigns/{id}/players/{uid}`: an anonymous player who joined with an invite and the character they picked. */
+export const playerSchema = z.object({
+  characterId: z.string().min(1).optional(),
+  joinedAt: timestamp,
+})
+export type PlayerDoc = z.infer<typeof playerSchema>
+
+/** A token on the map: a party character, or a creature whose `sprite` is the pack creature id it looks like. */
+export const mapTokenSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(["character", "creature"]),
+  characterId: z.string().min(1).optional(),
+  label: z.string().min(1),
+  sprite: idSchema.optional(),
+  x: z.int().min(0),
+  y: z.int().min(0),
+})
+export type MapToken = z.infer<typeof mapTokenSchema>
+
+/** `campaigns/{id}/map/current`: the map in play, its tokens and the zones revealed to the players. */
+export const mapDocSchema = z.object({
+  packId: idSchema,
+  mapId: idSchema,
+  tokens: z.array(mapTokenSchema),
+  revealedZones: z.array(z.string().min(1)),
+  updatedAt: timestamp,
+})
+export type MapDoc = z.infer<typeof mapDocSchema>
+
+/** The map state the rules work on; the server stamps `updatedAt` when it stores it. */
+export type MapState = Omit<MapDoc, "updatedAt">

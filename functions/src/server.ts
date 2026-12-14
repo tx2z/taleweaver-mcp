@@ -3,6 +3,7 @@ import { registerCampaignTools } from "./tools/campaigns.js"
 import { registerCharacterTools } from "./tools/characters.js"
 import type { ToolContext } from "./tools/context.js"
 import { registerDiceTools } from "./tools/dice.js"
+import { registerMapTools } from "./tools/map.js"
 import { registerPuzzleTools } from "./tools/puzzles.js"
 import { registerRecapTools } from "./tools/recap.js"
 
@@ -11,6 +12,7 @@ export function createMcpServer(ctx: ToolContext): McpServer {
   registerCampaignTools(server, ctx)
   registerCharacterTools(server, ctx)
   registerDiceTools(server, ctx)
+  registerMapTools(server, ctx)
   registerPuzzleTools(server, ctx)
   registerRecapTools(server, ctx)
   return server

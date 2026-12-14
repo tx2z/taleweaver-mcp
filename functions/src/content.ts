@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import {
+  MAP_PATH_PATTERN,
   loadPack,
   loadRules,
   packSummary,
@@ -22,17 +23,18 @@ export const defaultContentRoot = existsSync(join(import.meta.dirname, "dm-guide
   ? import.meta.dirname
   : resolve(import.meta.dirname, "../..")
 
-function readMarkdownTree(root: string): ContentFile[] {
+/** Reads the markdown files and the `maps/*.json` files under a folder, with paths relative to it. */
+function readTree(root: string): ContentFile[] {
   return readdirSync(root, { recursive: true, encoding: "utf8" })
     .map((entry) => entry.split("\\").join("/"))
-    .filter((entry) => entry.endsWith(".md"))
+    .filter((entry) => entry.endsWith(".md") || MAP_PATH_PATTERN.test(entry))
     .sort()
     .map((path) => ({ path, content: readFileSync(join(root, path), "utf8") }))
 }
 
 /** Reads and validates `rules/`, every `packs/<id>/` and `dm-guide.md` under `root`; throws when anything is invalid. */
 export function loadContent(root: string = defaultContentRoot): Content {
-  const rules = loadRules(readMarkdownTree(join(root, "rules")))
+  const rules = loadRules(readTree(join(root, "rules")))
   if (!rules.ok) {
     throw new Error(`Invalid rules content:\n${rules.error.message}`)
   }
@@ -43,7 +45,7 @@ export function loadContent(root: string = defaultContentRoot): Content {
     .map((entry) => entry.name)
     .sort()
   for (const packId of packIds) {
-    const pack = loadPack(packId, readMarkdownTree(join(packsDir, packId)), rules.value)
+    const pack = loadPack(packId, readTree(join(packsDir, packId)), rules.value)
     if (!pack.ok) {
       throw new Error(`Invalid pack "${packId}":\n${pack.error.message}`)
     }

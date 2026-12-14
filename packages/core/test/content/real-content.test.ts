@@ -14,12 +14,14 @@ import {
   type RulesLibrary,
 } from "../../src/content/index.js"
 
+import { MAP_PATH_PATTERN } from "../../src/map/index.js"
+
 const repoRoot = join(import.meta.dirname, "../../../..")
 
 function readTree(root: string): ContentFile[] {
   return readdirSync(root, { recursive: true, encoding: "utf8" })
     .map((entry) => entry.split("\\").join("/"))
-    .filter((entry) => entry.endsWith(".md"))
+    .filter((entry) => entry.endsWith(".md") || MAP_PATH_PATTERN.test(entry))
     .sort()
     .map((path) => ({ path, content: readFileSync(join(root, path), "utf8") }))
 }

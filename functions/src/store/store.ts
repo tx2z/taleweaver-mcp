@@ -3,6 +3,9 @@ import {
   characterDocSchema,
   eventSchema,
   initialPuzzleState,
+  inviteSchema,
+  mapDocSchema,
+  playerSchema,
   puzzleStateSchema,
   recapSchema,
   toCharacterRecord,
@@ -11,7 +14,10 @@ import {
   type CharacterRecord,
   type CharacterSheet,
   type EventData,
+  type InviteDoc,
+  type MapDoc,
   type PuzzleState,
+  type RecapDoc,
 } from "@taleweaver/core"
 import type { CollectionReference, Firestore } from "firebase-admin/firestore"
 import { z } from "zod"
@@ -34,6 +40,18 @@ const ALREADY_EXISTS = 6
 function isAlreadyExists(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === ALREADY_EXISTS
 }
+
+/** The most players that can join one campaign. */
+export const MAX_PLAYERS = 12
+
+/** The outcome of joining with an invite. */
+export type JoinResult = "joined" | "invalid" | "full"
+
+/** Documents deleted per batch when a collection is emptied. */
+const DELETE_PAGE = 100
+
+/** The outcome of a player picking a character. */
+export type ChooseCharacterResult = "ok" | "not_a_member" | "unknown_character" | "taken"
 
 /** Case-insensitive key of a character name; the prefix keeps it a valid document id. */
 const nameKey = (name: string): string => `n-${encodeURIComponent(name.trim().toLowerCase())}`
@@ -67,6 +85,13 @@ export class Store {
       .withConverter(converter(z.object({ characterId: z.string().min(1) })))
   }
 
+  private characterClaims(campaignId: string) {
+    return this.campaigns
+      .doc(campaignId)
+      .collection("characterClaims")
+      .withConverter(converter(z.object({ uid: z.string().min(1) })))
+  }
+
   private events(campaignId: string) {
     return this.campaigns.doc(campaignId).collection("events").withConverter(converter(eventSchema))
   }
@@ -77,6 +102,18 @@ export class Store {
 
   private recaps(campaignId: string) {
     return this.campaigns.doc(campaignId).collection("recaps").withConverter(converter(recapSchema))
+  }
+
+  private mapDoc(campaignId: string) {
+    return this.campaigns.doc(campaignId).collection("map").withConverter(converter(mapDocSchema)).doc("current")
+  }
+
+  private invites(campaignId: string) {
+    return this.campaigns.doc(campaignId).collection("invites").withConverter(converter(inviteSchema))
+  }
+
+  private players(campaignId: string) {
+    return this.campaigns.doc(campaignId).collection("players").withConverter(converter(playerSchema))
   }
 
   async listCampaigns(ownerUid: string): Promise<CampaignRecord[]> {
@@ -190,11 +227,41 @@ export class Store {
     })
   }
 
+  async getMap(campaignId: string): Promise<MapDoc | undefined> {
+    return (await this.mapDoc(campaignId).get()).data()
+  }
+
+  /** Reads the map state (`undefined` before the first load), lets `update` change it and writes the new state and its events atomically. */
+  async updateMap<T>(
+    campaignId: string,
+    update: (current: MapDoc | undefined) => { next: MapDoc; events: EventData[]; value: T },
+  ): Promise<T> {
+    const ref = this.mapDoc(campaignId)
+    return this.firestore.runTransaction(async (transaction) => {
+      const { next, events, value } = update((await transaction.get(ref)).data())
+      transaction.set(ref, next)
+      for (const event of events) {
+        transaction.create(this.events(campaignId).doc(), event)
+      }
+      return value
+    })
+  }
+
   async addEvent(campaignId: string, event: EventData): Promise<void> {
     await this.events(campaignId).add(event)
   }
 
-  /** Stores the recap as `recaps/{n}`, makes it the campaign's current recap and logs the event; returns `n`. */
+  /** The latest saved recap (`recaps/{recapCount}`), or `undefined` before the first `save_recap`. */
+  async getLatestRecap(campaign: CampaignRecord): Promise<RecapDoc | undefined> {
+    return campaign.recapCount === 0
+      ? undefined
+      : (await this.recaps(campaign.id).doc(String(campaign.recapCount)).get()).data()
+  }
+
+  /**
+   * Stores the recap as `recaps/{n}`, moves the campaign's scene and recap count forward and logs the event; returns
+   * `n`. The campaign document is rewritten whole, so it holds only the public fields.
+   */
   async saveRecap(campaignId: string, input: RecapInput, createdAt: string): Promise<number> {
     const ref = this.campaigns.doc(campaignId)
     return this.firestore.runTransaction(async (transaction) => {
@@ -203,16 +270,110 @@ export class Store {
         throw new Error(`Campaign ${campaignId} disappeared during the update.`)
       }
       const n = campaign.recapCount + 1
-      transaction.set(ref, {
-        ...campaign,
-        recap: input.summary,
-        openThreads: input.openThreads,
-        currentScene: input.currentScene,
-        recapCount: n,
-      })
+      transaction.set(ref, { ...campaign, currentScene: input.currentScene, recapCount: n })
       transaction.create(this.recaps(campaignId).doc(String(n)), { n, ...input, createdAt })
       transaction.create(this.events(campaignId).doc(), { type: "recap", createdAt, payload: { n } })
       return n
+    })
+  }
+
+  /**
+   * Makes `invite` the campaign's only invite, stored under the hash of its token; any previous invite is deleted.
+   * The campaign document is rewritten through its converter, so it holds only the public fields from here on.
+   */
+  async replaceInvite(campaignId: string, tokenHash: string, invite: InviteDoc): Promise<void> {
+    const campaignRef = this.campaigns.doc(campaignId)
+    const invites = this.invites(campaignId)
+    await this.firestore.runTransaction(async (transaction) => {
+      const campaign = (await transaction.get(campaignRef)).data()
+      if (campaign === undefined) {
+        throw new Error(`Campaign ${campaignId} disappeared during the update.`)
+      }
+      const existing = await transaction.get(invites)
+      for (const doc of existing.docs) {
+        transaction.delete(doc.ref)
+      }
+      transaction.set(campaignRef, campaign)
+      transaction.create(invites.doc(tokenHash), invite)
+    })
+  }
+
+  /** Deletes the campaign's invite, then every player membership and character claim: the players lose access. */
+  async revokeInvite(campaignId: string): Promise<void> {
+    await this.firestore.runTransaction(async (transaction) => {
+      for (const doc of (await transaction.get(this.invites(campaignId))).docs) {
+        transaction.delete(doc.ref)
+      }
+    })
+    await this.deleteAll(this.players(campaignId))
+    await this.deleteAll(this.characterClaims(campaignId))
+  }
+
+  /** Deletes every document of the collection, one page of batched deletes at a time. */
+  private async deleteAll(collection: CollectionReference): Promise<void> {
+    for (;;) {
+      const page = await collection.limit(DELETE_PAGE).get()
+      if (page.empty) {
+        return
+      }
+      const batch = this.firestore.batch()
+      for (const doc of page.docs) {
+        batch.delete(doc.ref)
+      }
+      await batch.commit()
+    }
+  }
+
+  /**
+   * Adds `uid` as a player when the invite exists and has not expired at `now`; joining again keeps the existing
+   * membership. A new player is refused once the campaign has `MAX_PLAYERS`.
+   */
+  async joinWithInvite(campaignId: string, tokenHash: string, uid: string, now: string): Promise<JoinResult> {
+    return this.firestore.runTransaction(async (transaction) => {
+      const invite = (await transaction.get(this.invites(campaignId).doc(tokenHash))).data()
+      if (invite === undefined || Date.parse(invite.expiresAt) <= Date.parse(now)) {
+        return "invalid"
+      }
+      const ref = this.players(campaignId).doc(uid)
+      if ((await transaction.get(ref)).exists) {
+        return "joined"
+      }
+      if ((await transaction.get(this.players(campaignId))).size >= MAX_PLAYERS) {
+        return "full"
+      }
+      transaction.create(ref, { joinedAt: now })
+      return "joined"
+    })
+  }
+
+  /**
+   * Gives the player the character unless another player has it, through the claim document of the character;
+   * picking a new one deletes the claim of the previous one.
+   */
+  async chooseCharacter(campaignId: string, uid: string, characterId: string): Promise<ChooseCharacterResult> {
+    return this.firestore.runTransaction(async (transaction) => {
+      const playerRef = this.players(campaignId).doc(uid)
+      const player = (await transaction.get(playerRef)).data()
+      if (player === undefined) {
+        return "not_a_member"
+      }
+      const claims = this.characterClaims(campaignId)
+      const [character, claim] = await Promise.all([
+        transaction.get(this.characters(campaignId).doc(characterId)),
+        transaction.get(claims.doc(characterId)),
+      ])
+      if (!character.exists) {
+        return "unknown_character"
+      }
+      if (claim.exists && claim.data()?.uid !== uid) {
+        return "taken"
+      }
+      if (player.characterId !== undefined && player.characterId !== characterId) {
+        transaction.delete(claims.doc(player.characterId))
+      }
+      transaction.set(claims.doc(characterId), { uid })
+      transaction.set(playerRef, { ...player, characterId })
+      return "ok"
     })
   }
 }

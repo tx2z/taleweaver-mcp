@@ -1,22 +1,25 @@
+import { TILE_COUNT } from "@taleweaver/core"
 import { render, screen } from "@testing-library/react"
 import { expect, it } from "vitest"
 import { PartyCard } from "../src/components/PartyCard"
-import { classIcon, conditionIcon, eventIcon, eventKind, portrait, spriteTiles } from "../src/lib/sprites"
+import {
+  classIcon,
+  conditionIcon,
+  creatureToken,
+  eventIcon,
+  eventKind,
+  portrait,
+  spriteTiles,
+} from "../src/lib/sprites"
 import { woundedFighter } from "./fixtures"
 
 const createdAt = "2026-12-01T10:00:00.000Z"
 
-it("has an image for every tile the tables can return", () => {
-  const files = import.meta.glob("../src/assets/kenney/tile_*.png", { query: "?url", import: "default", eager: true })
+it("returns only tiles that lie on the sheet", () => {
   for (const tile of spriteTiles) {
-    expect(Object.keys(files)).toContain(`../src/assets/kenney/tile_${String(tile).padStart(4, "0")}.png`)
-  }
-  for (const id of ["fighter", "rogue", "wizard", "cleric", "unknown"]) {
-    expect(classIcon(id)).not.toBe("")
-    expect(portrait("human", id)).not.toBe("")
-  }
-  for (const id of ["poisoned", "charmed", "frightened", "restrained", "exhaustion 2", "blinded"]) {
-    expect(conditionIcon(id)).not.toBe("")
+    expect(Number.isInteger(tile)).toBe(true)
+    expect(tile).toBeGreaterThanOrEqual(0)
+    expect(tile).toBeLessThan(TILE_COUNT)
   }
 })
 
@@ -58,16 +61,23 @@ it("classifies events for their icon", () => {
   expect(eventKind(change("xp"))).toBe("other")
   expect(eventKind({ type: "puzzle", createdAt, payload: { puzzleId: "p", action: "attempt_correct" } })).toBe("puzzle")
   expect(eventKind({ type: "recap", createdAt, payload: { n: 1 } })).toBe("recap")
+  expect(eventKind({ type: "map", createdAt, payload: { text: "x" } })).toBe("other")
   expect(eventIcon(check("attack_roll"))).not.toBe(eventIcon(check("saving_throw")))
 })
 
 it("shows the portrait, class icon and condition icon on the party card, scaled without smoothing", () => {
   const { container } = render(<PartyCard sheet={woundedFighter()} />)
-  const sprites = container.querySelectorAll("img[data-slot='sprite']")
+  const sprites = container.querySelectorAll("[data-slot='sprite']")
   expect(sprites).toHaveLength(3)
   for (const sprite of sprites) expect(sprite.className).toContain("[image-rendering:pixelated]")
-  expect(sprites[0]?.getAttribute("src")).toBe(portrait("dwarf", "fighter"))
-  expect(sprites[1]?.getAttribute("src")).toBe(classIcon("fighter"))
-  expect(sprites[2]?.getAttribute("src")).toBe(conditionIcon("poisoned"))
+  expect(sprites[0]?.getAttribute("data-tile")).toBe(String(portrait("dwarf", "fighter")))
+  expect(sprites[1]?.getAttribute("data-tile")).toBe(String(classIcon("fighter")))
+  expect(sprites[2]?.getAttribute("data-tile")).toBe(String(conditionIcon("poisoned")))
   expect(screen.getByText("poisoned")).toBeInTheDocument()
+})
+
+it("gives each pack creature its own token and unknown or missing ones a fallback", () => {
+  const ids = ["crystal-spiders", "dire-wolves", "goblin-scouts", "mimic-chests", "rock-trolls", "stone-guardians"]
+  expect(new Set(ids.map(creatureToken)).size).toBe(ids.length)
+  expect(creatureToken("something-new")).toBe(creatureToken(undefined))
 })
