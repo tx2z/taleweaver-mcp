@@ -13,6 +13,8 @@ import type { Rng } from "@taleweaver/core"
 import express, { type Express, type NextFunction, type Request, type RequestHandler, type Response } from "express"
 import type { Firestore } from "firebase-admin/firestore"
 import type { Content } from "./content.js"
+import { apiRouter } from "./api/routes.js"
+import type { SessionVerifier } from "./api/sessions.js"
 import { createMcpServer } from "./server.js"
 import { Store } from "./store/store.js"
 import { describeError } from "./errors.js"
@@ -26,8 +28,10 @@ export interface AppDeps {
   oauth: FirebaseOAuthProvider
   /** Resolves the Bearer access token of an MCP request; the real server passes `oauth`. */
   tokenVerifier: OAuthTokenVerifier
-  /** Public origin of this server; the OAuth issuer. */
+  /** Public origin of this server; the OAuth issuer and the only origin the `/api` routes accept. */
   issuerUrl: URL
+  /** Resolves the Firebase ID token of an `/api` request. */
+  sessions: SessionVerifier
   firestore: Firestore
   rng: Rng
   clock: () => Date
@@ -38,7 +42,7 @@ export interface AppDeps {
 
 const jsonRpcError = (message: string) => ({ jsonrpc: "2.0", error: { code: -32000, message }, id: null })
 
-/** The HTTP entry point: OAuth endpoints plus the MCP endpoint, which authenticates the Bearer token and serves MCP statelessly. */
+/** The HTTP entry point: OAuth endpoints, the MCP endpoint (Bearer token, stateless) and the web's `/api` routes. */
 export function createApp(deps: AppDeps): Express {
   const ctx: ToolContext = {
     store: new Store(deps.firestore),
@@ -110,6 +114,16 @@ export function createApp(deps: AppDeps): Express {
   app.set("trust proxy", 1)
 
   app.post(LOGIN_CALLBACK_PATH, express.json(), handleLoginCallback)
+  app.use(
+    "/api",
+    apiRouter({
+      store: ctx.store,
+      sessions: deps.sessions,
+      origin: deps.issuerUrl.origin,
+      clock: deps.clock,
+      rateLimits: deps.rateLimits,
+    }),
+  )
   app.use("/authorize", authorizationHandler({ provider: deps.oauth, ...rateLimit }))
   // Token requests come from shared client backends, so the per-address limit is off.
   app.use("/token", tokenHandler({ provider: deps.oauth, rateLimit: false }))

@@ -9,6 +9,7 @@ import { getAuth, type Auth } from "firebase-admin/auth"
 import { getFirestore, type Firestore } from "firebase-admin/firestore"
 import { z } from "zod"
 import { createApp, type AppDeps } from "../src/app.js"
+import { firebaseSessions } from "../src/api/sessions.js"
 import { loadContent, type Content } from "../src/content.js"
 import { googleIdentity } from "../src/oauth/identity.js"
 import { FirebaseOAuthProvider } from "../src/oauth/provider.js"
@@ -20,6 +21,43 @@ const toolResultSchema = z.object({
 })
 
 const PROJECT_ID = "demo-taleweaver"
+
+const idTokenSchema = z.object({ idToken: z.string() })
+
+async function identityToolkit(path: string, body: unknown): Promise<string> {
+  const emulator = `http://${process.env["FIREBASE_AUTH_EMULATOR_HOST"] ?? ""}/identitytoolkit.googleapis.com/v1`
+  const response = await fetch(`${emulator}/${path}?key=demo-key`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(`The Auth emulator rejected ${path}: ${String(response.status)}`)
+  }
+  return idTokenSchema.parse(await response.json()).idToken
+}
+
+/** A Firebase ID token of a user who signed in with a fake Google credential in the Auth emulator. */
+export function googleIdToken(sub: string): Promise<string> {
+  const credential = JSON.stringify({ sub, email: `${sub}@example.com`, email_verified: true })
+  return identityToolkit("accounts:signInWithIdp", {
+    postBody: `id_token=${encodeURIComponent(credential)}&providerId=google.com`,
+    requestUri: "http://localhost",
+    returnIdpCredential: true,
+    returnSecureToken: true,
+  })
+}
+
+/** A Firebase ID token of a new user who signed up with an email and password (a provider the API does not accept). */
+export const passwordIdToken = (): Promise<string> =>
+  identityToolkit("accounts:signUp", {
+    email: `${String(Math.random())}@example.com`,
+    password: "secret-password",
+    returnSecureToken: true,
+  })
+
+/** A Firebase ID token of a new anonymous user of the Auth emulator. */
+export const anonymousIdToken = (): Promise<string> => identityToolkit("accounts:signUp", { returnSecureToken: true })
 
 const tokens: Readonly<Record<string, string>> = { "token-alice": "alice", "token-bob": "bob" }
 
@@ -132,6 +170,7 @@ export async function startHarness(realTokens = false): Promise<Harness> {
       oauth: provider,
       tokenVerifier: realTokens ? provider : testTokenVerifier(resourceUrl),
       issuerUrl,
+      sessions: firebaseSessions(auth),
       firestore,
       rng,
       clock,

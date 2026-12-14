@@ -79,7 +79,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
     name: "roll",
     title: "Roll free dice",
     description:
-      "Roll free dice such as 1d20, 2d6+3 or 4d6kh3 for monsters, damage, random tables and anything that is not a party character's check. Set critical for the damage of a critical hit. Players with physical dice: pass die_values. Read the breakdown aloud.",
+      "Roll free dice such as 1d20, 2d6+3 or 4d6kh3 for monsters, damage, random tables and anything that is not a party character's check. Set critical for the damage of a critical hit. Players with physical dice: pass die_values. Read the breakdown aloud. The reason is shown to the players on the web, so never put secrets in it.",
     input: {
       campaign_id: campaignIdField,
       expression: rollInputSchema.shape.expression,
@@ -110,7 +110,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
     name: "check",
     title: "Make a character check",
     description:
-      "Make a party character roll an ability check, skill check, saving throw, attack or initiative. The server applies the sheet and inventory modifiers and returns the breakdown and, with dc, success or failure (for attacks, dc is the target's AC). Players with physical dice: pass die_values. For tool checks pass tool. Not for monsters: use roll.",
+      "Make a party character roll an ability check, skill check, saving throw, attack or initiative. The server applies the sheet and inventory modifiers and returns the breakdown and, with dc, success or failure (for attacks, dc is the target's AC). Players with physical dice: pass die_values. For tool checks pass tool. Not for monsters: use roll. The reason is shown to the players on the web, so never put secrets in it.",
     input: {
       campaign_id: campaignIdField,
       character: characterField,

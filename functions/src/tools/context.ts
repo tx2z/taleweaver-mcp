@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
 import {
   deriveSheet,
+  idPattern,
   type CampaignRecord,
   type CharacterRecord,
   type CharacterSheet,
@@ -32,9 +33,6 @@ export interface ToolSpec<S extends z.ZodRawShape> {
   run: (args: z.output<z.ZodObject<S>>, uid: string) => Promise<string>
 }
 
-/** Campaign and puzzle ids: what the server hands out, and nothing that could address another document. */
-export const idPattern = /^[A-Za-z0-9_-]{1,64}$/
-
 export const campaignIdField = z
   .string()
   .regex(idPattern, "campaign_id must be 1 to 64 letters, digits, '-' or '_': copy it from list_campaigns.")
@@ -50,7 +48,7 @@ export const reasonField = z
   .trim()
   .max(200, "reason must be at most 200 characters: shorten it.")
   .optional()
-  .describe("What the roll is for, shown in the log.")
+  .describe("What the roll is for. It is shown to the players on the web: never put secrets in it.")
 
 const uidSchema = z.string().min(1)
 

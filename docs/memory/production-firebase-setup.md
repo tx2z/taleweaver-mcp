@@ -15,3 +15,5 @@ Manual console settings that are not in the repo (first set on 2026-12-13):
 - Artifact Registry cleanup policy in `europe-west1`: images older than 1 day are deleted (`firebase functions:artifacts:setpolicy`).
 
 Deploy: `pnpm exec firebase deploy --project prod --only functions,hosting,firestore`. The first deploy failed once while APIs were being enabled; the retry worked.
+
+Pending console step for player invites (phase 2): enable the Anonymous provider in Firebase Auth (Authentication > Sign-in method > Anonymous). Until it is enabled, `/join` cannot sign players in. Deploy the Firestore rules together with the functions and hosting, because the player rules and the `/api` routes depend on each other.

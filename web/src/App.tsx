@@ -1,28 +1,44 @@
 import { NotFound } from "@/components/NotFound"
 import { Button } from "@/components/ui/8bit/button"
 import { signOut } from "@/lib/data"
-import { useOwner } from "@/lib/hooks"
+import { useUser } from "@/lib/hooks"
 import { Link, matchRoute, usePath } from "@/lib/router"
 import { CampaignListPage } from "@/pages/CampaignListPage"
 import { CampaignPage } from "@/pages/CampaignPage"
+import { JoinPage } from "@/pages/JoinPage"
+import { PlayPage } from "@/pages/PlayPage"
 import { SignInPage } from "@/pages/SignInPage"
 import { TablePage } from "@/pages/TablePage"
 
 export function App() {
-  const owner = useOwner()
+  const user = useUser()
   const route = matchRoute(usePath())
 
-  if (owner.status !== "ready") {
-    return <Shell>{owner.status === "loading" ? <p>Loading...</p> : <p role="alert">Sign-in is unavailable.</p>}</Shell>
+  if (user.status !== "ready") {
+    return <Shell>{user.status === "loading" ? <p>Loading...</p> : <p role="alert">Sign-in is unavailable.</p>}</Shell>
   }
-  if (owner.value === null) {
+  if (route.name === "play") {
+    return (
+      <Shell>
+        <PlayPage campaignId={route.campaignId} user={user.value} />
+      </Shell>
+    )
+  }
+  if (route.name === "join") {
+    return (
+      <Shell>
+        <JoinPage user={user.value} />
+      </Shell>
+    )
+  }
+  if (user.value === null || user.value.anonymous) {
     return (
       <Shell>
         <SignInPage />
       </Shell>
     )
   }
-  const { uid } = owner.value
+  const { uid } = user.value
   if (route.name === "table") return <TablePage key={route.campaignId} campaignId={route.campaignId} />
   return (
     <Shell

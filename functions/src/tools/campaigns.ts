@@ -78,8 +78,6 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         name: args.name,
         language: args.language ?? "es",
         createdAt: ctx.now(),
-        recap: "",
-        openThreads: [],
         currentScene: "",
         recapCount: 0,
       })
@@ -98,6 +96,7 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
       const campaign = await requireCampaign(ctx, uid, args.campaign_id)
       const pack = requirePack(ctx, campaign)
       const members = await ctx.store.listCharacters(campaign.id)
+      const recap = await ctx.store.getLatestRecap(campaign)
       const level = partyLevel(members.map((member) => member.sheet))
       const rules = rulesForLevel(ctx.content.rules, level)
       const summary = ctx.content.packSummaries.find((candidate) => candidate.id === pack.id)
@@ -125,7 +124,7 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
       const nextStep =
         members.length === 0
           ? "Guide the players through creating their characters, then call create_character for each."
-          : campaign.recap === "" && campaign.currentScene === ""
+          : recap === undefined && campaign.currentScene === ""
             ? "Introduce the adventure (pick one from the adventure list and use lookup on it) and ask what the party does."
             : "Recap the story so far for the players and ask what the party does next."
       return [
@@ -135,8 +134,8 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         `${gameData(campaign.name)} (id ${campaign.id}). Narrate in language: ${campaign.language}.`,
         `Pack ${summary?.name ?? pack.id} (id ${pack.id}, content language: ${packLanguage}): ${summary?.premise ?? ""}`,
         `## Adventures\nAdventure hooks: lookup "${packDocId}" with section "Adventure hooks". An adventure's details: lookup its id.\n${adventures.map((adventure) => adventure.id).join(", ") || "None."}`,
-        `## Recap (the whole story so far)\n${campaign.recap === "" ? "None yet: this is the first session." : gameData(campaign.recap)}`,
-        `## Open threads\n${campaign.openThreads.length === 0 ? "None." : gameData(campaign.openThreads.map((thread) => `- ${thread}`).join("\n"))}`,
+        `## Recap (the whole story so far)\n${recap === undefined ? "None yet: this is the first session." : gameData(recap.summary)}`,
+        `## Open threads\n${recap === undefined || recap.openThreads.length === 0 ? "None." : gameData(recap.openThreads.map((thread) => `- ${thread}`).join("\n"))}`,
         `## Current scene\n${campaign.currentScene === "" ? "Not set yet." : gameData(campaign.currentScene)}`,
         `## Puzzles started or solved\n${puzzleLines.join("\n") || "None."}`,
         `# Party\n${members.length === 0 ? "No characters yet." : gameData(partyLines.map((line) => `- ${line}`).join("\n"))}`,

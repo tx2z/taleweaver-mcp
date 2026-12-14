@@ -68,7 +68,7 @@
     ],
     "headers": [
       {
-        "source": "{/,/index.html,/campaigns/**}",
+        "source": "{/,/index.html,/campaigns/**,/join,/play/**}",
         "headers": [
           {
             "key": "Content-Security-Policy",

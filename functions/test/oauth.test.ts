@@ -6,7 +6,7 @@ import { initializeApp } from "firebase-admin/app"
 import { getAuth } from "firebase-admin/auth"
 import { Timestamp } from "firebase-admin/firestore"
 import { googleIdentity } from "../src/oauth/identity.js"
-import { startHarness, type Harness } from "./harness.js"
+import { anonymousIdToken, googleIdToken, startHarness, type Harness } from "./harness.js"
 
 let harness: Harness
 let clientId: string
@@ -25,7 +25,6 @@ beforeEach(async () => {
 })
 
 const REDIRECT_URI = "http://127.0.0.1:7777/callback"
-const authEmulator = `http://${process.env["FIREBASE_AUTH_EMULATOR_HOST"] ?? ""}/identitytoolkit.googleapis.com/v1`
 
 const clientSchema = z.object({ client_id: z.string(), client_secret: z.string().optional() })
 const configSchema = z.object({ pendingId: z.string(), callbackUrl: z.url(), authEmulatorUrl: z.string() })
@@ -35,7 +34,6 @@ const tokensSchema = z.object({
   token_type: z.string(),
   expires_in: z.number(),
 })
-const idTokenSchema = z.object({ idToken: z.string() })
 const redirectSchema = z.object({ redirect_to: z.url() })
 const errorSchema = z.object({ error: z.string() })
 
@@ -67,29 +65,6 @@ async function registerClient(overrides: Record<string, unknown> = {}): Promise<
   expect(response.status).toBe(201)
   return clientSchema.parse(await response.json()).client_id
 }
-
-async function identityToolkit(path: string, body: unknown): Promise<string> {
-  const response = await fetch(`${authEmulator}/${path}?key=demo-key`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  })
-  expect(response.ok).toBe(true)
-  return idTokenSchema.parse(await response.json()).idToken
-}
-
-/** A Firebase ID token of a user who signed in with a fake Google credential in the Auth emulator. */
-function googleIdToken(sub: string): Promise<string> {
-  const credential = JSON.stringify({ sub, email: `${sub}@example.com`, email_verified: true })
-  return identityToolkit("accounts:signInWithIdp", {
-    postBody: `id_token=${encodeURIComponent(credential)}&providerId=google.com`,
-    requestUri: "http://localhost",
-    returnIdpCredential: true,
-    returnSecureToken: true,
-  })
-}
-
-const anonymousIdToken = (): Promise<string> => identityToolkit("accounts:signUp", { returnSecureToken: true })
 
 interface Authorization {
   pendingId: string

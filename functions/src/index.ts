@@ -6,6 +6,7 @@ import { onRequest } from "firebase-functions/v2/https"
 import { defineString } from "firebase-functions/params"
 import type { Express } from "express"
 import { createApp } from "./app.js"
+import { firebaseSessions } from "./api/sessions.js"
 import { loadContent } from "./content.js"
 import { googleIdentity } from "./oauth/identity.js"
 import { FirebaseOAuthProvider } from "./oauth/provider.js"
@@ -48,6 +49,7 @@ function getApp(): Express {
       oauth,
       tokenVerifier: oauth,
       issuerUrl,
+      sessions: firebaseSessions(auth),
       firestore,
       rng: cryptoRng,
       clock,

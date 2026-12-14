@@ -3,6 +3,7 @@ import {
   applyPuzzleAttempt,
   checkRequestSchema,
   getPuzzle,
+  idPattern,
   listByType,
   revealHint,
   type HintReveal,
@@ -14,7 +15,6 @@ import { ToolError } from "../errors.js"
 import {
   campaignIdField,
   characterField,
-  idPattern,
   registerTool,
   requireCampaign,
   requirePack,

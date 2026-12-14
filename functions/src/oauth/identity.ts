@@ -12,7 +12,7 @@ export interface Identity {
   isActiveUser(uid: string): Promise<boolean>
 }
 
-const GOOGLE_PROVIDER = "google.com"
+export const GOOGLE_PROVIDER = "google.com"
 const MAX_SIGN_IN_AGE_SECONDS = 5 * 60
 const USER_NOT_FOUND = "auth/user-not-found"
 

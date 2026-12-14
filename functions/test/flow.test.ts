@@ -289,6 +289,13 @@ describe("lookup and recap hints", () => {
     expect(description("save_recap")).toContain("rests taken")
     expect(description("puzzle_attempt")).toContain("Numeric answers as digits")
   })
+
+  it("warns that roll and check reasons are shown to the players on the web", async () => {
+    const tools = await session.client.listTools()
+    for (const name of ["roll", "check"]) {
+      expect(tools.tools.find((tool) => tool.name === name)?.description).toContain("shown to the players on the web")
+    }
+  })
 })
 
 describe("ammunition", () => {
@@ -516,7 +523,7 @@ describe("start_session summaries", () => {
   it("stays under the size budget for a party of three", async () => {
     await createParty()
     const text = (await ok("start_session", {})).text
-    expect(text.length).toBeLessThan(13_700)
+    expect(text.length).toBeLessThan(14_050)
   })
 })
 
@@ -593,6 +600,18 @@ describe("recap and resuming", () => {
     const recaps = await harness.firestore.collection(`campaigns/${campaignId}/recaps`).orderBy("n").get()
     expect(recaps.docs.map((doc) => doc.id)).toEqual(["1", "2"])
     expect((await eventTypes()).filter((type) => type === "recap")).toHaveLength(2)
+  })
+
+  it("keeps the recap and open threads out of the campaign document, dropping legacy fields on the next save", async () => {
+    const campaignRef = harness.firestore.doc(`campaigns/${campaignId}`)
+    await campaignRef.update({ recap: "legacy recap", openThreads: ["legacy thread"] })
+    await ok("save_recap", { summary: "New story.", open_threads: ["New thread"], current_scene: "The mill." })
+    const stored = (await campaignRef.get()).data()
+    expect(stored).toMatchObject({ currentScene: "The mill.", recapCount: 1 })
+    expect(stored).not.toHaveProperty("recap")
+    expect(stored).not.toHaveProperty("openThreads")
+    const recap = (await harness.firestore.doc(`campaigns/${campaignId}/recaps/1`).get()).data()
+    expect(recap).toMatchObject({ summary: "New story.", openThreads: ["New thread"] })
   })
 })
 
