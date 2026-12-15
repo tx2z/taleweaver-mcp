@@ -332,6 +332,7 @@ Decisiones de la primera versión (confirmadas 2026-12-15):
 
 Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero tienen que estar en la hoja de ruta:**
 
+- **Estilo narrativo de la guía de DM** (lo siguiente): cómo abrir la primera sesión (mundo, gancho, creación de personajes), cómo retomar («anteriormente…» desde el resumen), formato exacto de las opciones, límite de longitud de cada narración, ritmo y cierre de sesión (gancho final y `save_recap`). Se ajusta jugando una partida real, dentro del presupuesto de tamaño de `start_session`.
 - **Minijuegos visuales en la web**: runas, puzles de piezas, memoria, cifrados. Planificados en la fase 3 o después.
 - **Combinación de objetos estilo point & click**: examinar escenas, encontrar objetos y combinarlos (`cuerda + gancho = garfio`), con las combinaciones definidas en el pack y validadas por el servidor.
 - **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").
