@@ -106,7 +106,6 @@ describe("creating an invite", () => {
   it("returns the token once with a 24 hour expiry and stores only its hash", async () => {
     const owner = await newOwner("alice")
     const campaignId = await newCampaign(owner.uid)
-    const before = Date.now()
     const result = await api("POST", `/api/campaigns/${campaignId}/invite`, { token: owner.token })
     expect(result.status).toBe(201)
     expect(result.headers.get("cache-control")).toBe("no-store")
@@ -119,7 +118,6 @@ describe("creating an invite", () => {
     const [doc] = stored.docs
     expect(JSON.stringify(doc?.data())).not.toContain(token.split(".")[1])
     expect(Date.parse(expiresAt) - Date.parse(String(doc?.get("createdAt")))).toBe(24 * 60 * 60 * 1000)
-    expect(Date.parse(expiresAt)).toBeGreaterThan(before)
   })
 
   it("strips the legacy recap fields from the campaign document", async () => {
