@@ -28,6 +28,7 @@ No es objetivo ahora: negocio, monetización, gestión de muchos usuarios. El di
 | Web de apoyo        | **Firebase Hosting**, tiempo real con suscripciones de Firestore. Fase 2 en adelante.                                                                                                   |
 | Auth del MCP        | **OAuth 2.1** sobre **Firebase Auth** (login con Google). Permite que otros lo usen creándose una cuenta.                                                                               |
 | Auth de jugadores   | **QR / enlace de invitación sin cuenta**: sesión anónima de Firebase ligada a una campaña, revocable. Cuentas de jugador para grupos adultos quizá más adelante, mismo modelo de datos. |
+| Personajes          | Se crean en el chat al empezar la partida, con la IA guiando a cada jugador (`create_character`). Son de la campaña; cada jugador reclama el suyo desde el móvil con la invitación. No se crean en la web.          |
 | Reglas              | "5e ligero" basado en el **SRD 5.2** (CC-BY-4.0), que crece con el nivel.                                                                                                               |
 | Instrucciones de DM | Viven en el servidor y se entregan como **respuesta de herramienta** (no skills de Claude, no depender de resources/prompts MCP, cuyo soporte varía entre clientes).                    |
 | Minijuegos          | Fase 1: acertijos y problemas numéricos en el chat. Minijuegos visuales y point & click: aplazados (ver sección 10).                                                                    |
@@ -334,7 +335,7 @@ Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero ti
 - **Minijuegos visuales en la web**: runas, puzles de piezas, memoria, cifrados. Planificados en la fase 3 o después.
 - **Combinación de objetos estilo point & click**: examinar escenas, encontrar objetos y combinarlos (`cuerda + gancho = garfio`), con las combinaciones definidas en el pack y validadas por el servidor.
 - **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").
-- Cuentas de jugador para grupos adultos.
+- Cuentas de jugador para grupos adultos, y con ellas personajes del jugador que pasan de una campaña a otra.
 - La parte de negocio: web que guarda tu partida y da la capa visual.
 - Client ID Metadata Documents (CIMD) para el registro de clientes OAuth.
 
