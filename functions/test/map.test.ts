@@ -66,9 +66,9 @@ describe("map", () => {
   it("loads a map, puts the party on the start cells and shows the revealed area", async () => {
     const result = await mapOk([{ type: "load", map_id: "crystal-caves" }])
     expect(result.text).toContain("Map crystal-caves loaded, party placed; revealed: Cave Mouth")
-    expect(result.text).toContain("1 = Brunhild (t1, character, 3,14)")
+    expect(result.text).toContain("1 = Brunhild (t1, character, 3,14, in Cave Mouth)")
     expect(result.text).toContain(
-      "Zones: Cave Mouth (revealed), Echo Chamber (not revealed), Spider Nest (not revealed)",
+      "Zones: Cave Mouth (x 1-8, y 12-20, revealed), Echo Chamber (x 1-11, y 5-12, not revealed), Spider Nest (x 1-11, y 0-5, not revealed)",
     )
     const doc = await mapDoc()
     expect(doc?.["mapId"]).toBe("crystal-caves")
@@ -113,10 +113,10 @@ describe("map", () => {
     await mapOk([{ type: "load", map_id: "crystal-caves" }])
     const placed = await mapOk([{ type: "place_creature", creature: "crystal-spiders", label: "Spider 1" }])
     expect(placed.text).toContain("Spider 1 (t4) placed at 4,2")
-    expect(placed.text).toContain("in an unrevealed zone")
+    expect(placed.text).toContain("in Spider Nest, not revealed")
     expect(await mapEvents()).toHaveLength(1)
     const revealed = await mapOk([{ type: "reveal", zone: "spider nest" }])
-    expect(revealed.text).toContain("Spider 1 (t4, creature, 4,2)")
+    expect(revealed.text).toContain("Spider 1 (t4, creature, 4,2, in Spider Nest)")
     expect((await mapEvents()).at(-1)).toBe("Spider Nest revealed")
     const tokens = (await mapDoc())?.["tokens"] as { label: string; sprite?: string }[]
     expect(tokens.find((token) => token.label === "Spider 1")?.sprite).toBe("crystal-spiders")
@@ -161,11 +161,13 @@ describe("map", () => {
     await mapOk([{ type: "load", map_id: "crystal-caves" }])
     const plain = await mapOk([{ type: "move", token: "Lyra", x: 5, y: 16 }])
     expect(plain.text).toContain("- Lyra moved to 5,16")
-    expect(plain.text).toContain("2 = Lyra (t2, character, 5,16)")
+    expect(plain.text).toContain("2 = Lyra (t2, character, 5,16, in Cave Mouth)")
     expect(plain.text).not.toContain("Zones:")
     expect(plain.text).not.toContain("Next:")
     const opened = await mapOk([{ type: "reveal", zone: "Echo Chamber" }])
-    expect(opened.text).toContain("Zones: Cave Mouth (revealed), Echo Chamber (revealed)")
+    expect(opened.text).toContain(
+      "Zones: Cave Mouth (x 1-8, y 12-20, revealed), Echo Chamber (x 1-11, y 5-12, revealed)",
+    )
   })
 
   it("writes one event per call and adds up the feet a token moves within it", async () => {

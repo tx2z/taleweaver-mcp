@@ -1,21 +1,25 @@
 import type { MapState } from "../documents.js"
 import { tokenAt, tokenSymbol } from "./play.js"
-import { NO_TILE, cellIndex, isWalkable, revealedMask, type GameMap } from "./schema.js"
+import { NO_TILE, cellIndex, isWalkable, revealedMask, zonesAt, type GameMap } from "./schema.js"
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
-/** One line per token: its symbol, label, id, kind and cell, and whether it stands in an unrevealed zone. */
+/** One line per token: its symbol, label, id, kind, cell, the zones it stands in and whether they are revealed. */
 export function renderTokenLegend(map: GameMap, state: MapState): string[] {
   const visible = revealedMask(map, state.revealedZones)
   return state.tokens.map((token) => {
-    const hidden = visible[cellIndex(map, token.x, token.y)] === true ? "" : ", in an unrevealed zone"
-    return `${tokenSymbol(token)} = ${token.label} (${token.id}, ${token.kind}, ${String(token.x)},${String(token.y)}${hidden})`
+    const zones = zonesAt(map, token.x, token.y)
+      .map((zone) => zone.name)
+      .join(" / ")
+    const where = zones === "" ? "" : `, in ${zones}`
+    const hidden = visible[cellIndex(map, token.x, token.y)] === true ? "" : ", not revealed"
+    return `${tokenSymbol(token)} = ${token.label} (${token.id}, ${token.kind}, ${String(token.x)},${String(token.y)}${where}${hidden})`
   })
 }
 
 /**
  * The whole map as text for the dungeon master (the players never see it): a grid with column and row numbers
- * (# wall, . revealed floor, , unrevealed floor, one symbol per token), the token legend and the zones.
+ * (# wall, . revealed floor, , unrevealed floor, one symbol per token), the token legend and the zones with their cells.
  */
 export function renderMapText(map: GameMap, state: MapState): string {
   const visible = revealedMask(map, state.revealedZones)
@@ -42,7 +46,8 @@ export function renderMapText(map: GameMap, state: MapState): string {
     ...rows.map((y) => `${String(y).padStart(2)} ${columns.map((x) => cellChar(x, y)).join("")}`),
   ]
   const zones = map.zones.map(
-    (zone) => `${zone.name} (${state.revealedZones.includes(zone.name) ? "revealed" : "not revealed"})`,
+    (zone) =>
+      `${zone.name} (x ${String(zone.x)}-${String(zone.x + zone.width - 1)}, y ${String(zone.y)}-${String(zone.y + zone.height - 1)}, ${state.revealedZones.includes(zone.name) ? "revealed" : "not revealed"})`,
   )
   return [
     `Map ${state.mapId} (${String(map.width)}x${String(map.height)} cells of 5 ft; x runs right, y runs down).`,

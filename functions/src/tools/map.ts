@@ -158,7 +158,8 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
         }
         const party = characters.map((member) => ({ id: member.id, name: member.sheet.name }))
         const next = unwrap(startMap(map, pack.id, action.map_id, party))
-        const text = `Map ${action.map_id} loaded, party placed; revealed: ${next.revealedZones.join(", ")}`
+        const placed = party.length === 0 ? "no characters to place yet" : "party placed"
+        const text = `Map ${action.map_id} loaded, ${placed}; revealed: ${next.revealedZones.join(", ")}`
         return { state: next, text, feed: text, revealed: next.revealedZones }
       }
       case "place_character": {
@@ -254,7 +255,7 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
     name: "map",
     title: "Show and change the grid map",
     description:
-      "The grid map shown to the players on the web. With no actions it returns the current map as text for you only: a grid (# wall, . revealed floor, , unrevealed floor, one symbol per token), the token legend and the zones. Actions run in order and are all-or-nothing: load a map (puts the party on its start cells and reveals the start zone), place_character, place_creature (an enemy or other-side token that blocks the characters; its id can be reused after remove), move a token (the server finds the path around walls and enemy tokens; the distance must be within the token's speed, 5 ft per cell, diagonals included, doubled with dash, halved by crawling when prone; the feet of several moves of one token in a call add up), remove a token, reveal a zone. A character moving into a zone reveals it. Players see only revealed zones. The reply lists the steps and the token legend, plus the full grid after a load, a reveal and when a zone is revealed.",
+      "The grid map shown to the players on the web. With no actions it returns the current map as text for you only: a grid (# wall, . revealed floor, , unrevealed floor, one symbol per token), the token legend (with each token's zone) and the zones with their cell ranges. Actions run in order and are all-or-nothing: load a map (puts the party on its start cells and reveals the start zone), place_character, place_creature (an enemy or other-side token that blocks the characters; its id can be reused after remove), move a token (the server finds the path around walls and enemy tokens; the distance must be within the token's speed, 5 ft per cell, diagonals included, doubled with dash, halved by crawling when prone; the feet of several moves of one token in a call add up), remove a token, reveal a zone. A character moving into a zone reveals it. Players see only revealed zones. The reply lists the steps and the token legend, plus the full grid after a load, a reveal and when a zone is revealed.",
     input: {
       campaign_id: campaignIdField,
       actions: z

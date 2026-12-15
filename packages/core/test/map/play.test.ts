@@ -325,9 +325,9 @@ describe("renderMapText", () => {
         " 2 #...#,,,#",
         " 3 #....,A,#",
         " 4 #########",
-        "1 = Lyra (t1, character, 1,1)",
-        "A = Wolf (t10, creature, 6,3, in an unrevealed zone)",
-        "Zones: West (revealed), East (not revealed).",
+        "1 = Lyra (t1, character, 1,1, in West)",
+        "A = Wolf (t10, creature, 6,3, in East, not revealed)",
+        "Zones: West (x 0-4, y 0-4, revealed), East (x 4-8, y 0-4, not revealed).",
       ].join("\n"),
     )
   })
@@ -344,7 +344,7 @@ describe("renderMapText", () => {
   })
 
   it("lists the tokens alone as a legend", () => {
-    expect(renderTokenLegend(roomsMap, mapState([lyra], ["West"]))).toEqual(["1 = Lyra (t1, character, 1,1)"])
+    expect(renderTokenLegend(roomsMap, mapState([lyra], ["West"]))).toEqual(["1 = Lyra (t1, character, 1,1, in West)"])
   })
 
   it("gives a token a symbol from its id", () => {
