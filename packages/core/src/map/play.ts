@@ -13,6 +13,9 @@ import {
 
 /** SRD 5.2.1 grid: one cell is 5 ft and a diagonal step costs the same. */
 export const FEET_PER_CELL = 5
+
+const squares = (count: number): string => `${String(count)} square${count === 1 ? "" : "s"}`
+const distance = (feet: number): string => `${squares(Math.floor(feet / FEET_PER_CELL))} (${String(feet)} ft)`
 /** Walking speed of a creature whose stat block has none. */
 export const DEFAULT_CREATURE_SPEED = 30
 
@@ -250,13 +253,13 @@ export function moveToken(
         ? " A dash doubles it: send dash true."
         : ""
     return fail(
-      `${token.label} needs ${String(cost)} ft to reach ${at(to.x, to.y)} but can move ${String(Math.max(0, allowed))} ft${dash ? " with a dash" : ""}${spent > 0 ? ` (${String(spent)} ft already used in this call)` : ""}.${hint}`,
+      `${token.label} needs ${distance(cost)} to reach ${at(to.x, to.y)} but can move ${distance(Math.max(0, allowed))}${dash ? " with a dash" : ""}${spent > 0 ? ` (${distance(spent)} already used in this call)` : ""}.${hint}`,
     )
   }
   const moved = { ...state, tokens: state.tokens.map((item) => (item.id === token.id ? { ...item, ...to } : item)) }
   const { state: next, revealed } = withRevealed(map, moved, token.kind === "character" ? path : [])
   const notes = [dash ? "dash" : "", prone ? "crawling" : ""].filter((note) => note !== "").join(", ")
-  const text = `${token.label} moved to ${at(to.x, to.y)} (${String(cost)} ft${notes === "" ? "" : `, ${notes}`})${revealedText(revealed)}`
+  const text = `${token.label} moved to ${at(to.x, to.y)} (${squares(path.length)}${notes === "" ? "" : `, ${notes}`})${revealedText(revealed)}`
   const feed = isShown(map, next, to.x, to.y)
     ? text
     : isShown(map, state, token.x, token.y)

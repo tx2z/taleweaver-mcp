@@ -159,22 +159,27 @@ describe("moveToken", () => {
   const move = (state: MapState, who: MapToken, x: number, y: number, extra: Partial<typeof options> = {}) =>
     moveToken(roomsMap, state, who, { x, y }, { ...options, ...extra })
 
-  it("moves along a straight path and counts 5 ft per cell", () => {
+  it("moves along a straight path and counts squares", () => {
     const moved = step(moveToken(corridorMap, mapState([lyra], ["Hall"]), lyra, { x: 7, y: 1 }, options))
     expect(moved.state.tokens[0]).toMatchObject({ x: 7, y: 1 })
-    expect(moved.text).toBe("Lyra moved to 7,1 (30 ft)")
+    expect(moved.text).toBe("Lyra moved to 7,1 (6 squares)")
     expect(moved.feed).toBe(moved.text)
   })
 
+  it("says 1 square in the singular", () => {
+    const next = mapState([lyra], ["West"])
+    expect(step(move(next, lyra, 2, 1)).text).toContain("(1 square)")
+  })
+
   it("charges diagonals 5 ft", () => {
-    expect(step(move(mapState([lyra], ["West"]), lyra, 3, 3)).text).toContain("(10 ft)")
+    expect(step(move(mapState([lyra], ["West"]), lyra, 3, 3)).text).toContain("(2 squares)")
   })
 
   it("does not cut the corner of a wall on a diagonal", () => {
     const start = token("t1", "character", "Lyra", 3, 2)
-    expect(step(move(mapState([start], ["West"]), start, 4, 3)).text).toContain("(10 ft)")
+    expect(step(move(mapState([start], ["West"]), start, 4, 3)).text).toContain("(2 squares)")
     const around = token("t1", "character", "Lyra", 3, 1)
-    expect(step(move(mapState([around], ["West"]), around, 3, 2)).text).toContain("(5 ft)")
+    expect(step(move(mapState([around], ["West"]), around, 3, 2)).text).toContain("(1 square)")
   })
 
   it("refuses cells outside the map, walls, the cell it is on and occupied cells", () => {
@@ -192,10 +197,10 @@ describe("moveToken", () => {
       "Lyra has no path to 6,3: walls or enemies block the way.",
     )
     const ally = token("t2", "character", "Ana", 4, 3)
-    expect(step(move(mapState([west, ally], ["West"]), west, 6, 3)).text).toContain("(20 ft)")
+    expect(step(move(mapState([west, ally], ["West"]), west, 6, 3)).text).toContain("(4 squares)")
     const goblin = token("t3", "creature", "Goblin", 2, 3)
     expect(step(move(mapState([goblin, token("t4", "creature", "Wolf", 4, 3)]), goblin, 6, 3)).text).toContain(
-      "(20 ft)",
+      "(4 squares)",
     )
   })
 
@@ -203,37 +208,43 @@ describe("moveToken", () => {
     const state = mapState([lyra], ["Hall"])
     const far = (x: number, extra: Partial<typeof options> = {}) =>
       moveToken(corridorMap, state, lyra, { x, y: 1 }, { ...options, ...extra })
-    expect(failure(far(8))).toBe("Lyra needs 35 ft to reach 8,1 but can move 30 ft. A dash doubles it: send dash true.")
-    expect(failure(far(12, { speed: 25 }))).toBe("Lyra needs 55 ft to reach 12,1 but can move 25 ft.")
-    expect(step(far(12, { dash: true })).text).toBe("Lyra moved to 12,1 (55 ft, dash)")
-    expect(failure(far(12, { speed: 20, dash: true }))).toBe(
-      "Lyra needs 55 ft to reach 12,1 but can move 40 ft with a dash.",
+    expect(failure(far(8))).toBe(
+      "Lyra needs 7 squares (35 ft) to reach 8,1 but can move 6 squares (30 ft). A dash doubles it: send dash true.",
     )
-    expect(failure(far(2, { speed: 0 }))).toBe("Lyra needs 5 ft to reach 2,1 but can move 0 ft.")
+    expect(failure(far(12, { speed: 25 }))).toBe(
+      "Lyra needs 11 squares (55 ft) to reach 12,1 but can move 5 squares (25 ft).",
+    )
+    expect(step(far(12, { dash: true })).text).toBe("Lyra moved to 12,1 (11 squares, dash)")
+    expect(failure(far(12, { speed: 20, dash: true }))).toBe(
+      "Lyra needs 11 squares (55 ft) to reach 12,1 but can move 8 squares (40 ft) with a dash.",
+    )
+    expect(failure(far(2, { speed: 0 }))).toBe("Lyra needs 1 square (5 ft) to reach 2,1 but can move 0 squares (0 ft).")
   })
 
   it("counts the feet already moved in the same call", () => {
     const state = mapState([lyra], ["Hall"])
     const second = moveToken(corridorMap, state, lyra, { x: 5, y: 1 }, { ...options, spent: 20 })
     expect(failure(second)).toBe(
-      "Lyra needs 20 ft to reach 5,1 but can move 10 ft (20 ft already used in this call). A dash doubles it: send dash true.",
+      "Lyra needs 4 squares (20 ft) to reach 5,1 but can move 2 squares (10 ft) (4 squares (20 ft) already used in this call). A dash doubles it: send dash true.",
     )
-    expect(step(moveToken(corridorMap, state, lyra, { x: 3, y: 1 }, { ...options, spent: 20 })).text).toContain("10 ft")
+    expect(step(moveToken(corridorMap, state, lyra, { x: 3, y: 1 }, { ...options, spent: 20 })).text).toContain(
+      "2 squares",
+    )
   })
 
   it("makes a prone token crawl at double cost and says how to stand up", () => {
     const state = mapState([lyra], ["Hall"])
     const crawl = (x: number) => moveToken(corridorMap, state, lyra, { x, y: 1 }, { ...options, prone: true })
-    expect(step(crawl(4)).text).toBe("Lyra moved to 4,1 (30 ft, crawling)")
+    expect(step(crawl(4)).text).toBe("Lyra moved to 4,1 (3 squares, crawling)")
     expect(failure(crawl(5))).toBe(
-      "Lyra needs 40 ft to reach 5,1 but can move 30 ft. It is prone and crawling costs double: to stand up (half its speed) remove the prone condition, then move.",
+      "Lyra needs 8 squares (40 ft) to reach 5,1 but can move 6 squares (30 ft). It is prone and crawling costs double: to stand up (half its speed) remove the prone condition, then move.",
     )
   })
 
   it("reveals every zone the path enters", () => {
     const moved = step(move(mapState([lyra], ["West"]), lyra, 6, 3, { speed: 60 }))
     expect(moved.state.revealedZones).toEqual(["West", "East"])
-    expect(moved.text).toBe("Lyra moved to 6,3 (25 ft); reveals East")
+    expect(moved.text).toBe("Lyra moved to 6,3 (5 squares); reveals East")
   })
 
   it("does not reveal zones when a creature moves", () => {
@@ -245,10 +256,10 @@ describe("moveToken", () => {
     const hiddenSpider = token("t2", "creature", "Spider", 6, 1)
     expect(step(move(mapState([hiddenSpider], []), hiddenSpider, 6, 2)).feed).toBeUndefined()
     const arriving = step(move(mapState([hiddenSpider], ["West"]), hiddenSpider, 3, 3, { speed: 60 }))
-    expect(arriving.feed).toBe("Spider moved to 3,3 (20 ft)")
+    expect(arriving.feed).toBe("Spider moved to 3,3 (4 squares)")
     const leaving = token("t2", "creature", "Spider", 3, 3)
     const out = step(move(mapState([leaving], ["West"]), leaving, 6, 3))
-    expect(out.text).toBe("Spider moved to 6,3 (15 ft)")
+    expect(out.text).toBe("Spider moved to 6,3 (3 squares)")
     expect(out.feed).toBe("Spider moved out of sight")
   })
 })

@@ -88,7 +88,9 @@ describe("map", () => {
     await mapOk([{ type: "load", map_id: "crystal-caves" }])
     const near = await mapOk([{ type: "move", token: "Lyra", x: 5, y: 16, dash: true }])
     expect(near.text).toContain("- Lyra moved to 5,16")
-    expect((await map([{ type: "move", token: "Lyra", x: 5, y: 8 }])).text).toMatch(/needs \d+ ft .* can move \d+ ft/)
+    expect((await map([{ type: "move", token: "Lyra", x: 5, y: 8 }])).text).toMatch(
+      /needs \d+ squares \(\d+ ft\) .* can move \d+ squares \(\d+ ft\)/,
+    )
     const arrived = await mapOk([{ type: "move", token: "Lyra", x: 5, y: 11, dash: true }])
     expect(arrived.text).toContain("reveals Echo Chamber")
     expect((await mapDoc())?.["revealedZones"]).toEqual(["Cave Mouth", "Echo Chamber"])
@@ -152,9 +154,11 @@ describe("map", () => {
       { type: "place_creature", creature: "dire-wolves", label: "Wolf", x: 7, y: 18 },
       { type: "place_creature", label: "Rat", x: 7, y: 19 },
     ])
-    expect((await mapOk([{ type: "move", token: "Wolf", x: 15, y: 19 }])).text).toContain("Wolf moved to 15,19 (50 ft)")
+    expect((await mapOk([{ type: "move", token: "Wolf", x: 15, y: 19 }])).text).toContain(
+      "Wolf moved to 15,19 (10 squares)",
+    )
     const rat = await map([{ type: "move", token: "Rat", x: 15, y: 20 }])
-    expect(rat.text).toContain("Rat needs 55 ft to reach 15,20 but can move 30 ft")
+    expect(rat.text).toContain("Rat needs 11 squares (55 ft) to reach 15,20 but can move 6 squares (30 ft)")
   })
 
   it("answers a plain move with the steps and the legend, and the full grid when a zone is revealed", async () => {
@@ -188,7 +192,7 @@ describe("map", () => {
     expect(both.isError).toBe(false)
     const after = await mapEvents()
     expect(after).toHaveLength(events + 1)
-    expect(after.at(-1)).toBe("Lyra moved to 4,17 (15 ft); Pip moved to 3,17 (10 ft)")
+    expect(after.at(-1)).toBe("Lyra moved to 4,17 (3 squares); Pip moved to 3,17 (2 squares)")
   })
 
   it("refuses creature labels that look like an id or equal a character's name", async () => {

@@ -523,7 +523,7 @@ describe("start_session summaries", () => {
   it("stays under the size budget for a party of three", async () => {
     await createParty()
     const text = (await ok("start_session", {})).text
-    expect(text.length).toBeLessThan(14_050)
+    expect(text.length).toBeLessThan(14_150)
   })
 })
 

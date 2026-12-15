@@ -93,8 +93,8 @@ it("writes one line per event, with rolls as the server recorded them", () => {
     }),
   ).toBe("Lyra: took 4 damage")
   expect(eventText({ type: "recap", createdAt, payload: { n: 2 } })).toBe("Session saved")
-  expect(eventText({ type: "map", createdAt, payload: { text: "Lyra moved to 5,6 (15 ft)" } })).toBe(
-    "Lyra moved to 5,6 (15 ft)",
+  expect(eventText({ type: "map", createdAt, payload: { text: "Lyra moved to 5,6 (3 squares)" } })).toBe(
+    "Lyra moved to 5,6 (3 squares)",
   )
 })
 
