@@ -55,8 +55,8 @@ export function InviteCard({ campaignId }: { campaignId: string }) {
       <CardContent className="flex flex-col gap-3">
         {current === undefined ? <p>No invite yet.</p> : <p>Expires on {formatDateTime(current.expiresAt)}.</p>}
         <p>
-          {members.value} {members.value === 1 ? "player has" : "players have"} joined. Replacing the link keeps the
-          players who already joined; only revoking the invite removes them.
+          {members.value} {members.value === 1 ? "player has" : "players have"} joined. A new link keeps everyone; Close
+          for everyone signs every phone out.
         </p>
         {link !== undefined && (
           <>
@@ -83,15 +83,15 @@ export function InviteCard({ campaignId }: { campaignId: string }) {
           </>
         )}
         {current !== undefined && link === undefined && (
-          <p>The link is shown only when the invite is created: create a new invite for a new link.</p>
+          <p>The link is shown only when the invite is created: make a new link to show it again.</p>
         )}
         <div className="flex flex-wrap gap-3">
           <Button type="button" size="sm" disabled={busy} onClick={() => void onCreate()}>
-            {current === undefined ? "Create invite" : "Replace invite"}
+            {current === undefined ? "Create invite" : "New link"}
           </Button>
-          {current !== undefined && (
+          {(current !== undefined || members.value > 0) && (
             <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => void onRevoke()}>
-              Revoke invite
+              Close for everyone
             </Button>
           )}
         </div>
