@@ -110,7 +110,7 @@ function CharacterPicker({
       {characters.value.length === 0 && <p>The party has no characters yet. Ask the dungeon master to create yours.</p>}
       {problem === "taken" && <p role="alert">Another player already picked that character. Choose a different one.</p>}
       {problem === "failed" && <p role="alert">That did not work. Try again.</p>}
-      <ul className="grid gap-6 xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {characters.value.map((character) => (
           <li key={character.id} className="flex flex-col gap-3">
             <PartyCard sheet={character.sheet} />

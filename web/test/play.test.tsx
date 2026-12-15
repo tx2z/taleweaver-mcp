@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { App } from "../src/App"
@@ -94,13 +94,23 @@ it("tells the player when another player already has the character", async () =>
   expect(await screen.findByRole("alert")).toHaveTextContent("Another player already picked")
 })
 
-it("shows the board with the player's character highlighted, without the recap or open threads", () => {
+it("shows the player's character first and the rest of the party collapsed, without the recap or open threads", () => {
   membershipIs(joined("k1"))
   render(<App />)
   expect(screen.getByText("The group rests at the mill.")).toBeInTheDocument()
   expect(screen.getByText("The Lost Crown")).toBeInTheDocument()
-  expect(screen.getByText("Brunhild").closest("li[aria-current]")).toHaveAttribute("aria-current", "true")
-  expect(screen.getByText("Lyra").closest("li[aria-current]")).toBeNull()
+  const own = screen.getByRole("region", { name: "Your character" })
+  expect(within(own).getByText("Brunhild")).toBeInTheDocument()
+  expect(own.compareDocumentPosition(screen.getByText("The group rests at the mill."))).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+  const party = screen.getByRole("region", { name: "Party" })
+  expect(within(party).queryByText("Brunhild")).not.toBeInTheDocument()
+  const summary = party.querySelector("summary")
+  expect(summary).toHaveTextContent("Lyra")
+  expect(summary).toHaveTextContent("HP 5/13 (+3 temp)")
+  expect(summary?.closest("details")).not.toHaveAttribute("open")
+  expect(within(party).getByRole("progressbar", { name: "Hit points" })).toBeInTheDocument()
   expect(screen.queryByText(/Recap/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Open threads/)).not.toBeInTheDocument()
   expect(data.watchRecap).not.toHaveBeenCalled()

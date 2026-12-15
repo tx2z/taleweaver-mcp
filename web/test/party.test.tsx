@@ -97,3 +97,9 @@ it("writes one line per event, with rolls as the server recorded them", () => {
     "Lyra moved to 5,6 (15 ft)",
   )
 })
+
+it("shows no own-character section or collapsed party on a board without a highlighted character", () => {
+  render(<CampaignBoard campaignId="c1" scene="The group stands at the bridge." />)
+  expect(screen.queryByText("Your character")).not.toBeInTheDocument()
+  expect(document.querySelector("details")).toBeNull()
+})

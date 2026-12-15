@@ -82,6 +82,23 @@ export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
+/** A collapsed party member: portrait, name and Hit Points, with the full card revealed on open. */
+export function CollapsedPartyCard({ sheet }: { sheet: CharacterSheet }) {
+  const result = deriveSheet(sheet)
+  return (
+    <details className="group border-4 border-foreground bg-card">
+      <summary className="flex cursor-pointer items-center gap-3 p-3">
+        {result.ok && <Sprite tile={portrait(result.value.species.id, result.value.class.id)} size="size-[3em]" />}
+        <span className="min-w-0 flex-1 break-words font-pixel text-[0.7em]">{sheet.name}</span>
+        {result.ok && <span className="font-pixel text-[0.7em]">{hitPointsText(result.value.hitPoints)}</span>}
+      </summary>
+      <div className="p-3 pt-0">
+        <PartyCard sheet={sheet} />
+      </div>
+    </details>
+  )
+}
+
 function HitPointBar({ current, max }: { current: number; max: number }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (current / max) * 100)) : 0
   return (
