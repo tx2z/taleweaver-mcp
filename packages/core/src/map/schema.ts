@@ -123,6 +123,41 @@ export function revealedMask(map: GameMap, revealedZones: readonly string[]): bo
   })
 }
 
+const WINDOW_PADDING = 1
+
+export interface MapWindow {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** The bounding box of the revealed cells plus one cell of padding, clamped to the map; the whole map when nothing is revealed. */
+export function revealedWindow(map: GameMap, revealed: readonly boolean[]): MapWindow {
+  let minX = map.width
+  let minY = map.height
+  let maxX = -1
+  let maxY = -1
+  revealed.forEach((isRevealed, index) => {
+    if (!isRevealed) return
+    const x = index % map.width
+    const y = Math.floor(index / map.width)
+    minX = Math.min(minX, x)
+    maxX = Math.max(maxX, x)
+    minY = Math.min(minY, y)
+    maxY = Math.max(maxY, y)
+  })
+  if (maxX < 0) return { x: 0, y: 0, width: map.width, height: map.height }
+  const x = Math.max(0, minX - WINDOW_PADDING)
+  const y = Math.max(0, minY - WINDOW_PADDING)
+  return {
+    x,
+    y,
+    width: Math.min(map.width, maxX + WINDOW_PADDING + 1) - x,
+    height: Math.min(map.height, maxY + WINDOW_PADDING + 1) - y,
+  }
+}
+
 type TiledMap = z.infer<typeof tiledMapSchema>
 
 function tileLayer(tiled: TiledMap, name: string, problems: string[], required: boolean): readonly number[] {

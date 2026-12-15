@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NO_TILE, isWalkable, parseGameMap, revealedMask, zonesAt } from "../../src/map/index.js"
+import { NO_TILE, isWalkable, parseGameMap, revealedMask, revealedWindow, zonesAt } from "../../src/map/index.js"
 import { corridor, gameMap, rooms, tiled, type MapSpec } from "./fixtures.js"
 
 function problemOf(raw: unknown): string {
@@ -150,5 +150,27 @@ describe("revealedMask", () => {
     expect(mask[1 * 9 + 4]).toBe(true)
     expect(mask[1 * 9 + 3]).toBe(false)
     expect(revealedMask(map, []).some(Boolean)).toBe(false)
+  })
+})
+
+describe("revealedWindow", () => {
+  it("is the padded bounding box of the revealed cells, clamped to the map", () => {
+    const map = gameMap(rooms)
+    const mask = revealedMask(map, ["East"])
+    const window = revealedWindow(map, mask)
+    expect(window.x).toBeGreaterThanOrEqual(0)
+    expect(window.x + window.width).toBeLessThanOrEqual(map.width)
+    expect(window.y + window.height).toBeLessThanOrEqual(map.height)
+    mask.forEach((on, index) => {
+      if (!on) return
+      const x = index % map.width
+      const y = Math.floor(index / map.width)
+      expect(x >= window.x && x < window.x + window.width && y >= window.y && y < window.y + window.height).toBe(true)
+    })
+  })
+
+  it("is the whole map when nothing is revealed", () => {
+    const map = gameMap(rooms)
+    expect(revealedWindow(map, revealedMask(map, []))).toEqual({ x: 0, y: 0, width: map.width, height: map.height })
   })
 })

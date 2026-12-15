@@ -1,10 +1,25 @@
-import { abilityIdSchema, attackText, deriveSheet, hitPointsText, signed, type CharacterSheet } from "@taleweaver/core"
+import {
+  abilityIdSchema,
+  attackText,
+  deriveSheet,
+  hitPointsText,
+  signed,
+  type CharacterSheet,
+  type DerivedSheet,
+} from "@taleweaver/core"
 import { Badge } from "@/components/ui/8bit/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/8bit/card"
 import { Sprite } from "@/components/Sprite"
 import { classIcon, conditionIcon, portrait } from "@/lib/sprites"
 
 const MAX_ATTACKS = 3
+
+export const NO_CHARACTERS = "No characters yet."
+
+const conditionsOf = (derived: DerivedSheet): string[] => [
+  ...derived.conditions,
+  ...(derived.exhaustion > 0 ? [`exhaustion ${String(derived.exhaustion)}`] : []),
+]
 
 /** A character as the table sees it: every value comes from the core derivation of the stored sheet. */
 export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
@@ -22,10 +37,7 @@ export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
   const derived = result.value
   const { current, max } = derived.hitPoints
   const keyAttacks = derived.attacks.filter((attack) => attack.id !== "unarmed-strike").slice(0, MAX_ATTACKS)
-  const conditions = [
-    ...derived.conditions,
-    ...(derived.exhaustion > 0 ? [`exhaustion ${String(derived.exhaustion)}`] : []),
-  ]
+  const conditions = conditionsOf(derived)
   return (
     <Card>
       <CardHeader>
@@ -99,7 +111,50 @@ export function CollapsedPartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-function HitPointBar({ current, max }: { current: number; max: number }) {
+/**
+ * A party member for the table screen. It sizes itself from its parent, which must declare `container-type: size`;
+ * AC and conditions are left out when that parent is short.
+ */
+export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
+  const result = deriveSheet(sheet)
+  const derived = result.ok ? result.value : undefined
+  return (
+    <div className="flex size-full min-w-0 items-center gap-[3cqmin] overflow-hidden border-4 border-foreground bg-card p-[3cqmin]">
+      {derived !== undefined && (
+        <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[clamp(2em,60cqh,6em)]" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-[3cqh]">
+        <p className="truncate font-pixel text-[clamp(0.8em,13cqh,1.6em)]">{sheet.name}</p>
+        {derived === undefined ? (
+          <p className="truncate">This sheet cannot be shown.</p>
+        ) : (
+          <>
+            <HitPointBar
+              current={derived.hitPoints.current}
+              max={derived.hitPoints.max}
+              className="h-[clamp(0.6em,9cqh,1.6em)]"
+            />
+            <p className="truncate font-pixel text-[clamp(0.7em,10cqh,1.3em)]">{hitPointsText(derived.hitPoints)}</p>
+            <div className="flex items-center gap-[0.6em] text-[clamp(1em,10cqh,1.5em)] [@container(max-height:7em)]:hidden">
+              <span className="shrink-0">
+                AC <span className="font-pixel">{derived.armorClass.total}</span>
+              </span>
+              <ul aria-label="Conditions" className="flex min-w-0 gap-[0.3em] overflow-hidden">
+                {conditionsOf(derived).map((condition) => (
+                  <li key={condition} title={condition}>
+                    <Sprite tile={conditionIcon(condition)} size="size-[1.2em]" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function HitPointBar({ current, max, className = "h-4" }: { current: number; max: number; className?: string }) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (current / max) * 100)) : 0
   return (
     <div
@@ -108,7 +163,7 @@ function HitPointBar({ current, max }: { current: number; max: number }) {
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={current}
-      className="h-4 border-2 border-foreground bg-secondary"
+      className={`${className} border-2 border-foreground bg-secondary`}
     >
       <div className="h-full bg-destructive" style={{ width: `${String(percent)}%` }} />
     </div>

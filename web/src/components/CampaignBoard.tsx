@@ -1,13 +1,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/card"
-import { CollapsedPartyCard, PartyCard } from "@/components/PartyCard"
+import { CollapsedPartyCard, NO_CHARACTERS, PartyCard } from "@/components/PartyCard"
 import { EventFeed } from "@/components/EventFeed"
 import { MapPanel, type MapFog } from "@/components/MapView"
+import { StatusLine } from "@/components/StatusLine"
+import { sceneText } from "@/lib/scene"
 import { useCharacters, type Loadable } from "@/lib/hooks"
 import type { CharacterRecord } from "@taleweaver/core"
 
 /**
- * What every viewer of a campaign sees: current scene, map, party and roll feed. It takes only the scene, never the recap
- * summary or the open threads, so the table view and the players' view cannot show them.
+ * What the owner and the players see of a campaign: current scene, map, party and roll feed. It takes only the scene,
+ * never the recap summary or the open threads, so the players' view cannot show them.
  */
 export function CampaignBoard({
   campaignId,
@@ -59,7 +61,7 @@ function SceneCard({ scene }: { scene: string }) {
       <CardHeader>
         <CardTitle className="text-[0.7em]">Current scene</CardTitle>
       </CardHeader>
-      <CardContent>{scene === "" ? "No scene saved yet." : scene}</CardContent>
+      <CardContent>{sceneText(scene)}</CardContent>
     </Card>
   )
 }
@@ -71,10 +73,9 @@ function Party({
   characters: Loadable<CharacterRecord[]>
   highlightId: string | undefined
 }) {
-  if (characters.status === "loading") return <p>Loading the party...</p>
-  if (characters.status === "error") return <p role="alert">The party could not be loaded.</p>
+  if (characters.status !== "ready") return <StatusLine status={characters.status} subject="the party" />
   if (highlightId === undefined) {
-    if (characters.value.length === 0) return <p>No characters yet.</p>
+    if (characters.value.length === 0) return <StatusLine status="empty" subject="the party" empty={NO_CHARACTERS} />
     return (
       <ul className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {characters.value.map((character) => (

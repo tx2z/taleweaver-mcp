@@ -227,6 +227,7 @@ it("needs the owner session for the table view", () => {
 })
 
 it("shows the pack cover as a banner on the owner page and the table view", () => {
+  mapIs(undefined)
   for (const path of ["/campaigns/c1", "/campaigns/c1/table"]) {
     open(path)
     const view = render(<App />)
@@ -244,4 +245,88 @@ it("shows no banner for a pack without a cover", () => {
   open("/campaigns/c1")
   const view = render(<App />)
   expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
+})
+
+it("shows the table view as a game screen: map, compact party cards and the latest events", () => {
+  mapIs(caveMap)
+  open("/campaigns/c1/table")
+  const view = render(<App />)
+  expect(screen.getByRole("img", { name: "Map grid" })).toBeInTheDocument()
+  expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
+  expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.getByRole("progressbar", { name: "Hit points" })).toBeInTheDocument()
+  expect(screen.queryByLabelText(/modifier/)).not.toBeInTheDocument()
+  expect(screen.queryByRole("list", { name: "Attacks" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Show all" })).not.toBeInTheDocument()
+  expect(data.watchEvents).toHaveBeenCalledWith("c1", 3, expect.any(Function), expect.any(Function))
+  expect(
+    within(screen.getByRole("region", { name: "Latest event" })).getByText(/Damage: 2d6 \(4, 5\) \+ 3 = 12/),
+  ).toBeInTheDocument()
+  expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(1)
+})
+
+it("shows at most two previous events on the table view", () => {
+  vi.mocked(data.watchEvents).mockImplementation((_id, count, onData) => {
+    const puzzle = { type: "puzzle", payload: { puzzleId: "star-lock", action: "attempt_correct" } } as const
+    const many = ["e5", "e4", "e3", "e2", "e1"].map((id, index) => ({
+      ...puzzle,
+      id,
+      createdAt: `2026-12-01T10:0${String(5 - index)}:00.000Z`,
+    }))
+    onData(many.slice(0, count))
+    return () => undefined
+  })
+  open("/campaigns/c1/table")
+  render(<App />)
+  expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(2)
+})
+
+it("shows the pack cover and the scene in the table view when there is no map", () => {
+  mapIs(undefined)
+  open("/campaigns/c1/table")
+  const view = render(<App />)
+  expect(view.container.querySelector('[data-slot="pack-cover"]')).not.toBeNull()
+  expect(screen.queryByRole("img", { name: "Map grid" })).not.toBeInTheDocument()
+  expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
+})
+
+it("shows nothing for the map while it loads and an alert when it cannot be read, on the table view", () => {
+  vi.mocked(data.watchMap).mockImplementation(() => () => undefined)
+  open("/campaigns/c1/table")
+  const view = render(<App />)
+  expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
+  view.unmount()
+  vi.mocked(data.watchMap).mockImplementation((_id, _onData, onError) => {
+    onError(new Error("denied"))
+    return () => undefined
+  })
+  render(<App />)
+  expect(screen.getByRole("alert")).toHaveTextContent("The map could not be loaded.")
+})
+
+it("highlights only an event that arrives live, not an older one shown after the latest is removed", () => {
+  let push: (next: EventRecord[]) => void = () => undefined
+  vi.mocked(data.watchEvents).mockImplementation((_id, _count, onData) => {
+    push = (next) => {
+      act(() => {
+        onData(next)
+      })
+    }
+    onData(events)
+    return () => undefined
+  })
+  open("/campaigns/c1/table")
+  render(<App />)
+  const latest = () => screen.getByRole("region", { name: "Latest event" })
+  expect(latest()).not.toHaveClass("motion-safe:animate-event-flash")
+  const live: EventRecord = {
+    id: "e3",
+    type: "puzzle",
+    createdAt: "2026-12-01T10:09:00.000Z",
+    payload: { puzzleId: "star-lock", action: "attempt_correct" },
+  }
+  push([live, ...events])
+  expect(latest()).toHaveClass("motion-safe:animate-event-flash")
+  push(events)
+  expect(latest()).not.toHaveClass("motion-safe:animate-event-flash")
 })

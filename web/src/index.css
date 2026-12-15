@@ -55,7 +55,23 @@
   }
 }
 
+/* The table screen is short when the viewport is under 700px tall. */
+@custom-variant short (@media (max-height: 700px));
+
+@keyframes event-flash {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 0.25em var(--accent),
+      0 0 1.5em 0.5em var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
 @theme inline {
+  --animate-event-flash: event-flash 4s ease-out 1;
   --animate-d20: d20-tumble 0.9s steps(12, end) 1;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
