@@ -336,6 +336,7 @@ Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero ti
 - **Combinación de objetos estilo point & click**: examinar escenas, encontrar objetos y combinarlos (`cuerda + gancho = garfio`), con las combinaciones definidas en el pack y validadas por el servidor.
 - **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").
 - Cuentas de jugador para grupos adultos, y con ellas personajes del jugador que pasan de una campaña a otra.
+- Elegir la unidad de distancia al crear la campaña (casillas, pies o metros) para grupos adultos. Hoy los jugadores ven siempre casillas (1 casilla = 5 pies) y el motor calcula en pies.
 - La parte de negocio: web que guarda tu partida y da la capa visual.
 - Client ID Metadata Documents (CIMD) para el registro de clientes OAuth.
 
