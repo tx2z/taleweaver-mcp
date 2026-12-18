@@ -16,4 +16,4 @@ Manual console settings that are not in the repo (first set on 2026-12-13):
 
 Deploy: `pnpm exec firebase deploy --project prod --only functions,hosting,firestore`. The first deploy failed once while APIs were being enabled; the retry worked.
 
-Pending console step for player invites (phase 2): enable the Anonymous provider in Firebase Auth (Authentication > Sign-in method > Anonymous). Until it is enabled, `/join` cannot sign players in. Deploy the Firestore rules together with the functions and hosting, because the player rules and the `/api` routes depend on each other.
+Player invites (phase 2) need the Anonymous provider in Firebase Auth (Authentication > Sign-in method > Anonymous); it is enabled and player joins were tested in production. Deploy the Firestore rules together with the functions and hosting, because the player rules and the `/api` routes depend on each other.
