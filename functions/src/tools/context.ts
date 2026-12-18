@@ -18,6 +18,8 @@ export interface ToolContext {
   store: Store
   content: Content
   rng: Rng
+  /** Public origin of the app, without a trailing slash; where the players open the web. */
+  publicBaseUrl: string
   /** Current time as an ISO 8601 string. */
   now: () => string
 }

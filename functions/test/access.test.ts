@@ -97,6 +97,20 @@ describe("tools", () => {
     expect(tools.every((tool) => (tool.description ?? "").length > 20)).toBe(true)
     await session.close()
   })
+
+  it("lists the new and continue game prompts and returns their message", async () => {
+    const session = await harness.connect("token-alice")
+    const { prompts } = await session.client.listPrompts()
+    expect(prompts.map((prompt) => prompt.name).sort()).toEqual(["continuar-partida", "nueva-partida"])
+    const promptText = async (name: string) => {
+      const prompt = await session.client.getPrompt({ name })
+      const content = prompt.messages[0]?.content
+      return content?.type === "text" ? content.text : ""
+    }
+    expect(await promptText("nueva-partida")).toContain("list_packs")
+    expect(await promptText("continuar-partida")).toContain("list_campaigns")
+    await session.close()
+  })
 })
 
 describe("multi-user isolation", () => {

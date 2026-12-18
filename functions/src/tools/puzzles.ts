@@ -102,7 +102,7 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
     name: "puzzle_hint",
     title: "Reveal a puzzle hint",
     description:
-      "Reveal the next hint of a puzzle when the players are stuck. If the hint requires a check, the reply says which: ask which character searches and call again with character (and die_values for physical dice); the server rolls the check and reveals the hint only on success. Never make that check with check yourself.",
+      "Reveal the next hint of a puzzle when the players are stuck. If the hint requires a check, the reply says which: ask which character searches, stop for the roll (physical dice values or a yes to the app roll), then call again with character (and die_values for physical dice); the server rolls the check and reveals the hint only on success. Never make that check with check yourself.",
     input: {
       campaign_id: campaignIdField,
       puzzle_id: puzzleIdField,
@@ -128,7 +128,7 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
       if (preview.kind === "needs_check") {
         const { kind, name, dc } = preview.requires
         if (args.character === undefined) {
-          return `The next hint (${String(preview.number)} of ${String(preview.total)}) requires a ${kind} check: ${name} DC ${String(dc)}. Ask which character searches, then call puzzle_hint again with that character (and die_values if the players roll physical dice). Do not call check yourself.`
+          return `The next hint (${String(preview.number)} of ${String(preview.total)}) requires a ${kind} check: ${name} DC ${String(dc)}. Ask which character searches and stop: wait for the player to give the dice values (physical dice) or say yes to the app roll, then call puzzle_hint again with that character (and die_values for physical dice). Do not call check yourself.`
         }
         const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character)
         const outcome = await performCheck(

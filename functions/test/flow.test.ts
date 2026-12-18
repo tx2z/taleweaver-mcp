@@ -87,7 +87,36 @@ describe("campaign and session start", () => {
     expect(result.text).toContain("festival-of-lights")
     expect(result.text).toContain("No characters yet.")
     expect(result.text).toContain("Rules for level 1")
-    expect(result.text).toContain("# Next step\nGuide the players")
+    const nextStep = result.text.slice(result.text.indexOf("# Next step"))
+    expect(nextStep).toContain("how many people play")
+    expect(nextStep).toContain("physical dice or want the app to roll")
+    expect(nextStep).toContain(`open ${harness.baseUrl}, sign in with the same Google account`)
+    expect(nextStep).toContain('"Table view"')
+    expect(nextStep).toContain("create_character")
+    expect(nextStep).toContain('"New link"')
+    expect(nextStep).toContain("24 hours")
+  })
+
+  it("scripts the first session of a party that has not played and the resume of one that has", async () => {
+    await createParty()
+    const first = (await ok("start_session", {})).text
+    const firstStep = first.slice(first.indexOf("# Next step"))
+    expect(firstStep).toContain("who plays today")
+    expect(firstStep).toContain(harness.baseUrl)
+    expect(firstStep).toContain("Introduce the adventure")
+
+    await ok("save_recap", { summary: "They met a goblin.", open_threads: [], current_scene: "A cave." })
+    const resumed = (await ok("start_session", {})).text
+    const resumedStep = resumed.slice(resumed.indexOf("# Next step"))
+    expect(resumedStep).toContain("who plays today")
+    expect(resumedStep).toContain(`${harness.baseUrl}, the campaign, "Table view"`)
+    expect(resumedStep).toContain("previously")
+  })
+
+  it("tells list_packs callers how to continue the guided start", async () => {
+    const packs = await session.call("list_packs", {})
+    expect(packs.text).toContain("Next: ask the players which world they want")
+    expect(packs.text).toContain("create_campaign")
   })
 })
 
@@ -387,7 +416,7 @@ describe("rolls and checks", () => {
     harness.rng.script(18)
     const attack = await ok("check", { character: "Brunhild", kind: "attack", name: "greatsword", dc: 15 })
     expect(attack.text).toMatch(/= \d+ vs AC 15: hit/)
-    expect(attack.text).toContain("roll the damage")
+    expect(attack.text).toContain("ask the player for the damage roll")
 
     const unknownKind = await session.call("check", {
       campaign_id: campaignId,
@@ -523,7 +552,7 @@ describe("start_session summaries", () => {
   it("stays under the size budget for a party of three", async () => {
     await createParty()
     const text = (await ok("start_session", {})).text
-    expect(text.length).toBeLessThan(14_150)
+    expect(text.length).toBeLessThan(16_250)
   })
 })
 
@@ -594,7 +623,7 @@ describe("recap and resuming", () => {
     expect(resumed.text).toContain("Brunhild (player Ana")
     expect(resumed.text).toContain("Lyra (player Leo")
     expect(resumed.text).toContain("Pip (player Mia")
-    expect(resumed.text).toContain("Recap the story so far")
+    expect(resumed.text).toContain("previously")
     await newChat.close()
 
     const recaps = await harness.firestore.collection(`campaigns/${campaignId}/recaps`).orderBy("n").get()

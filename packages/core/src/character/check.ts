@@ -41,7 +41,7 @@ export const checkRequestSchema = z.object({
   dieValues: dieValuesSchema
     .optional()
     .describe(
-      "Physical d20 results from the players: one die, or both dice when the roll has Advantage or Disadvantage (the server says so if you send the wrong count). Omit to let the server roll.",
+      "Physical d20 results from the players: one die, or both dice when the roll has Advantage or Disadvantage (the server says so if you send the wrong count). Omit only after the player agreed to an app roll.",
     ),
   against: conditionIdSchema
     .optional()

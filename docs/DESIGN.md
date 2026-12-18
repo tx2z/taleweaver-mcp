@@ -31,6 +31,8 @@ No es objetivo ahora: negocio, monetización, gestión de muchos usuarios. El di
 | Personajes          | Se crean en el chat al empezar la partida, con la IA guiando a cada jugador (`create_character`). Son de la campaña; cada jugador reclama el suyo desde el móvil con la invitación. No se crean en la web.          |
 | Reglas              | "5e ligero" basado en el **SRD 5.2** (CC-BY-4.0), que crece con el nivel.                                                                                                               |
 | Instrucciones de DM | Viven en el servidor y se entregan como **respuesta de herramienta** (no skills de Claude, no depender de resources/prompts MCP, cuyo soporte varía entre clientes).                    |
+| Partida guiada      | Dos prompts MCP opcionales como puntos de entrada: `nueva-partida` y `continuar-partida` (en Claude Code `/mcp__<servidor>__nueva-partida`; en Claude Desktop y claude.ai, en el menú +). Solo dicen qué herramienta llamar. Los guiones viven en las respuestas: `list_packs` (elegir mundo) y el "Next step" de `start_session` (partida nueva, primera sesión de un grupo ya creado, reanudar). Nada de la mesa se guarda (edades, modo de dados, pantalla, móviles: solo en el chat). |
+| Tiradas de jugadores | La IA nunca tira por un personaje de jugador sin parar antes: pide los dados físicos o pregunta "¿tiro los dados de X?" y llama a la herramienta solo tras la respuesta. Las tiradas de monstruos son del DM. Es una regla de la guía, sin comprobación en el servidor. |
 | Minijuegos          | Fase 1: acertijos y problemas numéricos en el chat. Minijuegos visuales y point & click: aplazados (ver sección 10).                                                                    |
 
 ## 3. Arquitectura
@@ -332,7 +334,7 @@ Decisiones de la primera versión (confirmadas 2026-12-15):
 
 Ideas aceptadas para fases posteriores. **No se construyen en la fase 1, pero tienen que estar en la hoja de ruta:**
 
-- **Estilo narrativo de la guía de DM** (lo siguiente): cómo abrir la primera sesión (mundo, gancho, creación de personajes), cómo retomar («anteriormente…» desde el resumen), formato exacto de las opciones, límite de longitud de cada narración, ritmo y cierre de sesión (gancho final y `save_recap`). Se ajusta jugando una partida real, dentro del presupuesto de tamaño de `start_session`.
+- **Estilo narrativo de la guía de DM** (lo siguiente): abrir la primera sesión y retomar ya están hechos (guiones en `start_session`). Queda el límite de longitud de cada narración, el ritmo y el cierre de sesión (gancho final y `save_recap`). Se ajusta jugando una partida real, dentro del presupuesto de tamaño de `start_session`.
 - **Minijuegos visuales en la web**: runas, puzles de piezas, memoria, cifrados. Planificados en la fase 3 o después.
 - **Combinación de objetos estilo point & click**: examinar escenas, encontrar objetos y combinarlos (`cuerda + gancho = garfio`), con las combinaciones definidas en el pack y validadas por el servidor.
 - **Botón "comprobar tirada" dentro del chat** con MCP Apps, como extra para los clientes que lo soporten (la base sigue siendo escribir "ya he tirado").

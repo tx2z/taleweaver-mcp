@@ -48,6 +48,7 @@ export function createApp(deps: AppDeps): Express {
     store: new Store(deps.firestore),
     content: deps.content,
     rng: deps.rng,
+    publicBaseUrl: deps.issuerUrl.origin,
     now: () => deps.clock().toISOString(),
   }
   const resourceUrl = mcpResourceUrl(deps.issuerUrl)

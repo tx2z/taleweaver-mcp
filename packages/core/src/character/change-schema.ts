@@ -14,7 +14,7 @@ const amountOrDice = (meaning: string) => ({
     .optional()
     .describe("Dice expression the server rolls instead of a fixed amount, e.g. 2d4+2. Send either amount or dice."),
   dieValues: rollInputSchema.shape.dieValues.describe(
-    "Physical dice of the dice expression, every die in order (twice the dice on a critical damage hit). Omit to let the server roll.",
+    "Physical dice of the dice expression, every die in order (twice the dice on a critical damage hit). Omit only after the player agreed to an app roll; monster damage is the DM's roll.",
   ),
 })
 const exactlyOneAmount = (change: { amount?: number | undefined; dice?: string | undefined }) =>
@@ -64,13 +64,15 @@ export const changeSchema = z.discriminatedUnion("type", [
   z.object({
     type: tag(
       "death_save",
-      "A death saving throw for a character at 0 HP; the server rolls unless a die or result is sent.",
+      "A death saving throw for a character at 0 HP; the server rolls unless a die or result is sent; ask the player first.",
     ),
     dieValues: z
       .array(z.int().min(1).max(20))
       .max(1)
       .optional()
-      .describe("Physical d20 of the player as a one-element list. Omit it (and result) to let the server roll."),
+      .describe(
+        "Physical d20 of the player as a one-element list. Omit it (and result) only after the player agreed to an app roll.",
+      ),
     result: z
       .enum(["success", "failure"])
       .optional()
@@ -153,7 +155,7 @@ export const changeSchema = z.discriminatedUnion("type", [
       .max(20)
       .optional()
       .describe(
-        "Physical dice of the healing roll, every die in order. Omit to let the server roll. Ignored when heal is false.",
+        "Physical dice of the healing roll, every die in order. Omit only after the player agreed to an app roll. Ignored when heal is false.",
       ),
   }),
   z.object({
@@ -186,7 +188,7 @@ export const changeSchema = z.discriminatedUnion("type", [
       .max(20)
       .optional()
       .describe(
-        "Physical results of the Hit Dice, one per Hit Die spent, each between 1 and the class die size. Omit to let the server roll.",
+        "Physical results of the Hit Dice, one per Hit Die spent, each between 1 and the class die size. Omit only after the player agreed to an app roll.",
       ),
   }),
   z.object({

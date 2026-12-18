@@ -87,7 +87,7 @@ export const rollInputSchema = z.object({
     .max(MAX_DICE_PER_TERM * 4)
     .optional()
     .describe(
-      "Physical dice results from the players: every die of the expression in order (all dice rolled, even those a kh/kl term drops; twice the dice when critical). The server rolls nothing. Omit to let the server roll.",
+      "Physical dice results from the players: every die of the expression in order (all dice rolled, even those a kh/kl term drops; twice the dice when critical). The server rolls nothing. Omit only after the player agreed to an app roll (monster rolls are the DM's).",
     ),
 })
 

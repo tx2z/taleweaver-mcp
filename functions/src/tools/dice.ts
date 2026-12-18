@@ -79,7 +79,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
     name: "roll",
     title: "Roll free dice",
     description:
-      "Roll free dice such as 1d20, 2d6+3 or 4d6kh3 for monsters, damage, random tables and anything that is not a party character's check. Set critical for the damage of a critical hit. Players with physical dice: pass die_values. Read the breakdown aloud. The reason is shown to the players on the web, so never put secrets in it.",
+      "Roll free dice such as 1d20, 2d6+3 or 4d6kh3 for monsters, damage, random tables and anything that is not a party character's check. Set critical for the damage of a critical hit. Party character rolls: call only after the player gave the dice values (physical) or said yes to the app roll. Players with physical dice: pass die_values. Read the breakdown aloud. The reason is shown to the players on the web, so never put secrets in it.",
     input: {
       campaign_id: campaignIdField,
       expression: rollInputSchema.shape.expression,
@@ -110,7 +110,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
     name: "check",
     title: "Make a character check",
     description:
-      "Make a party character roll an ability check, skill check, saving throw, attack or initiative. The server applies the sheet and inventory modifiers and returns the breakdown and, with dc, success or failure (for attacks, dc is the target's AC). Players with physical dice: pass die_values. For tool checks pass tool. Not for monsters: use roll. The reason is shown to the players on the web, so never put secrets in it.",
+      "Make a party character roll an ability check, skill check, saving throw, attack or initiative. The server applies the sheet and inventory modifiers and returns the breakdown and, with dc, success or failure (for attacks, dc is the target's AC). Party character rolls: call only after the player gave the dice values (physical) or said yes to the app roll. Players with physical dice: pass die_values. For tool checks pass tool. Not for monsters: use roll. The reason is shown to the players on the web, so never put secrets in it.",
     input: {
       campaign_id: campaignIdField,
       character: characterField,
@@ -143,7 +143,7 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
       )
       const next =
         args.kind === "attack" && outcome.succeeded === true
-          ? "Next: roll the damage with roll (critical: true on a critical hit); a party member hit by a monster takes damage dice through update_character instead."
+          ? "Next: stop and ask the player for the damage roll (physical dice values, or a yes for the app roll; a critical hit doubles the dice), then call roll (critical: true on a critical hit). A party member hit by a monster takes damage dice through update_character instead: that roll is the DM's."
           : "Next: narrate the outcome and record any change to the character with update_character."
       return `${outcome.text}\n${next}`
     },

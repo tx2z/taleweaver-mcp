@@ -71,7 +71,7 @@ export function registerCharacterTools(server: McpServer, ctx: ToolContext): voi
           `A character named "${sheet.name}" already exists in this campaign. Names must be unique: choose another name.`,
         )
       }
-      return `${sheetText(record.id, sheet, derived)}\nNext: show the sheet to the player and explain the key numbers simply; create the next character or start playing.`
+      return `${sheetText(record.id, sheet, derived)}\nNext: show the sheet to the player and explain the key numbers simply; create the next character; after the last one, go on with the next step of the start_session script.`
     },
   })
 
@@ -104,7 +104,7 @@ export function registerCharacterTools(server: McpServer, ctx: ToolContext): voi
     name: "update_character",
     title: "Update a character",
     description:
-      "Apply changes to a character: damage, heal, temp_hp, death_save, conditions, items (add, remove, equip, attune), coins, xp, feature uses, spell slots, short_rest, long_rest, level_up. Changes are atomic: if one fails nothing is applied. Heal and damage take either amount or a dice expression (2d4+2) that the server rolls: a potion is item_remove plus heal dice, a healing spell is spend_slot plus heal dice, a monster's hit is damage dice (critical: true on a critical hit), never a separate roll. spend_slot and item_remove go on the character who casts or gives, heal on the target: two calls when they differ. For a feature that heals (Second Wind), send only use_feature: the server rolls and applies the healing, so never add a separate heal. Call it every time something changes.",
+      "Apply changes to a character: damage, heal, temp_hp, death_save, conditions, items (add, remove, equip, attune), coins, xp, feature uses, spell slots, short_rest, long_rest, level_up. Changes are atomic: if one fails nothing is applied. Heal and damage take either amount or a dice expression (2d4+2) that the server rolls (for a player's roll, only after the player agreed to an app roll, or pass their dieValues): a potion is item_remove plus heal dice, a healing spell is spend_slot plus heal dice, a monster's hit is damage dice (critical: true on a critical hit), never a separate roll. spend_slot and item_remove go on the character who casts or gives, heal on the target: two calls when they differ. For a feature that heals (Second Wind), send only use_feature: the server rolls (after the player agreed to an app roll, or with their dieValues) and applies the healing, so never add a separate heal. Call it every time something changes.",
     input: { campaign_id: campaignIdField, character: characterField, changes: changesSchema },
     run: async (args, uid) => {
       const campaign = await requireCampaign(ctx, uid, args.campaign_id)
