@@ -95,6 +95,8 @@ describe("campaign and session start", () => {
     expect(nextStep).toContain("create_character")
     expect(nextStep).toContain('"New link"')
     expect(nextStep).toContain("24 hours")
+    expect(nextStep).toContain("know Realm of Aethermoor")
+    expect(nextStep).toContain("places to begin")
   })
 
   it("scripts the first session of a party that has not played and the resume of one that has", async () => {
@@ -103,7 +105,8 @@ describe("campaign and session start", () => {
     const firstStep = first.slice(first.indexOf("# Next step"))
     expect(firstStep).toContain("who plays today")
     expect(firstStep).toContain(harness.baseUrl)
-    expect(firstStep).toContain("Introduce the adventure")
+    expect(firstStep).toContain("know Realm of Aethermoor")
+    expect(firstStep).toContain("places to begin")
 
     await ok("save_recap", { summary: "They met a goblin.", open_threads: [], current_scene: "A cave." })
     const resumed = (await ok("start_session", {})).text
@@ -115,7 +118,7 @@ describe("campaign and session start", () => {
 
   it("tells list_packs callers how to continue the guided start", async () => {
     const packs = await session.call("list_packs", {})
-    expect(packs.text).toContain("Next: ask the players which world they want")
+    expect(packs.text).toContain("present every world")
     expect(packs.text).toContain("create_campaign")
   })
 })
@@ -552,7 +555,7 @@ describe("start_session summaries", () => {
   it("stays under the size budget for a party of three", async () => {
     await createParty()
     const text = (await ok("start_session", {})).text
-    expect(text.length).toBeLessThan(16_250)
+    expect(text.length).toBeLessThan(16_500)
   })
 })
 

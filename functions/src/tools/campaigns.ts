@@ -32,7 +32,7 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         )
         .join("\n")
       return Promise.resolve(
-        `Packs:\n${text}\nNext: ask the players which world they want, describing each pack in one short kid-friendly sentence; propose a campaign name they can change; then call create_campaign with language set to the players' language, and start_session.`,
+        `Packs:\n${text}\nNext: present every world to the players, even if there is only one, in one short kid-friendly sentence each, and ask which one they want; propose a campaign name they can change; then call create_campaign with language set to the players' language, and start_session.`,
       )
     },
   })
@@ -123,18 +123,19 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
       })
       const packLanguage = languageLabel(pack.language)
       const packDocId = pack.docs.find((doc) => doc.meta.type === "pack")?.meta.id ?? "pack"
+      const packName = summary?.name ?? pack.id
       const nextStep =
         members.length === 0
-          ? newGameSteps(ctx.publicBaseUrl)
+          ? newGameSteps(ctx.publicBaseUrl, packName)
           : recap === undefined && campaign.currentScene === ""
-            ? firstSessionSteps(ctx.publicBaseUrl)
+            ? firstSessionSteps(ctx.publicBaseUrl, packName)
             : resumeSteps(ctx.publicBaseUrl)
       return [
         "# DM guide",
         ctx.content.dmGuide.trim(),
         "# Campaign",
         `${gameData(campaign.name)} (id ${campaign.id}). Narrate in language: ${campaign.language}.`,
-        `Pack ${summary?.name ?? pack.id} (id ${pack.id}, content language: ${packLanguage}): ${summary?.premise ?? ""}`,
+        `Pack ${packName} (id ${pack.id}, content language: ${packLanguage}): ${summary?.premise ?? ""}`,
         `## Adventures\nAdventure hooks: lookup "${packDocId}" with section "Adventure hooks". An adventure's details: lookup its id.\n${adventures.map((adventure) => adventure.id).join(", ") || "None."}`,
         `## Recap (the whole story so far)\n${recap === undefined ? "None yet: this is the first session." : gameData(recap.summary)}`,
         `## Open threads\n${recap === undefined || recap.openThreads.length === 0 ? "None." : gameData(recap.openThreads.map((thread) => `- ${thread}`).join("\n"))}`,
@@ -185,8 +186,14 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
 const tableViewStep = (baseUrl: string): string =>
   `On the computer connected to the TV, open ${baseUrl}, sign in with the same Google account used in this chat, open the campaign and press "Table view".`
 
+/** Steps that open the story: introduce the world if the table does not know it, then let them pick where to start. */
+const storyStartSteps = (first: number, packName: string): string[] => [
+  `${String(first)}. Ask if they know ${packName}. If not, introduce it simply: premise, regions, peoples.`,
+  `${String(first + 1)}. Offer 2-3 places to begin from the adventure hooks, one line each; lookup the chosen adventure and start it.`,
+]
+
 /** Script for a campaign without characters: ask the table setup, build the heroes, then start the adventure. */
-function newGameSteps(baseUrl: string): string {
+function newGameSteps(baseUrl: string, packName: string): string {
   return [
     "A new game with no characters. Follow these steps in order, one question per message, addressed to a named player; wait for the answer each time. Nothing about the table is stored: remember it in the chat.",
     "1. Ask how many people play, then each player's name and age (the age only adapts your tone). The adult plays too.",
@@ -194,17 +201,18 @@ function newGameSteps(baseUrl: string): string {
     `3. Ask whether they have a TV or screen. If yes: ${tableViewStep(baseUrl)} If not, play goes on in chat: say the HP aloud when it changes and remind each player of their key options on their turn.`,
     '4. Create the characters one player at a time, quick build: ask "what kind of hero do you want to be?" with kid-friendly examples, then propose a complete build (species, class, background, standard array, skills, equipment, spells) explained simply. The player accepts or changes one thing; then call create_character and show the finished sheet briefly.',
     `5. Ask whether the players will use phones. If yes: the owner opens ${baseUrl} on their own device, signs in with the same Google account, opens the campaign, presses "Create invite" ("New link" once one exists) and shows the QR; each player scans it and picks their character. Phones only show sheets, rolls and the map: rolls still go through the chat. An invite link lasts 24 hours; phones that already joined just reopen the page.`,
-    "6. Present the world and start an adventure with a hook (use the adventure hooks above).",
+    ...storyStartSteps(6, packName),
   ].join("\n")
 }
 
 /** Script for a party that exists but has not played yet. */
-function firstSessionSteps(baseUrl: string): string {
+function firstSessionSteps(baseUrl: string, packName: string): string {
   return [
     "The characters exist but the story has not started. One question per message, addressed to a named player.",
     "1. Ask who plays today and, for each player, physical dice or app dice. Remember it for the session.",
     `2. Offer briefly the TV view (${tableViewStep(baseUrl)}) and phones (the owner opens ${baseUrl}, presses "Create invite" or "New link" and shows the QR; invite links last 24 hours). Both are optional: play works in chat alone.`,
-    "3. Introduce the adventure (pick one from the adventure list and use lookup on it) and ask what the party does. If the players say they already played, ask what happened and continue from there.",
+    "3. If they say they already played, ask what happened and continue from there.",
+    ...storyStartSteps(4, packName),
   ].join("\n")
 }
 
