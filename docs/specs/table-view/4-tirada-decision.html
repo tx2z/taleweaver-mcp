@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · 4 Tirada y decisión</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      .screen {
+        grid-template-columns: minmax(0, 1fr) 22%;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      /* the screen underneath, dimmed */
+      .under {
+        border: 0.3em solid var(--border);
+        background: var(--card);
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(4, 8, 8, 0.88);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2.5cqh;
+        padding: 3cqh;
+        font-size: 2.6cqh;
+        text-align: center;
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 0.6em;
+      }
+      .who .px {
+        font-size: 1.1em;
+      }
+      .why {
+        font-size: 1.05em;
+        color: var(--muted-foreground);
+      }
+      .dice {
+        display: flex;
+        gap: 4cqh;
+        align-items: center;
+        height: 30cqh;
+      }
+      .d20 {
+        width: 30cqh;
+        height: 30cqh;
+        position: relative;
+      }
+      .d20.small {
+        width: 20cqh;
+        height: 20cqh;
+        opacity: 0.35;
+        filter: grayscale(1);
+      }
+      .d20 svg {
+        width: 100%;
+        height: 100%;
+      }
+      .d20 .value {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 9cqh var(--pixel);
+        color: #111;
+        padding-top: 1cqh;
+      }
+      .d20.small .value {
+        font-size: 6cqh;
+      }
+      @keyframes tumble {
+        0% {
+          transform: rotate(0) scale(0.9);
+        }
+        100% {
+          transform: rotate(720deg) scale(0.9);
+        }
+      }
+      .rolling svg {
+        animation: tumble 0.6s steps(8) infinite;
+      }
+      .rolling .value {
+        visibility: hidden;
+      }
+      .kept-note {
+        font-size: 0.8em;
+        color: var(--muted-foreground);
+      }
+      .sum {
+        font-size: 1.5em;
+        font-weight: 700;
+      }
+      .sum .die {
+        font: 0.75em var(--pixel);
+        background: #fff;
+        color: #111;
+        padding: 0.2em 0.35em;
+        border: 0.15em solid #000;
+      }
+      .target {
+        font: 0.85em var(--pixel);
+        color: var(--accent);
+      }
+      .verdict {
+        font: 2em var(--pixel);
+        padding: 0.4em 0.8em;
+        border: 0.25em solid;
+      }
+      .verdict.ok {
+        color: var(--hp-high);
+        border-color: var(--hp-high);
+        box-shadow: 0 0 2em var(--hp-high);
+      }
+      .verdict.ko {
+        color: var(--hp-mid);
+        border-color: var(--hp-mid);
+      }
+      .timer {
+        width: 40%;
+        height: 0.5em;
+        border: 0.15em solid var(--muted-foreground);
+      }
+      .timer > i {
+        display: block;
+        height: 100%;
+        width: 70%;
+        background: var(--muted-foreground);
+      }
+      .hidden {
+        display: none !important;
+      }
+      /* decision */
+      .question {
+        font: 1.4em var(--pixel);
+        line-height: 1.4;
+      }
+      .options {
+        display: grid;
+        gap: 1.5cqh;
+        width: 85%;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+      }
+      .options li {
+        display: flex;
+        align-items: center;
+        gap: 0.8em;
+        padding: 0.6em 0.8em;
+        border: 0.25em solid var(--foreground);
+        background: var(--card);
+        font-size: 1.15em;
+      }
+      .options li .num {
+        font: 1.2em var(--pixel);
+        color: #111;
+        background: var(--accent);
+        padding: 0.25em 0.45em;
+      }
+      .options li.free {
+        border-style: dashed;
+        color: var(--muted-foreground);
+      }
+      .stage-buttons {
+        max-width: 1100px;
+        margin: 8px auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>4 · Tirada y decisión (pantalla completa)</h1>
+      <a href="index.html">← Índice</a>
+      <div class="toggles">
+        <button data-device-choice="tablet">Tablet 13" (4:3)</button>
+        <button data-device-choice="tv">TV (16:9)</button>
+      </div>
+    </header>
+
+    <h2 class="variant-title">A · Tirada fuera de combate (con ventaja)</h2>
+    <div class="toggles stage-buttons">
+      <button data-stage="1">1 · Rueda el dado</button>
+      <button data-stage="2">2 · Sale el número</button>
+      <button data-stage="3">3 · Resultado</button>
+      <button data-stage="fail">3b · Resultado: falla</button>
+      <button id="autoplay">▶ Reproducir</button>
+    </div>
+    <div class="device">
+      <div class="screen">
+        <div class="under" style="grid-column: 1 / -1; height: 3cqh"></div>
+        <div class="under"></div>
+        <div class="under"></div>
+        <div class="overlay">
+          <div class="who"><i data-t="96" class="big"></i><span class="px">BORRELIUM</span></div>
+          <div class="why">Atletismo · saltar al islote del lago</div>
+          <div class="dice">
+            <div class="d20" id="die1">
+              <svg viewBox="0 0 100 100" shape-rendering="crispEdges">
+                <polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#f4f1e8" stroke="#111" stroke-width="4" />
+                <polygon points="50,22 78,68 22,68" fill="none" stroke="#9a9a9a" stroke-width="2" />
+              </svg>
+              <span class="value">14</span>
+            </div>
+            <div class="d20 small" id="die2">
+              <svg viewBox="0 0 100 100" shape-rendering="crispEdges">
+                <polygon points="50,2 94,26 94,74 50,98 6,74 6,26" fill="#f4f1e8" stroke="#111" stroke-width="4" />
+                <polygon points="50,22 78,68 22,68" fill="none" stroke="#9a9a9a" stroke-width="2" />
+              </svg>
+              <span class="value">6</span>
+            </div>
+          </div>
+          <div class="kept-note" id="kept">Con ventaja: tira dos y se queda con el mayor</div>
+          <div class="sum" id="sum">
+            <span class="die">🎲 14</span> + 5 de Atletismo = <span style="font-size: 1.2em">19</span>
+          </div>
+          <div class="target" id="target">NECESITA 15</div>
+          <div class="verdict ok" id="verdict">¡LO CONSIGUE!</div>
+          <div class="timer" title="Se cierra sola al cabo de unos segundos o con el siguiente evento"><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="variant-title">B · Decisión</h2>
+    <div class="device">
+      <div class="screen">
+        <div class="under" style="grid-column: 1 / -1; height: 3cqh"></div>
+        <div class="under"></div>
+        <div class="under"></div>
+        <div class="overlay">
+          <div class="who"><i data-t="96" class="big"></i><span class="px">LE TOCA A ALEX</span></div>
+          <div class="question">¿Qué hace Borrelium?</div>
+          <ol class="options">
+            <li><span class="num">1</span>Va solo a investigar el lago, como dice Ponpello</li>
+            <li><span class="num">2</span>Pide a Marcurio y a los goblins que le acompañen</li>
+            <li><span class="num">3</span>Propone que el grupo no se separe</li>
+            <li class="free"><span class="num">4</span>Otra cosa: ¡lo que se os ocurra!</li>
+          </ol>
+          <div class="timer" title="Se queda hasta que el jugador responde (el agente publica el siguiente evento)"><i style="width: 100%"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="caption">
+      <h2>QUÉ MUESTRA</h2>
+      <ul>
+        <li>A: una tirada fuera de combate tapa la pantalla en tres pasos para crear suspense: (1) el dado rueda unos 2 s; (2) aparece el número del dado; (3) la suma explicada en palabras ("+ 5 de Atletismo"), el número que necesita y el veredicto grande. Si falla, el mensaje es amable ("¡CASI!" o "No esta vez") en amarillo, no en rojo.</li>
+        <li>Con ventaja o desventaja se ven los dos dados y el que no cuenta queda gris.</li>
+        <li>B: una decisión muestra la pregunta y 2–3 opciones numeradas, más "otra cosa" siempre al final.</li>
+        <li>La barrita de abajo indica cuánto falta para que la pantalla vuelva al modo anterior.</li>
+      </ul>
+      <h2>CUÁNDO SE ACTIVA Y CUÁNTO DURA</h2>
+      <ul>
+        <li>A: con cada evento de tirada (<code>check</code> o <code>roll</code>) fuera de combate. Unos 12 s en total, o menos si llega otro evento. El suspense de los pasos 1–2 da tiempo a que el chat escriba antes de que se vea el resultado (el "spoiler").</li>
+        <li>B: cuando el agente publica una decisión. Se queda hasta el siguiente evento (la respuesta del jugador), con un máximo de unos 2 minutos, y luego vuelve a Escena o Reposo.</li>
+        <li>Con dados físicos el jugador ya sabe el número: se salta el paso 1 y empieza en el 2.</li>
+      </ul>
+      <h2>DATOS QUE HOY NO EXISTEN</h2>
+      <ul>
+        <li class="new">El motivo de la tirada en palabras para niños ("saltar al islote del lago"): hoy <code>reason</code> es opcional; el agente debería mandarlo siempre.</li>
+        <li class="new">El nombre de la habilidad en el idioma de la campaña ("Atletismo"): hoy el servidor guarda la etiqueta en inglés.</li>
+        <li class="new">Decisiones: no hay evento. Haría falta una herramienta (o un campo en otra) para que el agente publique la pregunta y sus opciones.</li>
+        <li class="new">Saber si el dado fue físico o de la app, para saltarse el paso 1 (el evento ya sabe si llegaron <code>die_values</code>, pero no se guarda).</li>
+      </ul>
+    </section>
+
+    <script src="assets/spec.js"></script>
+    <script>
+      const els = {
+        die1: document.getElementById("die1"),
+        die2: document.getElementById("die2"),
+        kept: document.getElementById("kept"),
+        sum: document.getElementById("sum"),
+        target: document.getElementById("target"),
+        verdict: document.getElementById("verdict"),
+      }
+      const show = (stage) => {
+        const rolling = stage === "1"
+        els.die1.classList.toggle("rolling", rolling)
+        els.die2.classList.toggle("rolling", rolling)
+        els.kept.classList.toggle("hidden", rolling)
+        for (const key of ["sum", "target", "verdict"]) els[key].classList.toggle("hidden", stage === "1" || stage === "2")
+        const fail = stage === "fail"
+        els.die1.querySelector(".value").textContent = fail ? "6" : "14"
+        els.die2.querySelector(".value").textContent = fail ? "3" : "6"
+        els.sum.innerHTML = fail
+          ? '<span class="die">🎲 6</span> + 5 de Atletismo = <span style="font-size:1.2em">11</span>'
+          : '<span class="die">🎲 14</span> + 5 de Atletismo = <span style="font-size:1.2em">19</span>'
+        els.verdict.className = `verdict ${fail ? "ko" : "ok"}`
+        els.verdict.textContent = fail ? "¡CASI! NO ESTA VEZ" : "¡LO CONSIGUE!"
+        for (const button of document.querySelectorAll("[data-stage]"))
+          button.setAttribute("aria-pressed", String(button.dataset.stage === stage))
+      }
+      for (const button of document.querySelectorAll("[data-stage]"))
+        button.addEventListener("click", () => show(button.dataset.stage))
+      document.getElementById("autoplay").addEventListener("click", () => {
+        show("1")
+        setTimeout(() => show("2"), 2000)
+        setTimeout(() => show("3"), 3500)
+      })
+      show("3")
+    </script>
+  </body>
+</html>

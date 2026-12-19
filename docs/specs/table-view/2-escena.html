@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · 2 Escena</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      .screen {
+        grid-template-columns: minmax(0, 1fr) 22%;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .topbar {
+        grid-column: 1 / -1;
+      }
+      .stage {
+        position: relative;
+        min-height: 0;
+        border: 0.3em solid var(--foreground);
+        background: #0b1414;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .stage .zone {
+        position: absolute;
+        left: 0.5em;
+        top: 0.5em;
+        font: 0.7em var(--pixel);
+        background: rgba(0, 0, 0, 0.75);
+        padding: 0.4em 0.6em;
+        border: 0.15em solid var(--accent);
+      }
+      .stage .legend {
+        position: absolute;
+        right: 0.5em;
+        bottom: 0.5em;
+        font-size: 0.75em;
+        background: rgba(0, 0, 0, 0.75);
+        padding: 0.3em 0.5em;
+        display: flex;
+        gap: 0.8em;
+      }
+      .legend b {
+        display: inline-block;
+        width: 0.8em;
+        height: 0.8em;
+        border: 0.18em solid;
+        vertical-align: middle;
+        margin-right: 0.25em;
+      }
+      .minimap {
+        position: absolute;
+        right: 0.5em;
+        top: 0.5em;
+        width: 17%;
+        border: 0.2em solid var(--foreground);
+        background: #10202a;
+      }
+      .minimap svg {
+        display: block;
+        width: 100%;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.2cqh;
+      }
+      .mini {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.2em 0.5em;
+        align-items: center;
+        padding: 0.45em;
+      }
+      .mini .name {
+        font: 0.75em var(--pixel);
+        overflow-wrap: anywhere;
+      }
+      .mini .hp,
+      .mini .row {
+        grid-column: 1 / -1;
+      }
+      .mini .row {
+        display: flex;
+        gap: 0.3em;
+        flex-wrap: wrap;
+        font-size: 0.85em;
+      }
+      .feed {
+        grid-row: 2 / 4;
+        grid-column: 2;
+      }
+      /* World map */
+      .world svg {
+        width: 100%;
+        height: 100%;
+      }
+      .world text {
+        font-family: var(--pixel);
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      .here {
+        animation: blink 1s steps(2) infinite;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>2 · Escena con mapa</h1>
+      <a href="index.html">← Índice</a>
+      <div class="toggles">
+        <button data-device-choice="tablet">Tablet 13" (4:3)</button>
+        <button data-device-choice="tv">TV (16:9)</button>
+      </div>
+    </header>
+
+    <!-- Variant A: tactical map -->
+    <h2 class="variant-title">A · El sitio tiene mapa táctico (Cuevas de Cristal)</h2>
+    <div class="device">
+      <div class="screen">
+        <div class="topbar">
+          <span class="campaign">El secreto de las piedras dormidas</span>
+          <span class="scene">Jardín de Cristal · los cristales vuelven a brillar</span>
+        </div>
+        <div class="stage">
+          <canvas class="map" id="caves"></canvas>
+          <span class="zone">JARDÍN DE CRISTAL</span>
+          <div class="minimap" title="Dónde está esta escena en Aethermoor">
+            <svg viewBox="0 0 160 100" shape-rendering="crispEdges">
+              <rect width="160" height="100" fill="#163a52" />
+              <path d="M10 20 L60 8 L120 12 L150 30 L148 80 L100 94 L40 90 L12 70 Z" fill="#3f7a3a" />
+              <rect x="58" y="52" width="10" height="10" fill="#ffd65a" class="here" />
+            </svg>
+          </div>
+          <div class="legend">
+            <span><b style="border-color: var(--hero)"></b>Héroes</span>
+            <span><b style="border-color: var(--ally)"></b>Amigos</span>
+            <span><b style="border-color: #d9c38a"></b>Otros</span>
+          </div>
+        </div>
+        <div class="strip">
+          <div class="box mini">
+            <i data-t="96"></i><span class="name">Borrelium</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">12/12</span></div>
+            <div class="row"><span class="chip">🛡 19</span><span class="chip">Segundo aliento ●●</span></div>
+          </div>
+          <div class="box mini">
+            <i data-t="87"></i><span class="name">Ponpello</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">9/9</span></div>
+            <div class="row"><span class="chip">🛡 11</span><span class="chip">Hechizos ●●</span></div>
+          </div>
+          <div class="box mini">
+            <i data-t="112"></i><span class="name">Marcurio</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">10/10</span></div>
+            <div class="row"><span class="chip">🛡 14</span><span class="chip">Adrenalina ●●</span></div>
+          </div>
+        </div>
+        <aside class="box feed">
+          <h3>AVISOS</h3>
+          <ol>
+            <li><i data-t="101"></i><span>Nueva zona: <b>Jardín de Cristal</b></span></li>
+            <li><i data-t="89"></i><span>Ponpello recibe <b>Cristal vivo</b></span></li>
+            <li><i data-t="101"></i><span>Borrelium · Atletismo · 18 <span class="ok">✓</span></span></li>
+            <li><i data-t="104"></i><span>Borrelium ataca · 🎲 20 <b class="ok">¡CRÍTICO!</b></span></li>
+            <li><i data-t="123"></i><span>Partida guardada</span></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Variant B: world map -->
+    <h2 class="variant-title">B · El sitio no tiene mapa táctico (Bosque Susurrante): mapa del mundo</h2>
+    <div class="device">
+      <div class="screen">
+        <div class="topbar">
+          <span class="campaign">El secreto de las piedras dormidas</span>
+          <span class="scene">Bosque Susurrante · huellas de goblin entre los helechos</span>
+        </div>
+        <div class="stage world">
+          <svg viewBox="0 0 160 100" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid meet">
+            <rect width="160" height="100" fill="#163a52" />
+            <!-- land -->
+            <path d="M10 20 L60 8 L120 12 L150 30 L148 80 L100 94 L40 90 L12 70 Z" fill="#3f7a3a" />
+            <!-- mountains (north) -->
+            <g fill="#8a8f96">
+              <path d="M70 26 L78 12 L86 26 Z" /><path d="M82 26 L92 10 L102 26 Z" /><path d="M98 26 L106 14 L114 26 Z" />
+            </g>
+            <g fill="#f2f2f2"><path d="M76 16 L78 12 L80 16 Z" /><path d="M90 14 L92 10 L94 14 Z" /></g>
+            <!-- forest -->
+            <g fill="#1f4f26">
+              <rect x="28" y="40" width="8" height="8" /><rect x="34" y="36" width="8" height="8" /><rect x="40" y="42" width="8" height="8" />
+              <rect x="30" y="48" width="8" height="8" /><rect x="38" y="50" width="8" height="8" /><rect x="24" y="46" width="6" height="6" />
+            </g>
+            <!-- mists (east) -->
+            <g fill="#9aa8b0" opacity="0.55">
+              <rect x="118" y="48" width="22" height="6" /><rect x="122" y="56" width="20" height="5" /><rect x="116" y="63" width="18" height="5" />
+            </g>
+            <!-- lake + river -->
+            <rect x="92" y="70" width="16" height="10" fill="#2f6f9a" />
+            <path d="M70 30 L72 40 L66 52 L70 64 L92 74" stroke="#2f6f9a" stroke-width="2" fill="none" />
+            <!-- trail already travelled -->
+            <path d="M62 60 L44 52 L52 40" stroke="#ffd65a" stroke-width="1" stroke-dasharray="2 2" fill="none" />
+
+            <!-- places -->
+            <g font-size="2.4" fill="#fff">
+              <rect x="60" y="58" width="5" height="5" fill="#c58a4a" /><text x="58" y="68">Millbrook</text>
+              <rect x="50" y="38" width="4" height="4" fill="#bbb" /><text x="44" y="36">Círculo de piedras</text>
+              <rect x="70" y="66" width="4" height="4" fill="#7fd8ff" /><text x="60" y="76" fill="#7fd8ff">Cuevas de Cristal</text>
+              <rect x="88" y="24" width="4" height="4" fill="#fff" /><text x="74" y="9">Reposo del Dragón</text>
+              <rect x="20" y="24" width="4" height="4" fill="#ccc" /><text x="12" y="22">Fuerte Ironhold</text>
+              <rect x="128" y="36" width="4" height="4" fill="#c9a3ff" /><text x="118" y="34">Torre Starfall</text>
+              <text x="120" y="72" fill="#dde">Mistmoors</text>
+              <rect x="98" y="82" width="4" height="4" fill="#5ad1c8" /><text x="90" y="91">Templo hundido</text>
+              <rect x="100" y="50" width="4" height="4" fill="#e8c043" /><text x="88" y="48">Cruce de mercaderes</text>
+              <rect x="140" y="18" width="4" height="4" fill="#ff9ad5" /><text x="116" y="16">Jardines flotantes</text>
+            </g>
+            <!-- party marker -->
+            <g class="here">
+              <rect x="33" y="43" width="9" height="9" fill="none" stroke="#ffd65a" stroke-width="1.2" />
+            </g>
+            <g font-size="2.8" fill="#ffd65a">
+              <rect x="14" y="54" width="34" height="5" fill="rgba(0,0,0,0.8)" />
+              <text x="15" y="57.8">▶ Bosque Susurrante</text>
+            </g>
+          </svg>
+          <span class="zone">AETHERMOOR</span>
+        </div>
+        <div class="strip">
+          <div class="box mini">
+            <i data-t="96"></i><span class="name">Borrelium</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">12/12</span></div>
+            <div class="row"><span class="chip">🛡 19</span><span class="chip">Segundo aliento ●●</span></div>
+          </div>
+          <div class="box mini">
+            <i data-t="87"></i><span class="name">Ponpello</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">9/9</span></div>
+            <div class="row"><span class="chip">🛡 11</span><span class="chip">Hechizos ●●</span></div>
+          </div>
+          <div class="box mini">
+            <i data-t="112"></i><span class="name">Marcurio</span>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">10/10</span></div>
+            <div class="row"><span class="chip">🛡 14</span><span class="chip">Adrenalina ●●</span></div>
+          </div>
+        </div>
+        <aside class="box feed">
+          <h3>AVISOS</h3>
+          <ol>
+            <li><i data-t="101"></i><span>Llegáis a <b>Bosque Susurrante</b></span></li>
+            <li><i data-t="101"></i><span>Borrelium · Supervivencia · 14 <span class="ok">✓</span></span></li>
+            <li><i data-t="101"></i><span>Ponpello · Investigación · 17 <span class="ok">✓</span></span></li>
+            <li><i data-t="101"></i><span>Marcurio · Engaño · 15 <span class="ok">✓</span></span></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+
+    <section class="caption">
+      <h2>QUÉ MUESTRA</h2>
+      <ul>
+        <li>A: el mapa táctico ocupa el centro, con casillas bien marcadas (línea clara en cada casilla), fichas con borde de color por bando (azul héroes, verde amigos, beige otros, rojo enemigos), barrita de vida en cada ficha y el nombre encima de los héroes. Lo no descubierto queda en niebla (el lago). Arriba a la izquierda, la zona actual; arriba a la derecha, un minimapa del mundo con dónde estáis.</li>
+        <li>B: si el sitio no tiene mapa táctico (bosque, pueblo, viaje), el centro muestra el mapa del mundo con el marcador del grupo parpadeando y el camino ya recorrido.</li>
+        <li>Abajo, las fichas en versión compacta (nombre completo, PV, CA y el recurso principal). La ficha completa está en el modo Reposo.</li>
+      </ul>
+      <h2>CUÁNDO SE ACTIVA</h2>
+      <ul>
+        <li>A: cuando el agente carga un mapa (<code>map</code> con <code>load</code>) y no hay combate.</li>
+        <li>B: cuando la escena actual tiene un lugar del pack sin mapa táctico. Sin lugar conocido, la pantalla vuelve a Reposo.</li>
+      </ul>
+      <h2>DATOS QUE HOY NO EXISTEN</h2>
+      <ul>
+        <li class="new">Lugar actual: un id de lugar del pack (<code>whispering-woods</code>, <code>millbrook-village</code>…) que el agente fija al cambiar de escena (hoy la escena es solo texto).</li>
+        <li class="new">Mapa del mundo del pack: una imagen o un mapa de Tiled con la posición de cada lugar. El pack no tiene geografía hoy; la de este boceto es inventada.</li>
+        <li class="new">Camino recorrido: la lista de lugares visitados, en orden (se puede guardar con el lugar actual).</li>
+        <li class="new">Bandos de las fichas (amigo / otro): hoy el mapa solo distingue grupo y criaturas.</li>
+        <li class="new">Más mapas tácticos: Bosque Susurrante y Millbrook no tienen; si se añaden, la variante A sirve también para ellos.</li>
+      </ul>
+    </section>
+
+    <script src="assets/maps.js"></script>
+    <script src="assets/spec.js"></script>
+    <script>
+      drawMap(document.getElementById("caves"), {
+        map: "crystal-caves",
+        x: 7,
+        y: 2,
+        w: 18,
+        h: 13,
+        fog: [[8, 12, 15, 10]],
+        tokens: [
+          { x: 14, y: 8, tile: 96, side: "hero", label: "Borrelium", hp: [12, 12] },
+          { x: 15, y: 6, tile: 87, side: "hero", label: "Ponpello", hp: [9, 9] },
+          { x: 12, y: 9, tile: 112, side: "hero", label: "Marcurio", hp: [10, 10] },
+          { x: 17, y: 9, tile: 112, side: "ally" },
+          { x: 18, y: 9, tile: 112, side: "ally" },
+          { x: 17, y: 10, tile: 112, side: "ally" },
+          { x: 20, y: 6, tile: 85, side: "npc" },
+          { x: 21, y: 6, tile: 85, side: "npc" },
+          { x: 21, y: 7, tile: 85, side: "npc" },
+        ],
+      })
+    </script>
+  </body>
+</html>

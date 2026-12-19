@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · 3 Combate</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      .screen {
+        grid-template-columns: minmax(0, 1fr) 20%;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        background: radial-gradient(ellipse at center, oklch(0.2 0.05 25), var(--background) 70%);
+      }
+      .banner {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 1em;
+        min-width: 0;
+      }
+      .banner .fight {
+        font: 1em var(--pixel);
+        color: #fff;
+        background: var(--foe);
+        padding: 0.35em 0.6em;
+        border: 0.2em solid #fff;
+      }
+      .banner .round {
+        font: 0.75em var(--pixel);
+        color: var(--accent);
+      }
+      .banner .scene {
+        font-size: 1.05em;
+        min-width: 0;
+      }
+      /* initiative order */
+      .order {
+        grid-column: 1 / 2;
+        display: flex;
+        gap: 0.4em;
+        align-items: stretch;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .order li {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.3em;
+        padding: 0.3em;
+        border: 0.2em solid var(--border);
+        background: var(--card);
+        font-size: 0.8em;
+      }
+      .order li .n {
+        font: 0.75em var(--pixel);
+        color: var(--muted-foreground);
+      }
+      .order li .who {
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+      }
+      .order li.hero {
+        border-color: var(--hero);
+      }
+      .order li.foe {
+        border-color: var(--foe);
+      }
+      .order li.now {
+        flex: 1.6;
+        font-size: 0.95em;
+        font-weight: 700;
+        border-width: 0.3em;
+        box-shadow: 0 0 0.9em #ffd65a;
+        border-color: #ffd65a;
+      }
+      .order li.down {
+        opacity: 0.35;
+        text-decoration: line-through;
+      }
+      /* arena */
+      .arena {
+        position: relative;
+        min-height: 0;
+        border: 0.3em solid var(--foreground);
+        background: #0b1414;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .panel {
+        position: absolute;
+        width: 40%;
+        background: rgba(10, 16, 18, 0.9);
+        border: 0.25em solid;
+        padding: 0.4em 0.55em;
+        display: grid;
+        gap: 0.3em;
+      }
+      .panel.foes {
+        left: 0.5em;
+        top: 0.5em;
+        border-color: var(--foe);
+      }
+      .panel.heroes {
+        right: 0.5em;
+        bottom: 0.5em;
+        border-color: var(--hero);
+      }
+      .panel .line {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr);
+        gap: 0.4em;
+        align-items: center;
+        font-size: 0.85em;
+      }
+      .panel .line .nm {
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+      }
+      .panel .line.hit .bar > i {
+        transition: width 1.2s steps(8);
+      }
+      .panel .line .bar {
+        height: 0.8em;
+      }
+      .panel .line.out {
+        opacity: 0.35;
+      }
+      .ac {
+        font: 0.6em var(--pixel);
+        color: var(--muted-foreground);
+      }
+      /* last action */
+      .action {
+        grid-column: 1 / 2;
+        border-color: #ffd65a;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.2em 0.8em;
+        align-items: center;
+      }
+      .action .what {
+        font-size: 1.05em;
+      }
+      .action .calc {
+        font-size: 1.25em;
+        font-weight: 700;
+      }
+      .action .calc .die {
+        display: inline-block;
+        font: 0.8em var(--pixel);
+        padding: 0.2em 0.35em;
+        background: #fff;
+        color: #111;
+        border: 0.15em solid #000;
+      }
+      .action .dmg {
+        color: var(--hp-low);
+      }
+      .feed {
+        grid-row: 2 / 5;
+        grid-column: 2;
+        font-size: 0.9em;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-0.3em);
+        }
+        75% {
+          transform: translateX(0.3em);
+        }
+      }
+      .shake {
+        animation: shake 0.25s steps(2) 3;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>3 · Combate estilo Pokémon</h1>
+      <a href="index.html">← Índice</a>
+      <div class="toggles">
+        <button data-device-choice="tablet">Tablet 13" (4:3)</button>
+        <button data-device-choice="tv">TV (16:9)</button>
+        <button id="replay">▶ Repetir golpe</button>
+      </div>
+    </header>
+
+    <div class="device">
+      <div class="screen">
+        <div class="banner">
+          <span class="fight">⚔ ¡COMBATE!</span>
+          <span class="round">RONDA 2</span>
+          <span class="scene">La sombra errante se bebe la luz de los cristales</span>
+        </div>
+
+        <ol class="order" aria-label="Orden de turnos">
+          <li class="hero now"><i data-t="112"></i><span class="who">Marcurio</span></li>
+          <li class="foe"><i data-t="108"></i><span class="who">Sombra errante</span></li>
+          <li class="hero"><i data-t="96"></i><span class="who">Borrelium</span></li>
+          <li class="foe down"><i data-t="108"></i><span class="who">Chispa 1</span></li>
+          <li class="foe"><i data-t="108"></i><span class="who">Chispa 2</span></li>
+          <li class="hero"><i data-t="87"></i><span class="who">Ponpello</span></li>
+        </ol>
+
+        <div class="arena">
+          <canvas class="map" id="fight"></canvas>
+          <div class="panel foes" id="foes">
+            <div class="line hit" id="target">
+              <span class="nm"><i data-t="108"></i> Sombra errante <span class="ac">CA 12</span></span>
+              <span class="hp"><span class="bar"><i id="targetbar" style="width: 100%"></i></span><span class="num" id="targetnum">16/16</span></span>
+            </div>
+            <div class="line out">
+              <span class="nm"><i data-t="108"></i> Chispa 1</span>
+              <span class="hp"><span class="bar"><i class="low" style="width: 0%"></i></span><span class="num">0/5</span></span>
+            </div>
+            <div class="line">
+              <span class="nm"><i data-t="108"></i> Chispa 2</span>
+              <span class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">5/5</span></span>
+            </div>
+          </div>
+          <div class="panel heroes">
+            <div class="line">
+              <span class="nm"><i data-t="112"></i> Marcurio</span>
+              <span class="hp"><span class="bar"><i class="mid" style="width: 60%"></i></span><span class="num">6/10</span></span>
+            </div>
+            <div class="line">
+              <span class="nm"><i data-t="96"></i> Borrelium</span>
+              <span class="hp"><span class="bar"><i style="width: 83%"></i></span><span class="num">10/12</span></span>
+            </div>
+            <div class="line">
+              <span class="nm"><i data-t="87"></i> Ponpello</span>
+              <span class="hp"><span class="bar"><i class="low" style="width: 22%"></i></span><span class="num">2/9</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="box action">
+          <i data-t="104" class="big"></i>
+          <div>
+            <div class="what"><b>Marcurio</b> ataca a la <b>Sombra errante</b> con su espada corta</div>
+            <div class="calc">
+              <span class="die">🎲 17</span> + 5 = 22 contra CA 12 → <span class="ok">¡ACIERTA!</span>
+            </div>
+            <div class="calc">
+              Daño: <span class="die">🎲 4</span> + 3 + furtivo <span class="die">🎲 5</span> =
+              <span class="dmg">12 de daño</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="box feed">
+          <h3>AVISOS</h3>
+          <ol>
+            <li><i data-t="107"></i><span>Sombra errante <b class="ko">−12 PV</b></span></li>
+            <li><i data-t="104"></i><span>Marcurio ataca · 22 <span class="ok">✓</span></span></li>
+            <li class="big-news"><i data-t="107"></i><span>Ponpello <b class="ko">−4 PV</b> (2/9)</span></li>
+            <li><i data-t="104"></i><span>Chispa 2 ataca a Ponpello · 15 <span class="ok">✓</span></span></li>
+            <li><i data-t="101"></i><span>Chispa 1 derrotada</span></li>
+            <li><i data-t="104"></i><span>Borrelium ataca · 19 <span class="ok">✓</span></span></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+
+    <section class="caption">
+      <h2>QUÉ MUESTRA</h2>
+      <ul>
+        <li>Banda roja de combate con la ronda. Debajo, el orden de turnos: el que juega ahora está grande y brillando; los derrotados, tachados.</li>
+        <li>El mapa se centra en la zona de la pelea. Encima, como en Pokémon: arriba a la izquierda los enemigos con su barra de vida y su CA; abajo a la derecha los héroes.</li>
+        <li>Abajo, la última acción explicada para niños: dado en blanco, suma, contra qué número y si acierta; luego el daño. La barra del enemigo baja a saltos y su panel tiembla (pulsa "Repetir golpe").</li>
+        <li>Los avisos siguen a la derecha, más pequeños; lo grave (un héroe con poca vida) va en rojo.</li>
+      </ul>
+      <h2>CUÁNDO SE ACTIVA</h2>
+      <ul>
+        <li>Al empezar un combate (el agente lo abre al tirar iniciativa) y hasta que lo cierra. Una tirada de ataque o daño dentro del combate se muestra en la caja de "última acción", no a pantalla completa.</li>
+      </ul>
+      <h2>DATOS QUE HOY NO EXISTEN</h2>
+      <ul>
+        <li class="new">Estado del combate en el servidor: participantes, iniciativa, de quién es el turno y la ronda. Hoy solo vive en el chat.</li>
+        <li class="new">Monstruos con PV y CA guardados: hoy el agente lleva los PV de los monstruos de memoria. Haría falta una herramienta (o acciones nuevas en <code>map</code>) para añadir monstruos, restarles vida y derrotarlos.</li>
+        <li class="new">Unir el ataque y su daño en una sola "acción" (hoy son dos eventos sueltos: la tirada y el daño).</li>
+      </ul>
+    </section>
+
+    <script src="assets/maps.js"></script>
+    <script src="assets/spec.js"></script>
+    <script>
+      drawMap(document.getElementById("fight"), {
+        map: "crystal-caves",
+        x: 10,
+        y: 3,
+        w: 14,
+        h: 10,
+        tokens: [
+          { x: 15, y: 7, tile: 112, side: "hero", label: "Marcurio", hp: [6, 10], active: true },
+          { x: 14, y: 9, tile: 96, side: "hero", label: "Borrelium", hp: [10, 12] },
+          { x: 12, y: 10, tile: 87, side: "hero", label: "Ponpello", hp: [2, 9] },
+          { x: 16, y: 7, tile: 108, side: "foe", hp: [4, 16] },
+          { x: 18, y: 8, tile: 108, side: "foe", hp: [5, 5] },
+        ],
+      })
+      const play = () => {
+        const bar = document.getElementById("targetbar")
+        const num = document.getElementById("targetnum")
+        const box = document.getElementById("foes")
+        bar.style.width = "100%"
+        bar.className = ""
+        num.textContent = "16/16"
+        box.classList.remove("shake")
+        setTimeout(() => {
+          box.classList.add("shake")
+          bar.style.width = "25%"
+          bar.className = "low"
+          num.textContent = "4/16"
+        }, 900)
+      }
+      document.getElementById("replay").addEventListener("click", play)
+      play()
+    </script>
+  </body>
+</html>

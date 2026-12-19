@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · Bocetos</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+        line-height: 1.6;
+      }
+      h1 {
+        font: 18px var(--pixel);
+        line-height: 1.6;
+      }
+      ol.modes {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        gap: 12px;
+      }
+      ol.modes a {
+        display: block;
+        padding: 12px 16px;
+        border: 4px solid var(--foreground);
+        background: var(--card);
+        color: var(--foreground);
+        text-decoration: none;
+      }
+      ol.modes a:hover {
+        border-color: var(--accent);
+      }
+      ol.modes b {
+        font: 12px var(--pixel);
+        color: var(--accent);
+        display: block;
+        margin-bottom: 6px;
+      }
+      .note {
+        border: 3px solid var(--border);
+        padding: 12px 16px;
+        background: var(--card);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>TaleWeaver · Pantalla de mesa (Table view) · bocetos para aceptar</h1>
+      <p>
+        La pantalla cambia según lo que pasa en la partida. Cada boceto usa los datos reales de "El secreto de las piedras
+        dormidas". Arriba de cada página puedes cambiar entre tablet de 13" (4:3) y TV (16:9).
+      </p>
+      <ol class="modes">
+        <li><a href="1-reposo.html"><b>1 · REPOSO</b>Sin acción: sin portada, las fichas completas del grupo (con inventario) y el foco de quién juega.</a></li>
+        <li><a href="2-escena.html"><b>2 · ESCENA</b>Mapa táctico con casillas claras; si el sitio no tiene mapa, mapa del mundo de Aethermoor con el grupo marcado.</a></li>
+        <li><a href="3-combate.html"><b>3 · COMBATE</b>Estilo Pokémon: orden de turnos, barras de vida de héroes y monstruos, la última acción con la cuenta explicada.</a></li>
+        <li><a href="4-tirada-decision.html"><b>4 · TIRADA Y DECISIÓN</b>Pantalla completa durante unos segundos: dado que rueda, número, suma y veredicto; o la pregunta con opciones numeradas.</a></li>
+        <li><a href="5-avisos.html"><b>5 · COLUMNA DE AVISOS</b>La columna vertical de avisos cortos que sustituye a la franja de abajo, con su catálogo de mensajes.</a></li>
+      </ol>
+      <div class="note">
+        <b class="px" style="font-size: 11px; color: var(--accent)">PRIORIDAD ENTRE MODOS</b>
+        <p>Tirada/decisión (4) tapa lo que haya debajo y al cerrarse vuelve a él. Debajo: Combate (3) si hay combate abierto; si no, Escena (2) si hay mapa o lugar conocido; si no, Reposo (1). La columna de avisos (5) está en todos.</p>
+        <p class="muted">Sprites: Kenney Tiny Dungeon (CC0). Fuente: Press Start 2P (OFL). Los mapas tácticos son los del pack; el mapa del mundo es inventado para el boceto.</p>
+      </div>
+    </main>
+    <script src="assets/spec.js"></script>
+  </body>
+</html>

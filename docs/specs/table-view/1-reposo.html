@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · 1 Reposo</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      .screen {
+        grid-template-columns: minmax(0, 1fr) 22%;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .topbar {
+        grid-column: 1 / -1;
+      }
+      .party {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.2cqh;
+        min-height: 0;
+      }
+      .hero-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55em;
+        overflow: hidden;
+      }
+      .hero-card header {
+        display: flex;
+        gap: 0.5em;
+        align-items: center;
+      }
+      .hero-card .name {
+        font: 0.8em var(--pixel);
+        line-height: 1.35;
+      }
+      .hero-card .who {
+        font-size: 0.85em;
+        color: var(--muted-foreground);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35em;
+      }
+      .section-title {
+        font: 0.62em var(--pixel);
+        color: var(--muted-foreground);
+        margin-top: 0.2em;
+      }
+      .inventory {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 0.85em;
+        display: grid;
+        gap: 0.12em;
+      }
+      .inventory .eq::after {
+        content: " ⬩ equipado";
+        color: var(--accent);
+        font-size: 0.85em;
+      }
+      .inventory .story {
+        color: var(--hp-mid);
+      }
+      .coins {
+        margin-top: auto;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .spotlight {
+        grid-column: 1 / 2;
+        display: flex;
+        gap: 0.8em;
+        align-items: center;
+        border-color: var(--accent);
+        font-size: 1.1em;
+      }
+      .spotlight .px {
+        font-size: 0.7em;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .feed {
+        grid-row: 2 / 4;
+        grid-column: 2;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>1 · Reposo (sin acción)</h1>
+      <a href="index.html">← Índice</a>
+      <div class="toggles">
+        <button data-device-choice="tablet">Tablet 13" (4:3)</button>
+        <button data-device-choice="tv">TV (16:9)</button>
+      </div>
+    </header>
+
+    <div class="device">
+      <div class="screen">
+        <div class="topbar">
+          <span class="campaign">El secreto de las piedras dormidas</span>
+          <span class="scene">Jardín de Cristal · Cuevas de Cristal</span>
+        </div>
+
+        <div class="party">
+          <article class="box hero-card">
+            <header>
+              <i data-t="96" class="big"></i>
+              <div>
+                <div class="name">Borrelium</div>
+                <div class="who">Alex · Humano · Guerrero niv. 1</div>
+              </div>
+            </header>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">12/12</span></div>
+            <div class="row">
+              <span class="chip">🛡 CA 19</span><span class="chip">⚡ Inic. +4</span><span class="chip">👣 6 casillas</span>
+            </div>
+            <div class="section-title">PUEDE USAR</div>
+            <div class="row"><span class="chip">Segundo aliento <span class="pips">●●</span></span></div>
+            <div class="section-title">LLEVA</div>
+            <ul class="inventory">
+              <li class="eq">Cota de malla</li>
+              <li class="eq">Escudo</li>
+              <li class="eq">Espada corta</li>
+              <li>Mayal · Lanza</li>
+              <li>Jabalinas ×8</li>
+              <li>Arco corto · Flechas ×20</li>
+              <li>Dados</li>
+              <li class="story">★ Moneda de la Suerte</li>
+            </ul>
+            <div class="coins">🪙 18 monedas de oro</div>
+          </article>
+
+          <article class="box hero-card">
+            <header>
+              <i data-t="87" class="big"></i>
+              <div>
+                <div class="name">Ponpello</div>
+                <div class="who">Harri · Enano · Mago niv. 1</div>
+              </div>
+            </header>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">9/9</span></div>
+            <div class="row">
+              <span class="chip">🛡 CA 11</span><span class="chip">⚡ Inic. +1</span><span class="chip">👣 6 casillas</span>
+            </div>
+            <div class="section-title">PUEDE USAR</div>
+            <div class="row">
+              <span class="chip">Hechizos niv. 1 <span class="pips">●●</span></span>
+              <span class="chip">Palabra de curación <span class="pips">○</span></span>
+              <span class="chip">Recuperación arcana <span class="pips">●</span></span>
+              <span class="chip">🦄 Caramelo</span>
+            </div>
+            <div class="section-title">LLEVA</div>
+            <ul class="inventory">
+              <li class="eq">Hacha de mano</li>
+              <li>Dagas ×2 · Bastón arcano</li>
+              <li>Libro de hechizos</li>
+              <li>Varita mágica</li>
+              <li class="story">★ Cristal vivo</li>
+              <li class="story">★ Trozo de sello roto</li>
+              <li>Pan de Millbrook</li>
+              <li class="muted">+2 cosas más</li>
+            </ul>
+            <div class="coins">🪙 13 monedas de oro</div>
+          </article>
+
+          <article class="box hero-card">
+            <header>
+              <i data-t="112" class="big"></i>
+              <div>
+                <div class="name">Marcurio</div>
+                <div class="who">Jesús · Orco · Pícaro niv. 1</div>
+              </div>
+            </header>
+            <div class="hp"><span class="bar"><i style="width: 100%"></i></span><span class="num">10/10</span></div>
+            <div class="row">
+              <span class="chip">🛡 CA 14</span><span class="chip">⚡ Inic. +5</span><span class="chip">👣 6 casillas</span>
+            </div>
+            <div class="section-title">PUEDE USAR</div>
+            <div class="row">
+              <span class="chip">Subidón de adrenalina <span class="pips">●●</span></span>
+              <span class="chip">Aguante incansable <span class="pips">●</span></span>
+            </div>
+            <div class="section-title">LLEVA</div>
+            <ul class="inventory">
+              <li class="eq">Armadura de cuero</li>
+              <li>Espada corta</li>
+              <li>Dagas ×4</li>
+              <li>Arco corto · Flechas ×19</li>
+              <li>Herramientas de ladrón ×2</li>
+              <li class="story">★ Hilo de seda de cristal</li>
+            </ul>
+            <div class="coins">🪙 24 monedas de oro</div>
+          </article>
+        </div>
+
+        <div class="box spotlight">
+          <span class="px">LE TOCA A ALEX</span>
+          <span>¿Borrelium va solo al lago, pide compañía o propone que el grupo no se separe?</span>
+        </div>
+
+        <aside class="box feed">
+          <h3>AVISOS</h3>
+          <ol>
+            <li><i data-t="123"></i><span>Partida guardada</span></li>
+            <li><i data-t="101"></i><span>Todos ganan <b>+50 XP</b> (150 XP)</span></li>
+            <li><i data-t="89"></i><span>Ponpello recibe <b>Trozo de sello roto</b></span></li>
+            <li><i data-t="104"></i><span>Borrelium ataca · 🎲 20 <b class="ok">¡CRÍTICO!</b></span></li>
+            <li><i data-t="89"></i><span>Ponpello recibe <b>Cristal vivo</b></span></li>
+            <li><i data-t="101"></i><span>Marcurio · Persuasión · 16 <span class="ok">✓</span></span></li>
+            <li><i data-t="107"></i><span>Marcurio gasta 1 flecha</span></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+
+    <section class="caption">
+      <h2>QUÉ MUESTRA</h2>
+      <ul>
+        <li>Sin imagen de portada: las fichas del grupo ocupan el centro, con todo lo que la mesa necesita a la vista.</li>
+        <li>Cada ficha: nombre completo (puede ir en dos líneas, nunca se corta), jugador, especie y clase, PV con barra, CA, iniciativa, movimiento, lo que aún puede usar (hechizos y habilidades con bolitas ● llenas / ○ gastadas) e inventario (equipado primero, objetos de la historia ★ destacados, "+N cosas más" si no cabe).</li>
+        <li>Abajo, el foco: a quién le toca y la pregunta abierta.</li>
+        <li>A la derecha, la columna de avisos (ver modo 5).</li>
+      </ul>
+      <h2>CUÁNDO SE ACTIVA</h2>
+      <ul>
+        <li>Es el modo por defecto: no hay mapa cargado, no hay combate y no hay una tirada o decisión en pantalla.</li>
+      </ul>
+      <h2>DATOS QUE HOY NO EXISTEN</h2>
+      <ul>
+        <li class="new">El foco ("le toca a Alex" + la pregunta): un campo nuevo que el agente actualiza, por ejemplo junto a la escena actual. Sin él, esa franja no se muestra.</li>
+        <li class="new">Objetos de la historia (★): hoy son objetos normales de la ficha; haría falta marcarlos (o deducirlo: objetos que no vienen del SRD).</li>
+        <li class="new">Familiar (Caramelo): no está en la ficha; haría falta un campo de compañeros.</li>
+        <li>Todo lo demás (PV, CA, recursos, inventario, monedas) ya sale de la ficha.</li>
+      </ul>
+    </section>
+
+    <script src="assets/spec.js"></script>
+  </body>
+</html>

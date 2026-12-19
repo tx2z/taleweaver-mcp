@@ -6,7 +6,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/coverage/**", "**/dist/**", ".gcloud/**"] },
+  { ignores: ["**/node_modules/**", "**/coverage/**", "**/dist/**", ".gcloud/**", "docs/specs/**"] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TaleWeaver · Table view · 5 Columna de avisos</title>
+    <link rel="stylesheet" href="assets/spec.css" />
+    <style>
+      .screen {
+        grid-template-columns: minmax(0, 1fr) 30%;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .topbar {
+        grid-column: 1 / -1;
+      }
+      .rest {
+        border: 0.3em dashed var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted-foreground);
+        font: 0.8em var(--pixel);
+        text-align: center;
+        padding: 1em;
+      }
+      .feed {
+        grid-row: 2 / 4;
+        grid-column: 2;
+        font-size: 1.05em;
+      }
+      .before {
+        border: 0.3em solid var(--hp-low);
+        padding: 0.4em 0.6em;
+        font-size: 0.85em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        position: relative;
+      }
+      .before::before {
+        content: "ANTES";
+        font: 0.7em var(--pixel);
+        color: var(--hp-low);
+        margin-right: 0.6em;
+      }
+      .group {
+        font-size: 0.8em;
+        color: var(--muted-foreground);
+        padding-left: 1.75em;
+        margin-top: -0.25em;
+      }
+      table.catalog {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        margin: 6px 0 10px;
+      }
+      table.catalog th,
+      table.catalog td {
+        border: 2px solid var(--border);
+        padding: 4px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.catalog th {
+        font: 10px var(--pixel);
+        color: var(--accent);
+      }
+      table.catalog code {
+        color: var(--muted-foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>5 · Columna de avisos</h1>
+      <a href="index.html">← Índice</a>
+      <div class="toggles">
+        <button data-device-choice="tablet">Tablet 13" (4:3)</button>
+        <button data-device-choice="tv">TV (16:9)</button>
+      </div>
+    </header>
+
+    <div class="device">
+      <div class="screen">
+        <div class="topbar">
+          <span class="campaign">El secreto de las piedras dormidas</span>
+          <span class="scene">Orilla del lago subterráneo</span>
+        </div>
+        <div class="rest">MAPA / FICHAS<br /><br />(según el modo)</div>
+        <div class="before">
+          Borrelium, Strength (Athletics) (jump to the islet): d20 adv(14, 6) + 3 + 2 = 19 vs DC 15 success
+        </div>
+        <aside class="box feed">
+          <h3>AVISOS</h3>
+          <ol>
+            <li><i data-t="101"></i><span>Borrelium · Atletismo · 19 <span class="ok">✓</span></span></li>
+            <li><i data-t="115"></i><span>Ponpello cura a Marcurio <b class="ok">+6 PV</b></span></li>
+            <li class="big-news"><i data-t="107"></i><span>Marcurio cae a <b class="ko">0 PV</b>: tiradas de muerte</span></li>
+            <li><i data-t="89"></i><span>Marcurio recibe <b>Hilo de seda de cristal</b></span></li>
+            <li><i data-t="101"></i><span>Ponpello · Arcanos · 9 <span class="ko">✗</span></span></li>
+            <li><i data-t="101"></i><span>Todos ganan <b>+50 XP</b></span></li>
+            <li><i data-t="123"></i><span>Partida guardada</span></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+
+    <section class="caption">
+      <h2>REGLAS DE LA COLUMNA</h2>
+      <ul>
+        <li>Vertical, a la derecha, en todos los modos (en combate es más estrecha). Sustituye a la franja de abajo, que se cortaba y era difícil de leer (en rojo, "ANTES").</li>
+        <li>Lo más nuevo, arriba y resaltado unos segundos. Se ven unos 6–7 avisos; los antiguos se apagan poco a poco y desaparecen.</li>
+        <li>Un aviso cabe en dos líneas como mucho. Nunca se corta con "…": si no cabe, se simplifica.</li>
+        <li>Siempre en el idioma de la campaña, sin notación técnica: "Atletismo · 19 ✓", nunca "d20 adv(14, 6) + 3 + 2". La cuenta completa solo aparece en el modo Tirada (4) o en la caja de acción del Combate (3).</li>
+        <li>Lo grave (0 PV, crítico, subir de nivel) lleva borde rojo o dorado.</li>
+        <li>Un cambio con varias partes se junta: gastar un hechizo y curar es un solo aviso ("Ponpello cura a Marcurio +6 PV").</li>
+      </ul>
+      <h2>CATÁLOGO DE MENSAJES (EJEMPLOS)</h2>
+      <table class="catalog">
+        <tr><th>EVENTO DEL SERVIDOR</th><th>AVISO</th></tr>
+        <tr><td><code>check</code> (habilidad, salvación)</td><td>Borrelium · Atletismo · 19 ✓ / Ponpello · Arcanos · 9 ✗</td></tr>
+        <tr><td><code>check</code> (ataque)</td><td>Marcurio ataca · 22 ✓ · ¡CRÍTICO! si hay 20 natural</td></tr>
+        <tr><td><code>roll</code> (libre)</td><td>Dado de la Sombra · 7 (el motivo si lo hay; nunca la expresión)</td></tr>
+        <tr><td><code>character_change</code> daño / curación</td><td>Ponpello −4 PV (2/9) / Ponpello cura a Marcurio +6 PV</td></tr>
+        <tr><td><code>character_change</code> objeto / monedas</td><td>Marcurio recibe Hilo de seda de cristal / Borrelium gana 10 monedas</td></tr>
+        <tr><td><code>character_change</code> estado, descanso, nivel</td><td>Ponpello está envenenado / Descanso corto / ¡Borrelium sube a nivel 2!</td></tr>
+        <tr><td><code>character_change</code> XP</td><td>Todos ganan +50 XP (si es a todo el grupo, un solo aviso)</td></tr>
+        <tr><td><code>puzzle</code></td><td>Acertijo resuelto ✓ / Pista nueva</td></tr>
+        <tr><td><code>map</code></td><td>Nueva zona: Jardín de Cristal</td></tr>
+        <tr><td><code>recap</code></td><td>Partida guardada</td></tr>
+      </table>
+      <h2>DATOS QUE HOY NO EXISTEN</h2>
+      <ul>
+        <li class="new">Etiquetas en el idioma de la campaña: hoy el servidor guarda "Strength (Athletics)" en inglés en el evento. O la web traduce los ids (habilidad, característica, objeto del SRD), o el evento guarda el id y la web pone el nombre.</li>
+        <li class="new">Agrupar varios cambios de una misma acción (hechizo + curación) en un aviso: hoy son eventos separados; la web puede juntarlos si llegan casi a la vez.</li>
+      </ul>
+    </section>
+
+    <script src="assets/spec.js"></script>
+  </body>
+</html>
