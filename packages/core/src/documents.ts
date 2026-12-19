@@ -18,6 +18,8 @@ export const campaignSchema = z.object({
   currentScene: z.string(),
   /** Number of `recaps/{n}` documents written so far; the next recap is `recapCount + 1`. */
   recapCount: z.int().min(0),
+  /** Whether the DM explains each rule the first time it appears; campaigns stored without the field read as `true`. */
+  tutorial: z.boolean().default(true),
 })
 export type Campaign = z.infer<typeof campaignSchema>
 export type CampaignRecord = Campaign & { id: string }

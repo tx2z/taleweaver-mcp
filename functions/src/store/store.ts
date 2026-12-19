@@ -133,6 +133,11 @@ export class Store {
     return data?.ownerUid === ownerUid ? { id: snapshot.id, ...data } : undefined
   }
 
+  /** Sets the campaign's `tutorial` flag. */
+  async setTutorial(campaignId: string, tutorial: boolean): Promise<void> {
+    await this.campaigns.doc(campaignId).update({ tutorial })
+  }
+
   /** Stores the campaign and its `campaign` event in one batch. */
   async createCampaign(data: Campaign): Promise<CampaignRecord> {
     const ref = this.campaigns.doc()

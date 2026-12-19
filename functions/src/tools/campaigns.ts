@@ -82,8 +82,27 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         createdAt: ctx.now(),
         currentScene: "",
         recapCount: 0,
+        tutorial: true,
       })
       return `Campaign ${gameData(campaign.name)} created (id ${campaign.id}, pack ${campaign.packId}, language ${campaign.language}).\nNext: call start_session with this campaign id.`
+    },
+  })
+
+  registerTool(server, {
+    name: "set_tutorial",
+    title: "Turn tutorial mode on or off",
+    description:
+      "Turn tutorial mode on or off for a campaign. On: the DM explains each rule the first time it appears. Off: rules are explained only when a player asks. Players can change it at any time.",
+    input: {
+      campaign_id: campaignIdField,
+      on: z.boolean().describe("true to explain rules as they come up, false to explain them only on request."),
+    },
+    run: async (args, uid) => {
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
+      await ctx.store.setTutorial(campaign.id, args.on)
+      return args.on
+        ? "Tutorial mode is on. Explain each rule the first time it appears."
+        : "Tutorial mode is off. Do not explain rules unprompted; explain one whenever a player asks."
     },
   })
 
@@ -134,7 +153,7 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         "# DM guide",
         ctx.content.dmGuide.trim(),
         "# Campaign",
-        `${gameData(campaign.name)} (id ${campaign.id}). Narrate in language: ${campaign.language}.`,
+        `${gameData(campaign.name)} (id ${campaign.id}). Narrate in language: ${campaign.language}.\n${tutorialLine(campaign.tutorial)}`,
         `Pack ${packName} (id ${pack.id}, content language: ${packLanguage}): ${summary?.premise ?? ""}`,
         `## Adventures\nAdventure hooks: lookup "${packDocId}" with section "Adventure hooks". An adventure's details: lookup its id.\n${adventures.map((adventure) => adventure.id).join(", ") || "None."}`,
         `## Recap (the whole story so far)\n${recap === undefined ? "None yet: this is the first session." : gameData(recap.summary)}`,
@@ -183,6 +202,11 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
   })
 }
 
+const tutorialLine = (on: boolean): string =>
+  on
+    ? "Tutorial mode: on. Explain each rule the first time it appears, in one or two friendly sentences, never ahead of need. Players can switch it (set_tutorial)."
+    : "Tutorial mode: off. Do not explain rules unprompted. Players can switch it (set_tutorial)."
+
 const tableViewStep = (baseUrl: string): string =>
   `On the computer connected to the TV, open ${baseUrl}, sign in with the same Google account used in this chat, open the campaign and press "Table view".`
 
@@ -197,11 +221,12 @@ function newGameSteps(baseUrl: string, packName: string): string {
   return [
     "A new game with no characters. Follow these steps in order, one question per message, addressed to a named player; wait for the answer each time. Nothing about the table is stored: remember it in the chat.",
     "1. Ask how many people play, then each player's name and age (the age only adapts your tone). The adult plays too.",
-    '2. Ask each player whether they roll physical dice or want the app to roll for them ("app dice"). Remember each choice for the session.',
-    `3. Ask whether they have a TV or screen. If yes: ${tableViewStep(baseUrl)} If not, play goes on in chat: say the HP aloud when it changes and remind each player of their key options on their turn.`,
-    '4. Create the characters one player at a time, quick build: ask "what kind of hero do you want to be?" with kid-friendly examples, then propose a complete build (species, class, background, standard array, skills, equipment, spells) explained simply. The player accepts or changes one thing; then call create_character and show the finished sheet briefly.',
-    `5. Ask whether the players will use phones. If yes: the owner opens ${baseUrl} on their own device, signs in with the same Google account, opens the campaign, presses "Create invite" ("New link" once one exists) and shows the QR; each player scans it and picks their character. Phones only show sheets, rolls and the map: rolls still go through the chat. An invite link lasts 24 hours; phones that already joined just reopen the page.`,
-    ...storyStartSteps(6, packName),
+    "2. Ask whether it is the table's first time with role-playing games. If yes: call set_tutorial with on true and tell them you will explain the rules of role-playing games as they come up. If not: call set_tutorial with on false. Either way tell them they can ask you to explain any rule at any moment.",
+    '3. Ask each player whether they roll physical dice or want the app to roll for them ("app dice"). Remember each choice for the session.',
+    `4. Ask whether they have a TV or screen. If yes: ${tableViewStep(baseUrl)} If not, play goes on in chat: say the HP aloud when it changes and remind each player of their key options on their turn.`,
+    '5. Create the characters one player at a time, quick build: ask "what kind of hero do you want to be?" with kid-friendly examples, then propose a complete build (species, class, background, standard array, skills, equipment, spells). The player accepts or changes one thing; then call create_character and show the finished sheet briefly.',
+    `6. Ask whether the players will use phones. If yes: the owner opens ${baseUrl} on their own device, signs in with the same Google account, opens the campaign, presses "Create invite" ("New link" once one exists) and shows the QR; each player scans it and picks their character. Phones only show sheets, rolls and the map: rolls still go through the chat. An invite link lasts 24 hours; phones that already joined just reopen the page.`,
+    ...storyStartSteps(7, packName),
   ].join("\n")
 }
 

@@ -90,6 +90,7 @@ describe("tools", () => {
         "puzzle_hint",
         "roll",
         "save_recap",
+        "set_tutorial",
         "start_session",
         "update_character",
       ].sort(),
@@ -131,6 +132,7 @@ describe("multi-user isolation", () => {
       ["list_maps", {}],
       ["map", { actions: [{ type: "load", map_id: "crystal-caves" }] }],
       ["save_recap", { summary: "x", open_threads: [], current_scene: "y" }],
+      ["set_tutorial", { on: false }],
       ["create_character", { sheet: fighter }],
     ] as const) {
       const result = await bob.call(tool, { campaign_id: campaignId, ...args })

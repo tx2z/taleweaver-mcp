@@ -1,3 +1,4 @@
+import { FieldValue } from "firebase-admin/firestore"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { cleric, fighter, halfling, rogue, wizard } from "./fixtures.js"
 import { idFrom, startHarness, type Harness, type McpSession } from "./harness.js"
@@ -114,6 +115,29 @@ describe("campaign and session start", () => {
     expect(resumedStep).toContain("who plays today")
     expect(resumedStep).toContain(`${harness.baseUrl}, the campaign, "Table view"`)
     expect(resumedStep).toContain("previously")
+  })
+
+  it("defaults tutorial mode to on and toggles it with set_tutorial", async () => {
+    expect((await ok("start_session", {})).text).toContain("Tutorial mode: on. Explain each rule the first time")
+    expect((await harness.firestore.doc(`campaigns/${campaignId}`).get()).get("tutorial")).toBe(true)
+
+    const off = await ok("set_tutorial", { on: false })
+    expect(off.text).toContain("Tutorial mode is off")
+    expect((await ok("start_session", {})).text).toContain("Tutorial mode: off. Do not explain rules unprompted.")
+
+    await ok("set_tutorial", { on: true })
+    expect((await ok("start_session", {})).text).toContain("Tutorial mode: on.")
+  })
+
+  it("asks a new table whether it is new to role-playing games", async () => {
+    const text = (await ok("start_session", {})).text
+    expect(text).toContain("first time with role-playing games")
+    expect(text).toContain("set_tutorial")
+  })
+
+  it("reads a campaign stored without the tutorial field as tutorial on", async () => {
+    await harness.firestore.doc(`campaigns/${campaignId}`).update({ tutorial: FieldValue.delete() })
+    expect((await ok("start_session", {})).text).toContain("Tutorial mode: on.")
   })
 
   it("tells list_packs callers how to continue the guided start", async () => {

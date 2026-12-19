@@ -28,6 +28,7 @@ const campaign: CampaignRecord = {
   packId: "aethermoor",
   name: "The Lost Crown",
   language: "en",
+  tutorial: true,
   createdAt: "2026-12-01T10:00:00.000Z",
   currentScene: "The group rests at the mill.",
   recapCount: 1,
