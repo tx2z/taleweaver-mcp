@@ -34,7 +34,7 @@ const stamp = (seconds: number) => new Date(Date.UTC(2026, 11, 1, 10, 0, seconds
 const change = (
   seconds: number,
   characterName: string,
-  changes: { type: string; text: string; amount?: number; ref?: string }[],
+  changes: { type: string; text: string; amount?: number; ref?: string; name?: string }[],
 ): EventRecord => {
   n += 1
   return {
@@ -85,6 +85,15 @@ it("writes checks, rolls, changes, puzzles, map reveals and saves in the campaig
     text: "¡Borrelium sube a nivel 2!",
     tone: "critical",
   })
+  expect(
+    noticeFor(
+      change(2, "Marcurio", [
+        { type: "xp", text: "Marcurio: +100 XP (total 150); level 2 needs 300 XP (150 more)" },
+        { type: "level_up", text: "Marcurio: level 2 Fighter: Hit Point maximum +7 (now 19)" },
+      ]),
+      es,
+    )?.text,
+  ).toBe("Marcurio gana +100 XP; ¡Marcurio sube a nivel 2!")
   expect(noticeFor(change(2, "Ponpello", [{ type: "heal", text: "x", amount: 6 }]), en)?.text).toBe("Ponpello +6 HP")
   const puzzle = { id: "p", type: "puzzle", createdAt: stamp(3), payload: { puzzleId: "a", action: "attempt_correct" } }
   expect(noticeFor(puzzle as EventRecord, es)).toEqual({ text: "Acertijo a: respuesta correcta", tone: "success" })
@@ -153,4 +162,32 @@ it("names a revealed zone with the given resolver", () => {
   expect(noticeFor(reveal as EventRecord, es, (zone) => (zone === "Garden" ? "Jardín" : zone))?.text).toBe(
     "Nueva zona: Jardín, Well",
   )
+})
+
+it("names an item change by its stored name, translating SRD names and variants and keeping the others", () => {
+  const text = (changes: Parameters<typeof change>[2]) => noticeFor(change(2, "Borrelium", changes), es)?.text
+  expect(text([{ type: "item_add", text: "x", name: "Cuerda" }])).toBe("Borrelium recibe Cuerda")
+  expect(text([{ type: "item_add", text: "x", ref: "arcane-focus", name: "Arcane Focus (quarterstaff)" }])).toBe(
+    "Borrelium recibe Foco arcano (bastón)",
+  )
+  expect(text([{ type: "equip", text: "x", ref: "longsword", name: "Longsword" }])).toBe(
+    "Borrelium se equipa Espada larga",
+  )
+})
+
+it("reads the English text of old item and condition changes that carry no structured fields", () => {
+  const old = (type: string, body: string) =>
+    noticeFor(change(2, "Borrelium", [{ type, text: `Borrelium: ${body}` }]), es)?.text
+  expect(old("item_add", "added 1 Trozo de sello roto")).toBe("Borrelium recibe Trozo de sello roto")
+  expect(old("item_add", "added 2 Longsword (now 3)")).toBe("Borrelium recibe Espada larga")
+  expect(old("item_remove", "removed 1 Rope (2 left)")).toBe("Borrelium pierde Cuerda")
+  expect(old("equip", "equipped Shield")).toBe("Borrelium se equipa Escudo")
+  expect(old("unequip", "unequipped Shield")).toBe("Borrelium guarda Escudo")
+  expect(old("attune", "attuned to Cloak of Elvenkind")).toBe("Borrelium se sintoniza con Capa élfica")
+  expect(old("unattune", "ended attunement with Cloak of Elvenkind")).toBe(
+    "Borrelium deja de estar sintonizado con Capa élfica",
+  )
+  expect(old("condition_add", "gained poisoned")).toBe("Borrelium sufre envenenado")
+  expect(old("condition_remove", "lost poisoned")).toBe("Borrelium deja de sufrir envenenado")
+  expect(old("condition_add", "already has poisoned")).toBe("Borrelium: already has poisoned")
 })

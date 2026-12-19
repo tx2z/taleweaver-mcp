@@ -34,12 +34,14 @@ export function D20Die({
       className={`${className} shrink-0 ${rolling ? "motion-safe:animate-d20-roll" : animate ? "motion-safe:animate-d20" : ""} ${glow}`}
     >
       <polygon points="32,2 58,17 58,47 32,62 6,47 6,17" className="fill-secondary stroke-foreground" strokeWidth="3" />
-      <polygon points="32,12 50,43 14,43" className="fill-none stroke-foreground" strokeWidth="2" />
+      <polygon points="32,12 50,43 14,43" className="fill-background stroke-foreground/50" strokeWidth="2" />
       <text
         x="32"
         y="38"
         textAnchor="middle"
-        className="fill-foreground font-pixel"
+        className="fill-[#ffd54a] stroke-background font-pixel"
+        strokeWidth="3"
+        paintOrder="stroke"
         fontSize={!rolling && face.value >= 100 ? 12 : 16}
       >
         {rolling ? "?" : face.value}

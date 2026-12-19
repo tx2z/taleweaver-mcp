@@ -45,27 +45,25 @@ function HpLine({ combatant, characters }: { combatant: Combatant; characters: r
   return (
     <li
       data-hit={hit}
-      className={`grid grid-cols-[minmax(0,7.5em)_minmax(0,1fr)] items-center gap-[0.4em] ${down ? "opacity-35" : ""} ${hit ? "motion-safe:animate-shake" : ""}`}
+      className={`grid grid-cols-[auto_minmax(0,9.5em)_4.5em_auto_auto] items-center gap-[0.4em] ${down ? "opacity-35" : ""} ${hit ? "motion-safe:animate-shake" : ""}`}
     >
-      <span className="flex items-center gap-[0.3em] leading-tight [overflow-wrap:anywhere]">
-        <Sprite tile={tokenSprite(token, characters)} />
-        <span>
-          {name}
-          {ac !== undefined && (
-            <span className="ml-[0.4em] font-pixel text-[0.6em] text-muted-foreground">
-              {t.armorClassShort} {ac}
-            </span>
-          )}
-        </span>
+      <Sprite tile={tokenSprite(token, characters)} />
+      <span className="truncate leading-tight" title={name}>
+        {name}
       </span>
-      {hp !== undefined && (
-        <span className="flex items-center gap-[0.4em]">
-          <HitPointBar current={hp.current} max={hp.max} label={t.hitPoints} className="h-[0.8em] flex-1" />
-          <span className="font-pixel text-[0.6em]">
+      {hp === undefined ? (
+        <span className="col-span-2" />
+      ) : (
+        <>
+          <HitPointBar current={hp.current} max={hp.max} label={t.hitPoints} className="h-[0.8em]" />
+          <span className="font-pixel text-[0.6em] whitespace-nowrap">
             {hp.current}/{hp.max}
           </span>
-        </span>
+        </>
       )}
+      <span className="font-pixel text-[0.6em] whitespace-nowrap text-muted-foreground">
+        {ac === undefined ? "" : `${t.armorClassShort} ${String(ac)}`}
+      </span>
     </li>
   )
 }
@@ -85,7 +83,7 @@ function Panel({
   return (
     <ul
       aria-label={label}
-      className={`absolute grid w-2/5 gap-[0.3em] border-[0.25em] bg-black/90 p-[0.4em] text-[0.85em] ${className}`}
+      className={`absolute grid w-max max-w-[48%] gap-[0.3em] border-[0.25em] bg-black/90 p-[0.4em] text-[0.85em] ${className}`}
     >
       {members.map((member) => (
         <HpLine key={member.token.id} combatant={member} characters={characters} />

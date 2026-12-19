@@ -4,6 +4,7 @@ import { expect, it } from "vitest"
 import { CompactPartyCard } from "../src/components/PartyCard"
 import { RestScreen } from "../src/components/RestScreen"
 import { StringsContext, stringsFor } from "../src/lib/i18n"
+import { displayItemName } from "../src/lib/party-text"
 import { woundedFighter } from "./fixtures"
 
 const english =
@@ -25,4 +26,11 @@ it("shows no English word on the rest and scene cards of a Spanish table", () =>
   expect(text).toContain("Tomar aliento")
   expect(text).toContain("Espada a dos manos")
   expect(text).not.toMatch(english)
+})
+
+it("translates an SRD item variant on the cards", () => {
+  const t = stringsFor("es")
+  expect(displayItemName({ name: "Arcane Focus (quarterstaff)" }, t)).toBe("Foco arcano (bastón)")
+  expect(displayItemName({ name: "Book (prayers)" }, t)).toBe("Libro (oraciones)")
+  expect(displayItemName({ name: "Espada de Borrelium" }, t)).toBe("Espada de Borrelium")
 })

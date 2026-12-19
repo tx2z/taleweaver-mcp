@@ -287,3 +287,11 @@ export function featureUseName(key: string, language: string): string | undefine
   if (kind === "item") return srdItemLabel(rest.join(":"), language)
   return named(rest[rest.length - 1] ?? "", language, spellNamesEn, spellNamesEs)
 }
+
+const spellIdsByName = new Map(spells.map((spell) => [spell.name, spell.id]))
+
+/** The name of an SRD spell given its English name in a language code such as `es`; any other name is returned as it is. */
+export function localizedSpellName(name: string, language: string): string {
+  const id = spellIdsByName.get(name)
+  return id === undefined ? name : (named(id, language, spellNamesEn, spellNamesEs) ?? name)
+}

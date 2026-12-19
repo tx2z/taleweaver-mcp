@@ -5,7 +5,7 @@ import { EventFeed } from "../src/components/EventFeed"
 import * as data from "../src/lib/data"
 import type { EventRecord } from "../src/lib/data"
 import { D20Die } from "../src/components/D20Die"
-import { dieFace, eventSummary, readableEventText } from "../src/lib/feed"
+import { dieFace, eventSummary, eventText, readableEventText } from "../src/lib/feed"
 import { checkLabel, stringsFor } from "../src/lib/i18n"
 import { NoticeColumn } from "../src/components/NoticeColumn"
 import { useEvents } from "../src/lib/hooks"
@@ -261,6 +261,10 @@ it("reads attacks against AC and translates check labels, keeping unknown ones",
   expect(checkLabel("Initiative", es)).toBe("Iniciativa")
   expect(checkLabel("Wisdom check", es)).toBe("Prueba de Sabiduría")
   expect(checkLabel("Something else", es)).toBe("Something else")
+  expect(checkLabel("Shortsword attack", es)).toBe("Ataque con espada corta")
+  expect(checkLabel("Unarmed Strike attack", es)).toBe("Ataque con golpe sin armas")
+  expect(checkLabel("Fire Bolt spell attack", es)).toBe("Ataque de conjuro: Rayo de fuego")
+  expect(checkLabel("Shortsword attack", stringsFor("en"))).toBe("Shortsword attack")
   expect(stringsFor("pt-BR").hitPointsShort).toBe("HP")
   expect(stringsFor("es-MX").hitPointsShort).toBe("PG")
 })
@@ -354,4 +358,25 @@ it("reveals a live roll in stages on the roll feed too", () => {
   })
   expect(screen.getByRole("img", { name: "d20 showing 5" })).toBeInTheDocument()
   vi.useRealTimers()
+})
+
+it("writes the lines of a map event in the campaign language and keeps unknown ones", () => {
+  const map = (text: string): EventRecord => ({ id: "m1", type: "map", createdAt: stamp(1), payload: { text } })
+  const es = stringsFor("es")
+  expect(eventText(map("Lyra moved to 3,4 (2 squares, dash); reveals Garden"), es)).toBe(
+    "Lyra se mueve a 3,4 (2 casillas, carrera); descubre Garden",
+  )
+  expect(eventText(map("Spider takes 5 damage; Goblin defeated"), es)).toBe(
+    "Spider recibe 5 de daño; Goblin cae derrotado",
+  )
+  expect(eventText(map("Combat: Lyra, Spider"), es)).toBe("Combate: Lyra, Spider")
+  expect(eventText(map("Lyra moved out of sight"), es)).toBe("Lyra se pierde de vista")
+  expect(eventText(map("Spider regains 3 HP"), es)).toBe("Spider recupera 3 PG")
+  expect(eventText(map("Spider (t2) placed at 1,1"), es)).toBe("Spider entra en el mapa en 1,1")
+  expect(eventText(map("Spider removed"), es)).toBe("Spider sale del mapa")
+  expect(eventText(map("Garden revealed"), es)).toBe("Nueva zona: Garden")
+  expect(eventText(map("Something new"), es)).toBe("Something new")
+  expect(eventText(map("Lyra moved to 3,4 (1 square); reveals Garden"), stringsFor("en"))).toBe(
+    "Lyra moved to 3,4 (1 square); reveals Garden",
+  )
 })

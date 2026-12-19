@@ -50,7 +50,9 @@ export const reasonField = z
   .trim()
   .max(200, "reason must be at most 200 characters: shorten it.")
   .optional()
-  .describe("What the roll is for. It is shown to the players on the web: never put secrets in it.")
+  .describe(
+    "What the roll is for, in the campaign language. It is shown to the players on the web: never put secrets in it.",
+  )
 
 const uidSchema = z.string().min(1)
 

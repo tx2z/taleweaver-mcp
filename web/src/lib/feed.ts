@@ -1,4 +1,5 @@
 import { formatBreakdown, type D20Breakdown, type DiceBreakdown, type EventData } from "@taleweaver/core"
+import { mapEventText } from "@/lib/map-text"
 import { abilityName, checkLabel, conditionName, stringsFor, type Strings } from "@/lib/i18n"
 
 const english = stringsFor("en")
@@ -154,7 +155,7 @@ export function eventText(event: EventData, t: Strings = english): string {
     case "recap":
       return t.sessionSaved
     case "map":
-      return event.payload.text
+      return mapEventText(event.payload.text, t)
   }
 }
 

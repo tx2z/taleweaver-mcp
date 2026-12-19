@@ -1,4 +1,4 @@
-import { featureUseName, itemName, srdItemName, type DerivedSheet, type InventoryEntry } from "@taleweaver/core"
+import { featureUseName, localizedItemName, type DerivedSheet, type InventoryEntry } from "@taleweaver/core"
 import type { Strings } from "@/lib/i18n"
 
 /** The active conditions of a character, with Exhaustion as `exhaustion N` when it has a level. */
@@ -12,10 +12,8 @@ export const hitPointsLine = ({ current, max, temp }: DerivedSheet["hitPoints"],
   `${t.hitPointsShort} ${String(current)}/${String(max)}${temp > 0 ? ` (+${String(temp)} ${t.temporary})` : ""}`
 
 /** The name of an inventory item in the language of `t`; an item the DM renamed keeps its name. */
-export function displayItemName(item: Pick<InventoryEntry, "id" | "name" | "srd">, t: Strings): string {
-  const srdId = item.srd ?? item.id
-  return item.name === srdItemName(srdId) ? itemName(srdId, t.language, item.name) : item.name
-}
+export const displayItemName = (item: Pick<InventoryEntry, "name">, t: Strings): string =>
+  localizedItemName(item.name, t.language)
 
 /** A resource a character can still spend: a spell slot level or a limited-use feature, with the uses left of `max`. */
 export interface Resource {

@@ -1,4 +1,4 @@
-import { featureUseName, srdItemLabel, type EventData, type EventRecord } from "@taleweaver/core"
+import { featureUseName, localizedItemName, srdItemLabel, type EventData, type EventRecord } from "@taleweaver/core"
 import { checkLabel, conditionName, type Strings } from "@/lib/i18n"
 import { eventText, outcomeMark, rollTone, type RollTone } from "@/lib/feed"
 
@@ -21,12 +21,40 @@ const identity = (value: string): string => value
 /** Party XP gains with the same amount closer together than this are one notice. */
 const XP_GROUP_MS = 3000
 
+/** The English texts the server wrote for changes before they carried structured fields; the capture is the item or condition. */
+const legacyText: Partial<Record<Change["type"], RegExp>> = {
+  item_add: /^added \d+ (.+?)(?: \(now \d+\))?$/,
+  item_remove: /^removed \d+ (.+?)(?: \(\d+ left\))?$/,
+  equip: /^equipped (.+)$/,
+  unequip: /^unequipped (.+)$/,
+  attune: /^attuned to (.+)$/,
+  unattune: /^ended attunement with (.+)$/,
+  condition_add: /^gained ([a-z-]+)$/,
+  condition_remove: /^lost ([a-z-]+)$/,
+  xp: /^\+(\d+) XP /,
+  level_up: /^level (\d+) /,
+}
+
+/** What a change without structured fields names, read from its stored text (`Lyra: added 1 Rope`). */
+function legacyCapture(characterName: string, change: Change): string | undefined {
+  const prefix = `${characterName}: `
+  const text = change.text.startsWith(prefix) ? change.text.slice(prefix.length) : change.text
+  return legacyText[change.type]?.exec(text)?.[1]
+}
+
 /** The notice of one change; a change without the structured fields of its type, or naming something outside the rules, keeps its stored text. */
 function changeNotice(name: string, change: Change, t: Strings): Notice {
   const { amount, ref } = change
   const n = t.notice
   const fallback: Notice = { text: change.text }
-  const item = ref === undefined ? undefined : srdItemLabel(ref, t.language)
+  const captured = legacyCapture(name, change)
+  const item =
+    change.name !== undefined
+      ? localizedItemName(change.name, t.language)
+      : (ref === undefined ? undefined : srdItemLabel(ref, t.language)) ??
+        (captured === undefined ? undefined : localizedItemName(captured, t.language))
+  const condition = ref ?? captured
+  const count = amount ?? (captured === undefined ? undefined : Number(captured))
   const feature = ref === undefined ? undefined : featureUseName(ref, t.language)
   switch (change.type) {
     case "damage":
@@ -36,14 +64,14 @@ function changeNotice(name: string, change: Change, t: Strings): Notice {
     case "temp_hp":
       return amount !== undefined && amount > 0 ? { text: n.tempHp(name, amount) } : fallback
     case "xp":
-      return amount === undefined ? fallback : { text: n.xp(name, amount) }
+      return count === undefined ? fallback : { text: n.xp(name, count) }
     case "coins":
       if (amount === undefined) return fallback
       return { text: amount > 0 ? n.coinsGained(name, amount) : n.coinsSpent(name, -amount) }
     case "condition_add":
-      return ref === undefined ? fallback : { text: n.conditionAdded(name, conditionName(ref, t)) }
+      return condition === undefined ? fallback : { text: n.conditionAdded(name, conditionName(condition, t)) }
     case "condition_remove":
-      return ref === undefined ? fallback : { text: n.conditionRemoved(name, conditionName(ref, t)) }
+      return condition === undefined ? fallback : { text: n.conditionRemoved(name, conditionName(condition, t)) }
     case "exhaustion":
       return amount === undefined ? fallback : { text: n.exhaustion(name, amount) }
     case "item_add":
@@ -59,7 +87,7 @@ function changeNotice(name: string, change: Change, t: Strings): Notice {
     case "unattune":
       return item === undefined ? fallback : { text: n.itemUnattuned(name, item) }
     case "level_up":
-      return amount === undefined ? fallback : { text: n.levelUp(name, amount), tone: "critical" }
+      return count === undefined ? fallback : { text: n.levelUp(name, count), tone: "critical" }
     case "use_feature":
       return feature === undefined ? fallback : { text: n.featureUsed(name, feature) }
     case "restore_feature":

@@ -37,6 +37,8 @@ export const changeSummarySchema = z.object({
   amount: z.int().optional(),
   /** What changed: a condition, item or feature id, or the outcome of a death save. */
   ref: z.string().optional(),
+  /** The item's name as stored on the sheet, for item changes. */
+  name: z.string().optional(),
 })
 export type ChangeSummary = z.infer<typeof changeSummarySchema>
 

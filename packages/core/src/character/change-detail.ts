@@ -4,11 +4,13 @@ import { deathSaveTarget, type CharacterSheet } from "./sheet.js"
 
 /**
  * The structured fields of a change summary: `amount` is a signed HP, XP or gold value, or the new Exhaustion level,
- * character level or spell slot level; `ref` names what changed (a condition, SRD item or feature id, or a death save outcome).
+ * character level or spell slot level; `ref` names what changed (a condition, SRD item or feature id, or a death save outcome);
+ * `name` is the item's name as stored on the sheet.
  */
 export interface ChangeDetail {
   amount?: number
   ref?: string
+  name?: string
 }
 
 const hitPoints = (sheet: CharacterSheet): number => sheet.hp.current + sheet.hp.temp
@@ -22,7 +24,8 @@ function srdRef(sheet: CharacterSheet, id: string): string | undefined {
 
 const itemRef = (sheet: CharacterSheet, id: string): ChangeDetail => {
   const ref = srdRef(sheet, id)
-  return ref === undefined ? {} : { ref }
+  const entry = sheet.inventory.find((candidate) => candidate.id === id)
+  return { ...(ref === undefined ? {} : { ref }), ...(entry === undefined ? {} : { name: entry.name }) }
 }
 
 /** How a death save went: `revived` (natural 20), `dead`, `stable`, `failure` or `success`. */

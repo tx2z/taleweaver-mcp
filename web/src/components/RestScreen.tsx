@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react"
 import {
   characterClassName,
   deriveSheet,
@@ -16,12 +17,59 @@ import { useStrings } from "@/lib/i18n"
 import { conditionsOf, displayItemName, hitPointsLine, resourcesOf } from "@/lib/party-text"
 import { portrait } from "@/lib/sprites"
 
-const MAX_ITEMS = 8
 const FEET_PER_SQUARE = 5
 
 const pips = (remaining: number, max: number): string => "●".repeat(remaining) + "○".repeat(max - remaining)
 
 const itemRank = (item: CharacterSheet["inventory"][number]): number => (item.equipped ? 0 : isStoryItem(item) ? 1 : 2)
+
+/** The inventory, as many lines as fit in the height left to it; "+N more" stands for the ones that do not. */
+function Inventory({ items }: { items: CharacterSheet["inventory"] }) {
+  const t = useStrings()
+  const list = useRef<HTMLUListElement>(null)
+  const [fit, setFit] = useState(items.length)
+  useLayoutEffect(() => {
+    const element = list.current
+    const first = element?.firstElementChild
+    if (element === null || !(first instanceof HTMLElement)) return
+    const measure = () => {
+      if (first.offsetHeight === 0) return
+      const gap = parseFloat(getComputedStyle(element).rowGap) || 0
+      const lines = Math.floor((element.clientHeight + gap) / (first.offsetHeight + gap))
+      setFit(lines >= items.length ? items.length : Math.max(0, lines - 1))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+    }
+  }, [items.length])
+  return (
+    <section aria-label={t.carries} className="flex min-h-0 flex-1 flex-col">
+      <h3 className="mb-[0.3em] text-[0.62em] text-muted-foreground">{t.carries}</h3>
+      <ul
+        ref={list}
+        aria-label={t.inventoryLabel}
+        className="grid min-h-0 flex-1 content-start gap-[0.12em] overflow-hidden text-[0.85em]"
+      >
+        {items.slice(0, fit).map((item) => (
+          <li
+            key={item.id}
+            className={`truncate ${isStoryItem(item) ? "text-yellow-300" : ""}`}
+            title={isStoryItem(item) ? t.storyItem : undefined}
+          >
+            {isStoryItem(item) ? "★ " : ""}
+            {displayItemName(item, t)}
+            {item.quantity > 1 ? ` ×${String(item.quantity)}` : ""}
+            {item.equipped && <span className="text-accent"> ⬩ {t.equipped}</span>}
+          </li>
+        ))}
+        {items.length > fit && <li className="text-muted-foreground">{t.moreItems(items.length - fit)}</li>}
+      </ul>
+    </section>
+  )
+}
 
 /** One character in full: who, Hit Points, AC, initiative, speed, what they can still use, what they carry and their gold. */
 function RestCard({ sheet }: { sheet: CharacterSheet }) {
@@ -76,28 +124,7 @@ function RestCard({ sheet }: { sheet: CharacterSheet }) {
           </ul>
         </section>
       )}
-      {items.length > 0 && (
-        <section aria-label={t.carries} className="min-h-0">
-          <h3 className="mb-[0.3em] text-[0.62em] text-muted-foreground">{t.carries}</h3>
-          <ul aria-label={t.inventoryLabel} className="grid gap-[0.12em] text-[0.85em]">
-            {items.slice(0, MAX_ITEMS).map((item) => (
-              <li
-                key={item.id}
-                className={isStoryItem(item) ? "text-yellow-300" : ""}
-                title={isStoryItem(item) ? t.storyItem : undefined}
-              >
-                {isStoryItem(item) ? "★ " : ""}
-                {displayItemName(item, t)}
-                {item.quantity > 1 ? ` ×${String(item.quantity)}` : ""}
-                {item.equipped && <span className="text-accent"> ⬩ {t.equipped}</span>}
-              </li>
-            ))}
-            {items.length > MAX_ITEMS && (
-              <li className="text-muted-foreground">{t.moreItems(items.length - MAX_ITEMS)}</li>
-            )}
-          </ul>
-        </section>
-      )}
+      {items.length > 0 && <Inventory items={items} />}
       <p className="mt-auto font-semibold text-accent">{t.gold(sheet.coins.gp)}</p>
     </article>
   )

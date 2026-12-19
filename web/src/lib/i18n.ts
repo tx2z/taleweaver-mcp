@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react"
-import type { AbilityId } from "@taleweaver/core"
+import { localizedItemName, localizedSpellName, type AbilityId } from "@taleweaver/core"
 
 /** Texts of the table screen in one language; the English dictionary is the fallback for any other language. */
 export interface Strings {
@@ -119,6 +119,21 @@ export interface Strings {
     skillCheck: (ability: string, skill: string) => string
     attack: (name: string) => string
     spellAttack: (name: string) => string
+    unarmedStrike: string
+  }
+  /** Lines of a map event as the server writes them in English, in the campaign language. */
+  mapLines: {
+    moved: (name: string, cell: string, squares: number, notes: string[]) => string
+    movedOutOfSight: (name: string) => string
+    placed: (name: string, cell: string) => string
+    reveals: (zones: string) => string
+    takesDamage: (name: string, amount: number) => string
+    defeated: (name: string) => string
+    regains: (name: string, amount: number) => string
+    combat: (names: string) => string
+    removed: (name: string) => string
+    /** A movement note the server writes (`dash`, `crawling`). */
+    notes: Record<string, string>
   }
 }
 
@@ -249,6 +264,20 @@ const en: Strings = {
     skillCheck: (ability, skill) => `${ability} (${skill}) check`,
     attack: (name) => `${name} attack`,
     spellAttack: (name) => `${name} spell attack`,
+    unarmedStrike: "Unarmed Strike",
+  },
+  mapLines: {
+    moved: (name, cell, squares, notes) =>
+      `${name} moved to ${cell} (${String(squares)} square${squares === 1 ? "" : "s"}${notes.map((note) => `, ${note}`).join("")})`,
+    movedOutOfSight: (name) => `${name} moved out of sight`,
+    placed: (name, cell) => `${name} placed at ${cell}`,
+    reveals: (zones) => `reveals ${zones}`,
+    takesDamage: (name, amount) => `${name} takes ${String(amount)} damage`,
+    defeated: (name) => `${name} defeated`,
+    regains: (name, amount) => `${name} regains ${String(amount)} HP`,
+    combat: (names) => `Combat: ${names}`,
+    removed: (name) => `${name} removed`,
+    notes: { dash: "dash", crawling: "crawling" },
   },
 }
 
@@ -412,8 +441,22 @@ const es: Strings = {
     save: (ability) => `Salvación de ${ability}`,
     check: (ability) => `Prueba de ${ability}`,
     skillCheck: (ability, skill) => `${skill} (${ability})`,
-    attack: (name) => `Ataque con ${name}`,
+    attack: (name) => `Ataque con ${name.toLowerCase()}`,
     spellAttack: (name) => `Ataque de conjuro: ${name}`,
+    unarmedStrike: "Golpe sin armas",
+  },
+  mapLines: {
+    moved: (name, cell, squares, notes) =>
+      `${name} se mueve a ${cell} (${String(squares)} casilla${squares === 1 ? "" : "s"}${notes.map((note) => `, ${note}`).join("")})`,
+    movedOutOfSight: (name) => `${name} se pierde de vista`,
+    placed: (name, cell) => `${name} entra en el mapa en ${cell}`,
+    reveals: (zones) => `descubre ${zones}`,
+    takesDamage: (name, amount) => `${name} recibe ${String(amount)} de daño`,
+    defeated: (name) => `${name} cae derrotado`,
+    regains: (name, amount) => `${name} recupera ${String(amount)} PG`,
+    combat: (names) => `Combate: ${names}`,
+    removed: (name) => `${name} sale del mapa`,
+    notes: { dash: "carrera", crawling: "a rastras" },
   },
 }
 
@@ -452,9 +495,11 @@ export function checkLabel(label: string, t: Strings): string {
   const save = /^(.+) saving throw$/.exec(label)?.[1]
   if (save !== undefined) return t.checkLabels.save(ability(save))
   const spell = /^(.+) spell attack$/.exec(label)?.[1]
-  if (spell !== undefined) return t.checkLabels.spellAttack(spell)
+  if (spell !== undefined) return t.checkLabels.spellAttack(localizedSpellName(spell, t.language))
   const attack = /^(.+) attack$/.exec(label)?.[1]
-  if (attack !== undefined) return t.checkLabels.attack(attack)
+  if (attack !== undefined) {
+    return t.checkLabels.attack(attack === "Unarmed Strike" ? t.checkLabels.unarmedStrike : localizedItemName(attack, t.language))
+  }
   const specific = /^(\S+) \((.+)\) check$/.exec(label)
   if (specific?.[1] !== undefined && specific[2] !== undefined) {
     return t.checkLabels.skillCheck(ability(specific[1]), t.skills[specific[2]] ?? specific[2])

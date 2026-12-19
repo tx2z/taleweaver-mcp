@@ -553,6 +553,14 @@ describe("applyChanges: structured detail", () => {
     expect(detail(fighter, { type: "short_rest", hitDice: 0 })).toEqual({ amount: undefined, ref: undefined })
   })
 
+  it("gives the stored name of an item change, with its SRD id only for an item that still has its SRD name", () => {
+    const [custom] = run(fighter, [{ type: "item_add", id: "borrelium-rope", name: "Cuerda" }]).applied
+    expect(custom).toMatchObject({ name: "Cuerda" })
+    expect(custom?.ref).toBeUndefined()
+    const [srd] = run(fighter, [{ type: "item_add", id: "rope" }]).applied
+    expect(srd).toMatchObject({ ref: "rope", name: "Rope" })
+  })
+
   it("names the new level of a level up", () => {
     expect(run(fighter, [{ type: "xp", amount: 300 }]).sheet.level).toBe(1)
     const ready = run(fighter, [{ type: "xp", amount: 300 }]).sheet

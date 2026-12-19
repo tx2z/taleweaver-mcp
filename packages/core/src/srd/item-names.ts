@@ -136,3 +136,26 @@ export function srdItemLabel(id: string, language: string): string | undefined {
 export function itemName(id: string, language: string, fallback: string): string {
   return language.split("-")[0] === "es" ? (itemNamesEs[id] ?? fallback) : fallback
 }
+
+/** Spanish words of the `detail` that picks a variant of a starting item, such as `Arcane Focus (quarterstaff)`. */
+export const itemDetailsEs: Readonly<Record<string, string>> = {
+  quarterstaff: "bastón",
+  prayers: "oraciones",
+  history: "historia",
+}
+
+const srdItemIdsByName = new Map(srdItems.map((item) => [item.name, item.id]))
+
+/**
+ * The name of an item as stored on a sheet in a language code such as `es`: an SRD name, or an SRD name with a
+ * parenthesised variant (`Arcane Focus (quarterstaff)`), is translated; any other name is returned as it is.
+ */
+export function localizedItemName(name: string, language: string): string {
+  const exact = srdItemIdsByName.get(name)
+  if (exact !== undefined) return itemName(exact, language, name)
+  const variant = /^(.+) \((.+)\)$/.exec(name)
+  const baseId = variant?.[1] === undefined ? undefined : srdItemIdsByName.get(variant[1])
+  if (baseId === undefined || variant?.[1] === undefined || variant[2] === undefined) return name
+  const detail = language.split("-")[0] === "es" ? (itemDetailsEs[variant[2]] ?? variant[2]) : variant[2]
+  return `${itemName(baseId, language, variant[1])} (${detail})`
+}
