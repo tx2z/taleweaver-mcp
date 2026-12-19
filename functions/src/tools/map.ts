@@ -245,7 +245,7 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
         const counts = new Map<string, number>()
         for (const { creature } of map.creatureSpawns) counts.set(creature, (counts.get(creature) ?? 0) + 1)
         const spawns = [...counts].map(([creature, count]) => `${creature} x${String(count)}`).join(", ")
-        return `- ${id}: ${sizeOf(map)}; zones: ${map.zones.map((zone) => zone.name).join(", ")}; creature spawns: ${spawns || "none"}`
+        return `- ${id}${id.endsWith("-world") ? " (world map)" : ""}: ${sizeOf(map)}; zones: ${map.zones.map((zone) => zone.name).join(", ")}; creature spawns: ${spawns || "none"}`
       })
       return `Maps:\n${lines.join("\n")}\nNext: call map with a load action.`
     },

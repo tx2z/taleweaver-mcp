@@ -52,6 +52,8 @@ describe("list_maps", () => {
     expect(result.text).toContain("- crystal-caves: 30x24; zones: Cave Mouth, Echo Chamber")
     expect(result.text).toContain("creature spawns: crystal-spiders x4")
     expect(result.text).toContain("sunken-temple")
+    expect(result.text).toContain("- aethermoor-world (world map): 30x24; zones: Floating Gardens")
+    expect(result.text).toContain("whispering-woods: 30x24")
   })
 })
 
@@ -81,7 +83,7 @@ describe("map", () => {
   it("refuses an unknown map and lists the ones available", async () => {
     const result = await map([{ type: "load", map_id: "nowhere" }])
     expect(result.isError).toBe(true)
-    expect(result.text).toContain("Maps in this pack: crystal-caves")
+    expect(result.text).toContain("Maps in this pack: aethermoor-world, crystal-caves")
   })
 
   it("moves a token within its speed, reveals the zone it enters and logs it", async () => {
