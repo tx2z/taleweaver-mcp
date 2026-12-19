@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/8bit/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/8bit/card"
 import { Sprite } from "@/components/Sprite"
+import { conditionName, useStrings, type Strings } from "@/lib/i18n"
 import { classIcon, conditionIcon, portrait } from "@/lib/sprites"
 
 const MAX_ATTACKS = 3
@@ -111,41 +112,86 @@ export function CollapsedPartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
+const hitPointsLine = ({ current, max, temp }: DerivedSheet["hitPoints"], t: Strings): string =>
+  `${t.hitPointsShort} ${String(current)}/${String(max)}${temp > 0 ? ` (+${String(temp)} ${t.temporary})` : ""}`
+
+/** Spell slots left per level and limited feature uses left, e.g. `1: 2/3 · 2: 0/1 · Second Wind 1/1`. */
+function resourcesText(derived: DerivedSheet): string {
+  const slots = (derived.spellcasting?.slots ?? [])
+    .filter((slot) => slot.max > 0)
+    .map((slot) => `${String(slot.level)}: ${String(slot.remaining)}/${String(slot.max)}`)
+  const uses = derived.featureUses
+    .filter((use) => use.max > 0)
+    .map((use) => `${use.name} ${String(use.remaining)}/${String(use.max)}`)
+  return [...slots, ...uses].join(" · ")
+}
+
 /**
- * A party member for the table screen. It sizes itself from its parent, which must declare `container-type: size`;
- * AC and conditions are left out when that parent is short.
+ * A party member for the table screen: portrait, full name, Hit Points, AC, conditions, spell slots and limited uses
+ * left, and the inventory. It sizes itself from its parent, which must declare `container-type: size`; the resources
+ * and inventory are left out when that parent is short.
  */
 export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
+  const t = useStrings()
   const result = deriveSheet(sheet)
   const derived = result.ok ? result.value : undefined
+  const resources = derived === undefined ? "" : resourcesText(derived)
+  const conditions = derived === undefined ? [] : conditionsOf(derived)
   return (
-    <div className="flex size-full min-w-0 items-center gap-[3cqmin] overflow-hidden border-4 border-foreground bg-card p-[3cqmin]">
+    <div className="flex size-full min-w-0 items-start gap-[3cqmin] overflow-hidden border-4 border-foreground bg-card p-[3cqmin]">
       {derived !== undefined && (
-        <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[clamp(2em,60cqh,6em)]" />
+        <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[clamp(2em,35cqh,6em)]" />
       )}
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-[3cqh]">
-        <p className="truncate font-pixel text-[clamp(0.8em,13cqh,1.6em)]">{sheet.name}</p>
+      <div className="flex size-full min-w-0 flex-1 flex-col gap-[0.35em] overflow-hidden">
+        <p className="line-clamp-2 font-pixel text-[clamp(0.7em,9cqh,1.3em)] leading-tight">{sheet.name}</p>
         {derived === undefined ? (
-          <p className="truncate">This sheet cannot be shown.</p>
+          <p className="truncate">{t.sheetUnavailable}</p>
         ) : (
           <>
             <HitPointBar
               current={derived.hitPoints.current}
               max={derived.hitPoints.max}
-              className="h-[clamp(0.6em,9cqh,1.6em)]"
+              label={t.hitPoints}
+              className="h-[clamp(0.6em,7cqh,1.4em)] shrink-0"
             />
-            <p className="truncate font-pixel text-[clamp(0.7em,10cqh,1.3em)]">{hitPointsText(derived.hitPoints)}</p>
-            <div className="flex items-center gap-[0.6em] text-[clamp(1em,10cqh,1.5em)] [@container(max-height:7em)]:hidden">
-              <span className="shrink-0">
-                AC <span className="font-pixel">{derived.armorClass.total}</span>
+            <p className="flex flex-wrap gap-x-[0.8em] font-pixel text-[clamp(0.7em,8cqh,1.2em)]">
+              <span>{hitPointsLine(derived.hitPoints, t)}</span>
+              <span>
+                {t.armorClassShort} {derived.armorClass.total}
               </span>
-              <ul aria-label="Conditions" className="flex min-w-0 gap-[0.3em] overflow-hidden">
-                {conditionsOf(derived).map((condition) => (
-                  <li key={condition} title={condition}>
+            </p>
+            {conditions.length > 0 && (
+              <ul aria-label={t.conditionsLabel} className="flex flex-wrap gap-[0.4em]">
+                {conditions.map((condition) => (
+                  <li key={condition} className="flex items-center gap-[0.2em]">
                     <Sprite tile={conditionIcon(condition)} size="size-[1.2em]" />
+                    {condition.startsWith("exhaustion ")
+                      ? t.exhaustion(Number(condition.slice(11)))
+                      : conditionName(condition, t)}
                   </li>
                 ))}
               </ul>
+            )}
+            <div className="flex min-h-0 flex-1 flex-col gap-[0.35em] overflow-hidden text-[clamp(0.8em,6.5cqh,1.1em)] leading-tight [@container(max-height:9em)]:hidden">
+              {resources !== "" && <p aria-label={t.spellSlots}>{resources}</p>}
+              {sheet.inventory.length > 0 && (
+                <ul
+                  aria-label={t.inventoryLabel}
+                  className="flex min-h-0 flex-1 flex-wrap content-start gap-x-[0.8em] overflow-hidden text-muted-foreground"
+                >
+                  {sheet.inventory.map((item) => (
+                    <li
+                      key={item.id}
+                      className={item.equipped ? "text-foreground" : ""}
+                      title={item.equipped ? t.equipped : undefined}
+                    >
+                      {item.equipped ? "* " : ""}
+                      {item.name}
+                      {item.quantity > 1 ? ` x${String(item.quantity)}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </>
         )}
@@ -154,12 +200,22 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-function HitPointBar({ current, max, className = "h-4" }: { current: number; max: number; className?: string }) {
+function HitPointBar({
+  current,
+  max,
+  label = "Hit points",
+  className = "h-4",
+}: {
+  current: number
+  max: number
+  label?: string
+  className?: string
+}) {
   const percent = max > 0 ? Math.min(100, Math.max(0, (current / max) * 100)) : 0
   return (
     <div
       role="progressbar"
-      aria-label="Hit points"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={current}

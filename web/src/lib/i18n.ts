@@ -1,0 +1,269 @@
+import { createContext, useContext } from "react"
+import type { AbilityId } from "@taleweaver/core"
+
+/** Texts of the table screen in one language; the English dictionary is the fallback for any other language. */
+export interface Strings {
+  loading: (subject: string) => string
+  loadFailed: (subject: string) => string
+  subjects: { party: string; feed: string; map: string }
+  noCharacters: string
+  noEvents: string
+  sheetUnavailable: string
+  latestEvent: string
+  previousEvents: string
+  hitPoints: string
+  hitPointsShort: string
+  temporary: string
+  armorClassShort: string
+  conditionsLabel: string
+  inventoryLabel: string
+  equipped: string
+  spellSlots: string
+  abilities: Record<AbilityId, string>
+  /** Skill names by their English name. */
+  skills: Record<string, string>
+  /** Condition names by id. */
+  conditions: Record<string, string>
+  exhaustion: (level: number) => string
+  proficiency: string
+  expertise: string
+  dieRolling: string
+  dieShowing: (value: number) => string
+  difficulty: string
+  armorClass: string
+  keepsTheHigher: (die: number) => string
+  keepsTheLower: (die: number) => string
+  rerolled: string
+  criticalDice: string
+  naturalCritical: string
+  naturalOne: string
+  droppedDice: string
+  rolling: string
+  autoFail: string
+  autoFailShort: string
+  campaignStarted: (name: string) => string
+  sessionSaved: string
+  puzzle: (id: string) => string
+  puzzleActions: Record<"attempt_correct" | "attempt_incorrect" | "hint_revealed" | "hint_withheld", string>
+  hintNumber: (n: number) => string
+  checkLabels: {
+    initiative: string
+    save: (ability: string) => string
+    check: (ability: string) => string
+    skillCheck: (ability: string, skill: string) => string
+    attack: (name: string) => string
+    spellAttack: (name: string) => string
+  }
+}
+
+const en: Strings = {
+  loading: (subject) => `Loading ${subject}...`,
+  loadFailed: (subject) => `${subject.charAt(0).toUpperCase() + subject.slice(1)} could not be loaded.`,
+  subjects: { party: "the party", feed: "the feed", map: "the map" },
+  noCharacters: "No characters yet.",
+  noEvents: "Nothing has happened yet.",
+  sheetUnavailable: "This sheet cannot be shown.",
+  latestEvent: "Latest event",
+  previousEvents: "Previous events",
+  hitPoints: "Hit points",
+  hitPointsShort: "HP",
+  temporary: "temp",
+  armorClassShort: "AC",
+  conditionsLabel: "Conditions",
+  inventoryLabel: "Inventory",
+  equipped: "equipped",
+  spellSlots: "Spell slots",
+  abilities: {
+    str: "Strength",
+    dex: "Dexterity",
+    con: "Constitution",
+    int: "Intelligence",
+    wis: "Wisdom",
+    cha: "Charisma",
+  },
+  skills: {},
+  conditions: {},
+  exhaustion: (level) => `exhaustion ${String(level)}`,
+  proficiency: "proficiency",
+  expertise: "expertise",
+  dieRolling: "d20 rolling",
+  dieShowing: (value) => `d20 showing ${String(value)}`,
+  difficulty: "difficulty",
+  armorClass: "AC",
+  keepsTheHigher: (die) => `keeps the ${String(die)}`,
+  keepsTheLower: (die) => `keeps the ${String(die)}`,
+  rerolled: "rerolled a 1",
+  criticalDice: "critical: dice doubled",
+  naturalCritical: "natural 20!",
+  naturalOne: "natural 1",
+  droppedDice: "does not count",
+  rolling: "Rolling",
+  autoFail: "automatic failure",
+  autoFailShort: "auto-fail",
+  campaignStarted: (name) => `Campaign "${name}" started`,
+  sessionSaved: "Session saved",
+  puzzle: (id) => `Puzzle ${id}`,
+  puzzleActions: {
+    attempt_correct: "answered correctly",
+    attempt_incorrect: "wrong answer",
+    hint_revealed: "hint revealed",
+    hint_withheld: "hint withheld",
+  },
+  hintNumber: (n) => `hint ${String(n)}`,
+  checkLabels: {
+    initiative: "Initiative",
+    save: (ability) => `${ability} saving throw`,
+    check: (ability) => `${ability} check`,
+    skillCheck: (ability, skill) => `${ability} (${skill}) check`,
+    attack: (name) => `${name} attack`,
+    spellAttack: (name) => `${name} spell attack`,
+  },
+}
+
+const es: Strings = {
+  loading: (subject) => `Cargando ${subject}...`,
+  loadFailed: (subject) => `No se pudo cargar ${subject}.`,
+  subjects: { party: "el grupo", feed: "el registro", map: "el mapa" },
+  noCharacters: "Todavía no hay personajes.",
+  noEvents: "Todavía no ha pasado nada.",
+  sheetUnavailable: "No se puede mostrar esta ficha.",
+  latestEvent: "Último suceso",
+  previousEvents: "Sucesos anteriores",
+  hitPoints: "Puntos de golpe",
+  hitPointsShort: "PG",
+  temporary: "temp.",
+  armorClassShort: "CA",
+  conditionsLabel: "Estados",
+  inventoryLabel: "Inventario",
+  equipped: "equipado",
+  spellSlots: "Espacios de conjuro",
+  abilities: {
+    str: "Fuerza",
+    dex: "Destreza",
+    con: "Constitución",
+    int: "Inteligencia",
+    wis: "Sabiduría",
+    cha: "Carisma",
+  },
+  skills: {
+    Acrobatics: "Acrobacias",
+    "Animal Handling": "Trato con animales",
+    Arcana: "Arcanos",
+    Athletics: "Atletismo",
+    Deception: "Engaño",
+    History: "Historia",
+    Insight: "Perspicacia",
+    Intimidation: "Intimidación",
+    Investigation: "Investigación",
+    Medicine: "Medicina",
+    Nature: "Naturaleza",
+    Perception: "Percepción",
+    Performance: "Interpretación",
+    Persuasion: "Persuasión",
+    Religion: "Religión",
+    "Sleight of Hand": "Juego de manos",
+    Stealth: "Sigilo",
+    Survival: "Supervivencia",
+  },
+  conditions: {
+    blinded: "Cegado",
+    charmed: "Hechizado",
+    deafened: "Ensordecido",
+    exhaustion: "Agotamiento",
+    frightened: "Asustado",
+    grappled: "Agarrado",
+    incapacitated: "Incapacitado",
+    invisible: "Invisible",
+    paralyzed: "Paralizado",
+    petrified: "Petrificado",
+    poisoned: "Envenenado",
+    prone: "Derribado",
+    restrained: "Apresado",
+    stunned: "Aturdido",
+    unconscious: "Inconsciente",
+  },
+  exhaustion: (level) => `agotamiento ${String(level)}`,
+  proficiency: "competencia",
+  expertise: "pericia",
+  dieRolling: "d20 rodando",
+  dieShowing: (value) => `d20 muestra ${String(value)}`,
+  difficulty: "dificultad",
+  armorClass: "CA",
+  keepsTheHigher: (die) => `se queda el ${String(die)}`,
+  keepsTheLower: (die) => `se queda el ${String(die)}`,
+  rerolled: "repite un 1",
+  criticalDice: "crítico: dados dobles",
+  naturalCritical: "¡20 natural!",
+  naturalOne: "1 natural",
+  droppedDice: "no cuenta",
+  rolling: "Tirando",
+  autoFail: "fallo automático",
+  autoFailShort: "fallo auto.",
+  campaignStarted: (name) => `Campaña "${name}" iniciada`,
+  sessionSaved: "Partida guardada",
+  puzzle: (id) => `Acertijo ${id}`,
+  puzzleActions: {
+    attempt_correct: "respuesta correcta",
+    attempt_incorrect: "respuesta incorrecta",
+    hint_revealed: "pista revelada",
+    hint_withheld: "pista guardada",
+  },
+  hintNumber: (n) => `pista ${String(n)}`,
+  checkLabels: {
+    initiative: "Iniciativa",
+    save: (ability) => `Salvación de ${ability}`,
+    check: (ability) => `Prueba de ${ability}`,
+    skillCheck: (ability, skill) => `${skill} (${ability})`,
+    attack: (name) => `Ataque con ${name}`,
+    spellAttack: (name) => `Ataque de conjuro: ${name}`,
+  },
+}
+
+const dictionaries: Record<string, Strings> = { en, es }
+
+/** The dictionary of a language code such as `es` or `pt-BR` (its base language counts); English when unknown. */
+export function stringsFor(language: string): Strings {
+  return dictionaries[language.split("-")[0] ?? ""] ?? en
+}
+
+export const StringsContext = createContext<Strings>(en)
+
+/** The texts of the language set by the nearest `StringsContext`; English outside the table view. */
+export const useStrings = (): Strings => useContext(StringsContext)
+
+const englishAbilityIds = new Map<string, AbilityId>(
+  Object.entries(en.abilities).map(([id, title]) => [title, id as AbilityId]),
+)
+
+/** An ability id (`str`) or its short code (`STR`) as the language's full name; other labels are kept as they are. */
+export function abilityName(label: string, t: Strings): string {
+  const id = label.toLowerCase()
+  return id in t.abilities && label.length === 3 ? t.abilities[id as AbilityId] : label
+}
+
+/**
+ * A check label as the server records it (`Dexterity (Stealth) check`, `Wisdom saving throw`, `Initiative`,
+ * `Dagger attack`) in the language of `t`; a label that matches none of those forms is kept.
+ */
+export function checkLabel(label: string, t: Strings): string {
+  const ability = (title: string): string => {
+    const id = englishAbilityIds.get(title)
+    return id === undefined ? title : t.abilities[id]
+  }
+  if (label === "Initiative") return t.checkLabels.initiative
+  const save = /^(.+) saving throw$/.exec(label)?.[1]
+  if (save !== undefined) return t.checkLabels.save(ability(save))
+  const spell = /^(.+) spell attack$/.exec(label)?.[1]
+  if (spell !== undefined) return t.checkLabels.spellAttack(spell)
+  const attack = /^(.+) attack$/.exec(label)?.[1]
+  if (attack !== undefined) return t.checkLabels.attack(attack)
+  const specific = /^(\S+) \((.+)\) check$/.exec(label)
+  if (specific?.[1] !== undefined && specific[2] !== undefined) {
+    return t.checkLabels.skillCheck(ability(specific[1]), t.skills[specific[2]] ?? specific[2])
+  }
+  const plain = /^(\S+) check$/.exec(label)?.[1]
+  return plain === undefined ? label : t.checkLabels.check(ability(plain))
+}
+
+/** A condition id as the language's name; `exhaustion N` is handled by `t.exhaustion`. */
+export const conditionName = (id: string, t: Strings): string => t.conditions[id] ?? id

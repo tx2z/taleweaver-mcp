@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import {
   NO_TILE,
   cellIndex,
@@ -13,8 +12,8 @@ import {
 import { Sprite } from "@/components/Sprite"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/card"
 import { StatusLine } from "@/components/StatusLine"
-import { useMap } from "@/lib/hooks"
-import { mapFor } from "@/lib/maps"
+import { useStrings } from "@/lib/i18n"
+import { useCampaignMap } from "@/lib/campaign-map"
 import { creatureToken, portrait } from "@/lib/sprites"
 import { tileStyle } from "@/lib/tiles"
 
@@ -25,19 +24,6 @@ function tokenSprite(token: MapToken, characters: readonly CharacterRecord[]): n
   if (token.kind === "creature") return creatureToken(token.sprite)
   const sheet = characters.find((character) => character.id === token.characterId)?.sheet
   return portrait(sheet?.species.id ?? "", sheet?.class ?? "")
-}
-
-interface LoadedMap {
-  map: GameMap
-  state: MapDoc
-}
-
-/** The campaign's map in real time: `loading` and `error` until it is read, `none` when no known map is in play. */
-function useCampaignMap(campaignId: string): "loading" | "error" | "none" | LoadedMap {
-  const loaded = useMap(campaignId)
-  if (loaded.status !== "ready") return loaded.status
-  const map = loaded.value === undefined ? undefined : mapFor(loaded.value.packId, loaded.value.mapId)
-  return loaded.value === undefined || map === undefined ? "none" : { map, state: loaded.value }
 }
 
 /** The map of the campaign in a card; renders nothing until a map is loaded. */
@@ -57,22 +43,18 @@ export function MapPanel({
 
 /**
  * The table screen's map: only the revealed part of the map, scaled to fit its `container-type: size` parent with a
- * whole number of pixels per cell.
- * Renders `fallback` when no map is in play.
+ * whole number of pixels per cell. `loaded` is the result of `useCampaignMap`; nothing is drawn until a map is loaded.
  */
 export function MapScreen({
-  campaignId,
+  loaded,
   characters,
-  fallback,
 }: {
-  campaignId: string
+  loaded: ReturnType<typeof useCampaignMap>
   characters: readonly CharacterRecord[]
-  fallback: ReactNode
 }) {
-  const loaded = useCampaignMap(campaignId)
-  if (loaded === "loading") return null
-  if (loaded === "error") return <StatusLine status="error" subject="the map" />
-  if (loaded === "none") return fallback
+  const t = useStrings()
+  if (loaded === "error") return <StatusLine status="error" subject={t.subjects.map} />
+  if (typeof loaded === "string") return null
   const { map, state } = loaded
   const window = revealedWindow(map, revealedMask(map, state.revealedZones))
   return (

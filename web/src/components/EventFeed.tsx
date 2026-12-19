@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/8bit/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/8bit/dialog"
@@ -6,13 +6,16 @@ import { loadOlderEvents, type EventRecord } from "@/lib/data"
 import { StatusLine } from "@/components/StatusLine"
 import { EventIcon } from "@/components/Sprite"
 import { D20Die } from "@/components/D20Die"
-import { dieFace, eventSummary, eventText } from "@/lib/feed"
+import { dieFace, eventLine, eventSummary, eventText } from "@/lib/feed"
 import { useEvents } from "@/lib/hooks"
+import { useStrings } from "@/lib/i18n"
 
 const PREVIOUS_EVENTS = 4
 const TABLE_PREVIOUS_EVENTS = 2
 const PAGE_SIZE = 30
-const NO_EVENTS = "Nothing has happened yet."
+/** How long a live roll tumbles before its die and total show, and how long after that its outcome shows. */
+export const ROLL_DURATION_MS = 3000
+export const OUTCOME_DELAY_MS = 2000
 
 const time = (event: EventRecord) => (
   <time className="block text-[0.7em] text-muted-foreground" dateTime={event.createdAt}>
@@ -20,55 +23,114 @@ const time = (event: EventRecord) => (
   </time>
 )
 
+type RevealStage = "rolling" | "total" | "outcome"
+
+/** The stage of the reveal of `id`: `rolling`, then `total` after the roll duration, then `outcome`; `outcome` when `id` is null. */
+function useRevealStage(id: string | null): RevealStage {
+  const initial: RevealStage = id === null ? "outcome" : "rolling"
+  const [state, setState] = useState<{ id: string | null; stage: RevealStage }>({ id, stage: initial })
+  if (state.id !== id) setState({ id, stage: initial })
+  useEffect(() => {
+    if (id === null) return
+    const toTotal = setTimeout(() => {
+      setState({ id, stage: "total" })
+    }, ROLL_DURATION_MS)
+    const toOutcome = setTimeout(() => {
+      setState({ id, stage: "outcome" })
+    }, ROLL_DURATION_MS + OUTCOME_DELAY_MS)
+    return () => {
+      clearTimeout(toTotal)
+      clearTimeout(toOutcome)
+    }
+  }, [id])
+  return state.id === id ? state.stage : initial
+}
+
 /**
- * The latest event and the `previousCount` before it. `fresh` is true only for an event that arrived after the first
- * load and is newer than every event seen so far, so removing the latest event never makes an older one look new.
+ * The event to show in full and the `previousCount` events after it. `fresh` is true only for an event that arrived
+ * after the first load and is newer than every event seen so far, so removing the latest event never makes an older
+ * one look new. A fresh roll or check is revealed in `stage`s and stays the event shown in full, holding newer events
+ * back, until its outcome shows.
  */
 function useLatestEvents(campaignId: string, previousCount: number) {
   const events = useEvents(campaignId, previousCount + 1)
-  const [latest, ...previous] = events.status === "ready" ? events.value : []
-  const [seen, setSeen] = useState<{ newest: string; freshId: string | null }>()
+  const list = events.status === "ready" ? events.value : []
+  const newest = list[0]
+  const [seen, setSeen] = useState<{ newest: string; freshId: string | null; revealId: string | null }>()
+  const revealStage = useRevealStage(seen?.revealId ?? null)
   if (events.status === "ready") {
-    if (seen === undefined) setSeen({ newest: latest?.createdAt ?? "", freshId: null })
-    else if (latest !== undefined && latest.createdAt > seen.newest) {
-      setSeen({ newest: latest.createdAt, freshId: latest.id })
+    if (seen === undefined) setSeen({ newest: newest?.createdAt ?? "", freshId: null, revealId: null })
+    else if (newest !== undefined && newest.createdAt > seen.newest) {
+      const reveal = seen.revealId ?? (dieFace(newest) === undefined ? null : newest.id)
+      setSeen({ newest: newest.createdAt, freshId: newest.id, revealId: reveal })
+    } else if (seen.revealId !== null && revealStage === "outcome") {
+      const heldRoll = newest?.id === seen.freshId && newest.id !== seen.revealId && dieFace(newest) !== undefined
+      setSeen({ ...seen, revealId: heldRoll ? newest.id : null })
     }
   }
-  return { events, latest, previous, fresh: latest !== undefined && latest.id === seen?.freshId }
+  const revealId = seen?.revealId ?? null
+  const revealing = revealId === null || revealStage === "outcome" ? undefined : list.find((e) => e.id === revealId)
+  const latest = revealing ?? newest
+  const previous = latest === undefined ? [] : list.slice(list.indexOf(latest) + 1)
+  const fresh = latest !== undefined && (latest.id === seen?.freshId || latest.id === seen?.revealId)
+  return { events, latest, previous, fresh, stage: revealing === undefined ? "outcome" : revealStage }
 }
 
-/** An event in full: the d20 when it has a roll, then its icon and text. */
+/**
+ * An event in full: the d20 when it has a roll, then its icon and text. With `table` the text is in plain words and the
+ * roll's total and outcome sit next to the die. The `stage` of a live roll shows a rolling die, then the die and total,
+ * then the outcome.
+ */
 function LatestEvent({
   event,
   fresh,
+  stage,
+  table = false,
   withTime = false,
   className,
 }: {
   event: EventRecord
   fresh: boolean
+  stage: RevealStage
+  table?: boolean
   withTime?: boolean
   className: string
 }) {
+  const t = useStrings()
   const face = dieFace(event)
+  const { lead, detail, total, mark } = eventLine(event, t)
+  const joined = (head: string) => `${head === "" ? "" : `${head}: `}${detail}`
+  let text = table ? (detail === "" ? lead : joined(lead)) : eventText(event, t)
+  if (stage === "rolling") text = `${lead === "" ? t.rolling : lead}...`
+  else if (stage === "total") text = detail === "" ? lead : joined(lead)
   return (
-    <section aria-label="Latest event" className={`flex min-w-0 items-center ${className}`}>
-      {face !== undefined && <D20Die face={face} animate={fresh} />}
+    <section aria-label={t.latestEvent} className={`flex min-w-0 items-center ${className}`}>
+      {face !== undefined && (
+        <D20Die face={face} animate={fresh && stage !== "rolling"} rolling={stage === "rolling"} />
+      )}
+      {table && stage !== "rolling" && total !== "" && (
+        <span className="shrink-0 font-pixel">
+          {total}
+          {stage === "outcome" && mark !== "" ? ` ${mark}` : ""}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         {withTime && time(event)}
-        <EventIcon event={event} /> {eventText(event)}
+        <EventIcon event={event} /> {text}
       </div>
     </section>
   )
 }
 
 function PreviousEvents({ events, className }: { events: readonly EventRecord[]; className: string }) {
+  const t = useStrings()
   if (events.length === 0) return null
   return (
-    <ol aria-label="Previous events" className={`flex min-w-0 flex-col ${className}`}>
+    <ol aria-label={t.previousEvents} className={`flex min-w-0 flex-col ${className}`}>
       {events.map((event) => (
         <li key={event.id} className="flex items-center gap-2">
           <EventIcon event={event} />
-          <span className="min-w-0 truncate">{eventSummary(event)}</span>
+          <span className="min-w-0 truncate">{eventSummary(event, t)}</span>
         </li>
       ))}
     </ol>
@@ -77,16 +139,19 @@ function PreviousEvents({ events, className }: { events: readonly EventRecord[];
 
 /** The table screen's feed: the latest event large (highlighted when it arrives live) and two one-line previous events. */
 export function EventStrip({ campaignId }: { campaignId: string }) {
-  const { events, latest, previous, fresh } = useLatestEvents(campaignId, TABLE_PREVIOUS_EVENTS)
-  if (events.status !== "ready") return <StatusLine status={events.status} subject="the feed" />
-  if (latest === undefined) return <StatusLine status="empty" subject="the feed" empty={NO_EVENTS} />
+  const t = useStrings()
+  const { events, latest, previous, fresh, stage } = useLatestEvents(campaignId, TABLE_PREVIOUS_EVENTS)
+  if (events.status !== "ready") return <StatusLine status={events.status} subject={t.subjects.feed} />
+  if (latest === undefined) return <StatusLine status="empty" subject={t.subjects.feed} empty={t.noEvents} />
   return (
     <div className="flex min-w-0 flex-col gap-[0.4em]">
       <LatestEvent
         key={latest.id}
         event={latest}
         fresh={fresh}
-        className={`gap-[0.8em] border-4 border-foreground bg-card p-[0.5em] text-[1.6em] [&>div]:truncate ${fresh ? "motion-safe:animate-event-flash" : ""}`}
+        stage={stage}
+        table
+        className={`gap-[0.8em] border-4 border-foreground bg-card p-[0.5em] text-[1.6em] [&>div]:line-clamp-2 ${fresh ? "motion-safe:animate-event-flash" : ""}`}
       />
       <PreviousEvents events={previous} className="gap-[0.2em] short:hidden" />
     </div>
@@ -96,7 +161,8 @@ export function EventStrip({ campaignId }: { campaignId: string }) {
 /** The latest event in full, the four before it as one-liners, and a button that opens the whole history. */
 export function EventFeed({ campaignId }: { campaignId: string }) {
   const [historyOpen, setHistoryOpen] = useState(false)
-  const { events, latest, previous, fresh } = useLatestEvents(campaignId, PREVIOUS_EVENTS)
+  const t = useStrings()
+  const { events, latest, previous, fresh, stage } = useLatestEvents(campaignId, PREVIOUS_EVENTS)
   return (
     <Card>
       <CardHeader>
@@ -105,13 +171,14 @@ export function EventFeed({ campaignId }: { campaignId: string }) {
       <CardContent className="flex flex-col gap-4">
         {events.status !== "ready" && <StatusLine status={events.status} subject="the feed" />}
         {events.status === "ready" && latest === undefined && (
-          <StatusLine status="empty" subject="the feed" empty={NO_EVENTS} />
+          <StatusLine status="empty" subject="the feed" empty={t.noEvents} />
         )}
         {latest !== undefined && (
           <LatestEvent
             key={latest.id}
             event={latest}
             fresh={fresh}
+            stage={stage}
             withTime
             className="gap-3 border-2 border-foreground p-3 text-[1.15em]"
           />
@@ -153,6 +220,7 @@ const withEvents = (known: ReadonlyMap<string, EventRecord>, events: readonly Ev
 
 /** Every event seen so far, by id: the live latest page as it moves and the older pages read on demand. */
 function EventHistory({ campaignId }: { campaignId: string }) {
+  const t = useStrings()
   const live = useEvents(campaignId, PAGE_SIZE)
   const [seen, setSeen] = useState<ReadonlyMap<string, EventRecord>>(new Map())
   const [lastLive, setLastLive] = useState(live)
@@ -195,7 +263,7 @@ function EventHistory({ campaignId }: { campaignId: string }) {
         {events.map((event) => (
           <li key={event.id}>
             {time(event)}
-            <EventIcon event={event} /> {eventText(event)}
+            <EventIcon event={event} /> {eventText(event, t)}
           </li>
         ))}
       </ol>

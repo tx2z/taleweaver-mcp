@@ -112,6 +112,7 @@ beforeEach(() => {
     return () => undefined
   })
 })
+  mapIs(undefined)
 
 afterEach(() => {
   document.documentElement.className = ""
@@ -206,7 +207,7 @@ it("shows the table view without the recap summary or the open threads", () => {
   render(<App />)
   expect(screen.getByText("The group rests at the mill.")).toBeInTheDocument()
   expect(screen.getByText("Brunhild")).toBeInTheDocument()
-  expect(screen.getByText(/Damage: 2d6/)).toBeInTheDocument()
+  expect(screen.getByText(/Damage: 🎲4 🎲5/)).toBeInTheDocument()
   expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Who hid the crown/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Open threads/)).not.toBeInTheDocument()
@@ -226,9 +227,9 @@ it("needs the owner session for the table view", () => {
   expect(screen.queryByText("The group rests at the mill.")).not.toBeInTheDocument()
 })
 
-it("shows the pack cover as a banner on the owner page and the table view", () => {
+it("shows the pack cover as a banner on the owner page", () => {
   mapIs(undefined)
-  for (const path of ["/campaigns/c1", "/campaigns/c1/table"]) {
+  for (const path of ["/campaigns/c1"]) {
     open(path)
     const view = render(<App />)
     const cover = view.container.querySelector<HTMLImageElement>('[data-slot="pack-cover"]')
@@ -260,7 +261,7 @@ it("shows the table view as a game screen: map, compact party cards and the late
   expect(screen.queryByRole("button", { name: "Show all" })).not.toBeInTheDocument()
   expect(data.watchEvents).toHaveBeenCalledWith("c1", 3, expect.any(Function), expect.any(Function))
   expect(
-    within(screen.getByRole("region", { name: "Latest event" })).getByText(/Damage: 2d6 \(4, 5\) \+ 3 = 12/),
+    within(screen.getByRole("region", { name: "Latest event" })).getByText(/Damage: 🎲4 🎲5 \+ 3 = 12/),
   ).toBeInTheDocument()
   expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(1)
 })
@@ -281,16 +282,33 @@ it("shows at most two previous events on the table view", () => {
   expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(2)
 })
 
-it("shows the pack cover and the scene in the table view when there is no map", () => {
+it("gives the space of the map to the party and shows no cover in the table view when there is no map", () => {
   mapIs(undefined)
   open("/campaigns/c1/table")
   const view = render(<App />)
-  expect(view.container.querySelector('[data-slot="pack-cover"]')).not.toBeNull()
+  expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
   expect(screen.queryByRole("img", { name: "Map grid" })).not.toBeInTheDocument()
   expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
+  expect(screen.getByText("Brunhild")).toBeInTheDocument()
 })
 
 it("shows nothing for the map while it loads and an alert when it cannot be read, on the table view", () => {
+it("shows the table view in the language of the campaign", () => {
+  vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
+    onData({ ...campaign, language: "es" })
+    return () => undefined
+  })
+  mapIs(caveMap)
+  open("/campaigns/c1/table")
+  render(<App />)
+  expect(screen.getByRole("progressbar", { name: "Puntos de golpe" })).toBeInTheDocument()
+  expect(screen.getByText("PG 5/13 (+3 temp.)")).toBeInTheDocument()
+  expect(screen.getByText("CA 17")).toBeInTheDocument()
+  expect(screen.getByText("Envenenado")).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "Último suceso" })).toBeInTheDocument()
+  expect(screen.getByRole("list", { name: "Sucesos anteriores" })).toBeInTheDocument()
+})
+
   vi.mocked(data.watchMap).mockImplementation(() => () => undefined)
   open("/campaigns/c1/table")
   const view = render(<App />)

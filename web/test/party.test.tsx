@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { CampaignBoard } from "../src/components/CampaignBoard"
-import { PartyCard } from "../src/components/PartyCard"
+import { CompactPartyCard, PartyCard } from "../src/components/PartyCard"
 import { eventText } from "../src/lib/feed"
 import { woundedFighter } from "./fixtures"
 
@@ -102,4 +102,12 @@ it("shows no own-character section or collapsed party on a board without a highl
   render(<CampaignBoard campaignId="c1" scene="The group stands at the bridge." />)
   expect(screen.queryByText("Your character")).not.toBeInTheDocument()
   expect(document.querySelector("details")).toBeNull()
+})
+
+it("keeps the conditions of a compact card outside the part that hides on short cards", () => {
+  render(<CompactPartyCard sheet={woundedFighter()} />)
+  const conditions = screen.getByRole("list", { name: "Conditions" })
+  expect(conditions).toHaveTextContent("poisoned")
+  expect(conditions.closest("[class*='max-height']")).toBeNull()
+  expect(screen.getByRole("list", { name: "Inventory" }).closest("[class*='max-height']")).not.toBeNull()
 })

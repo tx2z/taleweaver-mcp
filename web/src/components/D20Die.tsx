@@ -1,18 +1,34 @@
 import type { DieFace } from "@/lib/feed"
+import { useStrings } from "@/lib/i18n"
 
 /**
  * A d20 showing `face.value`. It tumbles once when mounted (only with `motion-safe`, so with reduced motion it is
  * just the result) and glows gold on a critical hit or red on a natural 1.
  */
-export function D20Die({ face, animate }: { face: DieFace; animate: boolean }) {
-  const glow =
-    face.glow === "hit" ? "drop-shadow-[0_0_6px_#c9a45c]" : face.glow === "miss" ? "drop-shadow-[0_0_6px_#e5484d]" : ""
+export function D20Die({
+  face,
+  animate,
+  rolling = false,
+}: {
+  face: DieFace
+  animate: boolean
+  /** Shows a die that keeps tumbling with `?` instead of its value. */
+  rolling?: boolean
+}) {
+  const t = useStrings()
+  const glow = rolling
+    ? ""
+    : face.glow === "hit"
+      ? "drop-shadow-[0_0_6px_#c9a45c]"
+      : face.glow === "miss"
+        ? "drop-shadow-[0_0_6px_#e5484d]"
+        : ""
   return (
     <svg
       role="img"
-      aria-label={`d20 showing ${String(face.value)}`}
+      aria-label={rolling ? t.dieRolling : t.dieShowing(face.value)}
       viewBox="0 0 64 64"
-      className={`size-[3em] shrink-0 ${animate ? "motion-safe:animate-d20" : ""} ${glow}`}
+      className={`size-[3em] shrink-0 ${rolling ? "motion-safe:animate-d20-roll" : animate ? "motion-safe:animate-d20" : ""} ${glow}`}
     >
       <polygon points="32,2 58,17 58,47 32,62 6,47 6,17" className="fill-secondary stroke-foreground" strokeWidth="3" />
       <polygon points="32,12 50,43 14,43" className="fill-none stroke-foreground" strokeWidth="2" />
@@ -21,9 +37,9 @@ export function D20Die({ face, animate }: { face: DieFace; animate: boolean }) {
         y="38"
         textAnchor="middle"
         className="fill-foreground font-pixel"
-        fontSize={face.value >= 100 ? 12 : 16}
+        fontSize={!rolling && face.value >= 100 ? 12 : 16}
       >
-        {face.value}
+        {rolling ? "?" : face.value}
       </text>
     </svg>
   )

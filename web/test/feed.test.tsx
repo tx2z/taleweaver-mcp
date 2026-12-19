@@ -5,7 +5,9 @@ import { EventFeed } from "../src/components/EventFeed"
 import * as data from "../src/lib/data"
 import type { EventRecord } from "../src/lib/data"
 import { D20Die } from "../src/components/D20Die"
-import { dieFace, eventSummary } from "../src/lib/feed"
+import { dieFace, eventSummary, readableEventText } from "../src/lib/feed"
+import { checkLabel, stringsFor } from "../src/lib/i18n"
+import { ROLL_DURATION_MS, OUTCOME_DELAY_MS, EventStrip } from "../src/components/EventFeed"
 
 vi.mock("../src/lib/data", () => ({ watchEvents: vi.fn(), loadOlderEvents: vi.fn() }))
 
@@ -119,13 +121,19 @@ it("keeps the history live and closes with Escape", async () => {
 
 it("shows the natural d20 and animates it only for events that arrive live", () => {
   total = 6
+  vi.useFakeTimers()
   render(<EventFeed campaignId="c1" />)
   expect(screen.getByRole("img", { name: "d20 showing 6" })).not.toHaveClass("motion-safe:animate-d20")
   act(() => {
     publish(newestFirst(7, 5))
   })
+  expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
+  act(() => {
+    vi.advanceTimersByTime(ROLL_DURATION_MS)
+  })
   const die = screen.getByRole("img", { name: "d20 showing 7" })
   expect(die).toHaveClass("motion-safe:animate-d20")
+  vi.useRealTimers()
 })
 
 it("glows on a natural 20 and a natural 1 and is a plain static die otherwise", () => {
@@ -208,4 +216,140 @@ it("keeps events that leave the live window and disables Load more while loading
   await waitFor(() => {
     expect(within(dialog).getAllByRole("listitem", { hidden: true })).toHaveLength(32)
   })
+})
+
+const advantageCheck: EventRecord = {
+  id: "adv",
+  type: "check",
+  createdAt: stamp(30),
+  payload: {
+    characterId: "k1",
+    characterName: "Lyra",
+    label: "Strength (Athletics) check",
+    breakdown: {
+      kind: "ability_check",
+      mode: "advantage",
+      rolls: [20, 1],
+      die: 20,
+      modifiers: [{ label: "STR", value: 3 }],
+      total: 23,
+      dc: 15,
+      outcome: "success",
+      critical: undefined,
+    },
+  },
+}
+
+it("reads a roll with advantage in plain words in Spanish and English", () => {
+  expect(readableEventText(advantageCheck, stringsFor("es"))).toBe(
+    "Lyra, Atletismo (Fuerza): 🎲20 🎲1 (se queda el 20) + 3 Fuerza = 23 vs dificultad 15 ✓",
+  )
+  expect(readableEventText(advantageCheck, stringsFor("en"))).toBe(
+    "Lyra, Strength (Athletics) check: 🎲20 🎲1 (keeps the 20) + 3 Strength = 23 vs difficulty 15 ✓",
+  )
+})
+
+it("reads attacks against AC and translates check labels, keeping unknown ones", () => {
+  const es = stringsFor("es")
+  expect(checkLabel("Dexterity saving throw", es)).toBe("Salvación de Destreza")
+  expect(checkLabel("Initiative", es)).toBe("Iniciativa")
+  expect(checkLabel("Wisdom check", es)).toBe("Prueba de Sabiduría")
+  expect(checkLabel("Something else", es)).toBe("Something else")
+  expect(stringsFor("pt-BR").hitPointsShort).toBe("HP")
+  expect(stringsFor("es-MX").hitPointsShort).toBe("PG")
+})
+
+const damage = (n: number): EventRecord => ({
+  id: `d${String(n)}`,
+  type: "character_change",
+  createdAt: stamp(n),
+  payload: {
+    characterId: "k1",
+    characterName: "Lyra",
+    changes: [{ type: "damage", text: "Lyra: took 4 damage" }],
+  },
+})
+
+/** Renders `ui` with a feed that starts at `check(1)` and returns the function that publishes newer events. */
+function renderLive(ui: React.ReactElement) {
+  vi.useFakeTimers()
+  let push: (events: EventRecord[]) => void = () => undefined
+  vi.mocked(data.watchEvents).mockImplementation((_id, count, onData) => {
+    onData([check(1)])
+    push = (events) => {
+      act(() => {
+        onData(events.slice(0, count))
+      })
+    }
+    return () => undefined
+  })
+  render(ui)
+  return (events: EventRecord[]) => {
+    push(events)
+  }
+}
+
+const latest = () => screen.getByRole("region", { name: "Latest event" })
+
+it("reveals a live roll on the table strip in stages and shows an old one at once", () => {
+  const push = renderLive(<EventStrip campaignId="c1" />)
+  expect(latest()).toHaveTextContent("vs difficulty 10")
+  expect(latest()).toHaveTextContent("4 ✗")
+  push([check(5), check(1)])
+  expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
+  expect(latest()).not.toHaveTextContent("8")
+  act(() => {
+    vi.advanceTimersByTime(ROLL_DURATION_MS)
+  })
+  expect(screen.getByRole("img", { name: "d20 showing 5" })).toBeInTheDocument()
+  expect(latest()).toHaveTextContent("= 8 vs difficulty 10")
+  expect(latest()).toHaveTextContent("8")
+  expect(latest()).not.toHaveTextContent("✗")
+  act(() => {
+    vi.advanceTimersByTime(OUTCOME_DELAY_MS)
+  })
+  expect(latest()).toHaveTextContent("8 ✗")
+  vi.useRealTimers()
+})
+
+it("holds an event that arrives during a reveal until the outcome shows", () => {
+  const push = renderLive(<EventStrip campaignId="c1" />)
+  push([check(5), check(1)])
+  push([damage(6), check(5), check(1)])
+  expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
+  expect(latest()).not.toHaveTextContent("took 4 damage")
+  expect(screen.getByRole("list", { name: "Previous events" })).not.toHaveTextContent("Check 5")
+  act(() => {
+    vi.advanceTimersByTime(ROLL_DURATION_MS)
+  })
+  expect(latest()).not.toHaveTextContent("took 4 damage")
+  act(() => {
+    vi.advanceTimersByTime(OUTCOME_DELAY_MS)
+  })
+  expect(latest()).toHaveTextContent("took 4 damage")
+  expect(screen.getByRole("list", { name: "Previous events" })).toHaveTextContent("Lyra · Check 5 · 8 ✗")
+  vi.useRealTimers()
+})
+
+it("reveals a live roll in stages on the roll feed too", () => {
+  const push = renderLive(<EventFeed campaignId="c1" />)
+  push([check(5), check(1)])
+  expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
+  expect(latest()).not.toHaveTextContent("✗")
+  act(() => {
+    vi.advanceTimersByTime(ROLL_DURATION_MS + OUTCOME_DELAY_MS)
+  })
+  expect(screen.getByRole("img", { name: "d20 showing 5" })).toBeInTheDocument()
+  vi.useRealTimers()
+})
+
+it("keeps the total and outcome outside the clamped text of the latest event", () => {
+  vi.mocked(data.watchEvents).mockImplementation((_id, _count, onData) => {
+    onData([check(5)])
+    return () => undefined
+  })
+  render(<EventStrip campaignId="c1" />)
+  const badge = within(latest()).getByText("8 ✗")
+  expect(badge.closest(".line-clamp-2")).toBeNull()
+  expect(latest().querySelector(":scope > div")).not.toHaveTextContent("✗")
 })

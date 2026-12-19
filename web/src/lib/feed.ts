@@ -1,41 +1,143 @@
-import { formatBreakdown, type DiceBreakdown, type EventData } from "@taleweaver/core"
+import { formatBreakdown, type D20Breakdown, type DiceBreakdown, type EventData } from "@taleweaver/core"
+import { abilityName, checkLabel, conditionName, stringsFor, type Strings } from "@/lib/i18n"
 
-const puzzleActions = {
-  attempt_correct: "answered correctly",
-  attempt_incorrect: "wrong answer",
-  hint_revealed: "hint revealed",
-  hint_withheld: "hint withheld",
-} as const
+const english = stringsFor("en")
 
-/** One line for the roll feed: rolls and checks with the breakdown as the server recorded it, other events summarised. */
-export function eventText(event: EventData): string {
+const die = (value: number) => `🎲${String(value)}`
+
+/** The modifier label of a roll in the language of `t`: ability codes by name, `proficiency`, `expertise` and `exhaustion` too. */
+function modifierLabel(label: string, t: Strings): string {
+  if (label === "proficiency") return t.proficiency
+  if (label === "expertise") return t.expertise
+  if (label === "exhaustion") return conditionName("exhaustion", t).toLowerCase()
+  return abilityName(label, t)
+}
+
+/** A d20 test in plain words, e.g. `🎲20 🎲1 (keeps the 20) + 3 Strength = 23 vs difficulty 15`; no outcome. */
+function readableD20(breakdown: D20Breakdown, t: Strings): string {
+  const kept = breakdown.mode === "disadvantage" ? t.keepsTheLower(breakdown.die) : t.keepsTheHigher(breakdown.die)
+  const rolled = breakdown.rolls.length > 1 ? `${breakdown.rolls.map(die).join(" ")} (${kept})` : die(breakdown.die)
+  const reroll = breakdown.rerolledOnes === undefined ? "" : ` (${t.rerolled})`
+  const modifiers = breakdown.modifiers
+    .map(
+      (modifier) =>
+        ` ${modifier.value < 0 ? "-" : "+"} ${String(Math.abs(modifier.value))} ${modifierLabel(modifier.label, t)}`,
+    )
+    .join("")
+  const target =
+    breakdown.dc === undefined
+      ? ""
+      : ` vs ${breakdown.kind === "attack_roll" ? t.armorClass : t.difficulty} ${String(breakdown.dc)}`
+  const natural =
+    breakdown.critical === undefined ? "" : ` (${breakdown.critical === "hit" ? t.naturalCritical : t.naturalOne})`
+  return `${rolled}${reroll}${modifiers} = ${String(breakdown.total)}${target}${natural}`
+}
+
+/** A dice roll in plain words, e.g. `🎲4 🎲5 + 3 = 12`; dice a keep rule drops are marked as not counting. */
+function readableDice(breakdown: DiceBreakdown, t: Strings): string {
+  const terms = breakdown.terms
+    .map((term, index) => {
+      const negative = term.kind === "dice" ? term.sign < 0 : term.value < 0
+      const joiner = index === 0 ? (negative ? "-" : "") : negative ? " - " : " + "
+      if (term.kind === "constant") return `${joiner}${String(Math.abs(term.value))}`
+      const dice = term.rolls.map((roll) => (roll.kept ? die(roll.value) : `(${die(roll.value)} ${t.droppedDice})`))
+      return `${joiner}${dice.join(" ")}`
+    })
+    .join("")
+  return `${terms} = ${String(breakdown.total)}${breakdown.critical ? ` (${t.criticalDice})` : ""}`
+}
+
+const readableBreakdown = (breakdown: DiceBreakdown | D20Breakdown, t: Strings): string =>
+  breakdown.kind === "dice" ? readableDice(breakdown, t) : readableD20(breakdown, t)
+
+const outcomeMark = (outcome: "success" | "failure" | undefined): string =>
+  outcome === undefined ? "" : outcome === "success" ? "✓" : "✗"
+
+/** An event split for a staged reveal: who and what (`lead`), the dice (`detail`), the `total` and the outcome mark. */
+export interface EventLine {
+  lead: string
+  detail: string
+  /** The total of the roll as text; empty when the event has none. */
+  total: string
+  mark: string
+}
+
+/**
+ * Rolls and checks in plain words for the table screen, split so the outcome can be revealed last; any other event
+ * is all `lead`.
+ */
+export function eventLine(event: EventData, t: Strings = english): EventLine {
+  switch (event.type) {
+    case "roll": {
+      const { reason, breakdown } = event.payload
+      return {
+        lead: reason ?? "",
+        detail: readableBreakdown(breakdown, t),
+        total: String(breakdown.total),
+        mark: "",
+      }
+    }
+    case "check": {
+      const { characterName, label, reason, breakdown, autoFail } = event.payload
+      const lead = `${characterName}, ${checkLabel(label, t)}${reason === undefined ? "" : ` (${reason})`}`
+      if (breakdown === undefined) {
+        return { lead, detail: autoFail === undefined ? t.autoFail : `${t.autoFail} (${autoFail})`, total: "", mark: "✗" }
+      }
+      return {
+        lead,
+        detail: readableBreakdown(breakdown, t),
+        total: String(breakdown.total),
+        mark: outcomeMark(breakdown.outcome),
+      }
+    }
+    case "campaign":
+    case "character_change":
+    case "puzzle":
+    case "recap":
+    case "map":
+      return { lead: eventText(event, t), detail: "", total: "", mark: "" }
+  }
+}
+
+/** The whole `eventLine` as one text, e.g. `Lyra, Strength (Athletics): 🎲20 🎲1 (keeps the 20) + 3 Strength = 23 ✓`. */
+export function readableEventText(event: EventData, t: Strings = english): string {
+  const { lead, detail, mark } = eventLine(event, t)
+  if (detail === "") return lead
+  return `${lead === "" ? "" : `${lead}: `}${detail}${mark === "" ? "" : ` ${mark}`}`
+}
+
+/**
+ * One line for the roll feed: rolls and checks with the technical breakdown as the server recorded it, other events
+ * summarised.
+ */
+export function eventText(event: EventData, t: Strings = english): string {
   switch (event.type) {
     case "campaign":
-      return `Campaign "${event.payload.name}" started`
+      return t.campaignStarted(event.payload.name)
     case "roll": {
       const text = formatBreakdown(event.payload.breakdown)
       return event.payload.reason === undefined ? text : `${event.payload.reason}: ${text}`
     }
     case "check": {
       const { characterName, label, reason, breakdown, autoFail } = event.payload
-      const outcome = breakdown === undefined ? (autoFail ?? "automatic failure") : formatBreakdown(breakdown)
+      const outcome = breakdown === undefined ? (autoFail ?? t.autoFail) : formatBreakdown(breakdown)
       return `${characterName}, ${label}${reason === undefined ? "" : ` (${reason})`}: ${outcome}`
     }
     case "character_change":
       return `${event.payload.characterName}: ${event.payload.changes.map((change) => change.text).join("; ")}`
     case "puzzle": {
       const { puzzleId, action, hintNumber } = event.payload
-      return `Puzzle ${puzzleId}: ${puzzleActions[action]}${hintNumber === undefined ? "" : ` (hint ${String(hintNumber)})`}`
+      return `${t.puzzle(puzzleId)}: ${t.puzzleActions[action]}${hintNumber === undefined ? "" : ` (${t.hintNumber(hintNumber)})`}`
     }
     case "recap":
-      return "Session saved"
+      return t.sessionSaved
     case "map":
       return event.payload.text
   }
 }
 
 /** Short form of an event for the compact feed, e.g. `Lyra · Stealth · 17 ✓`; events without a roll read as `eventText`. */
-export function eventSummary(event: EventData): string {
+export function eventSummary(event: EventData, t: Strings = english): string {
   const mark = (outcome: "success" | "failure" | undefined) =>
     outcome === undefined ? "" : outcome === "success" ? " ✓" : " ✗"
   switch (event.type) {
@@ -45,16 +147,16 @@ export function eventSummary(event: EventData): string {
       const { characterName, label, breakdown, autoFail } = event.payload
       const result =
         breakdown === undefined
-          ? `${autoFail === undefined ? "" : "auto-fail"} ✗`.trim()
+          ? `${autoFail === undefined ? "" : t.autoFailShort} ✗`.trim()
           : `${String(breakdown.total)}${mark(breakdown.outcome)}`
-      return `${characterName} · ${label} · ${result}`
+      return `${characterName} · ${checkLabel(label, t)} · ${result}`
     }
     case "campaign":
     case "character_change":
     case "puzzle":
     case "recap":
     case "map":
-      return eventText(event)
+      return eventText(event, t)
   }
 }
 

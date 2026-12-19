@@ -1,3 +1,5 @@
+import { useStrings } from "@/lib/i18n"
+
 /** The one-line message of a list that is loading, failed to load, or is empty. */
 export function StatusLine({
   status,
@@ -9,8 +11,8 @@ export function StatusLine({
   subject: string
   empty?: string
 }) {
-  if (status === "loading") return <p>Loading {subject}...</p>
-  if (status === "error")
-    return <p role="alert">{subject.charAt(0).toUpperCase() + subject.slice(1)} could not be loaded.</p>
+  const t = useStrings()
+  if (status === "loading") return <p>{t.loading(subject)}</p>
+  if (status === "error") return <p role="alert">{t.loadFailed(subject)}</p>
   return <p>{empty}</p>
 }
