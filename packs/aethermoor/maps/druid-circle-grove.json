@@ -5,6 +5,10 @@
   "nextlayerid": 6,
   "nextobjectid": 19,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Druid Circle Grove" },
+    { "name": "name_es", "type": "string", "value": "Arboleda del Círculo Druídico" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

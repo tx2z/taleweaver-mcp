@@ -5,6 +5,10 @@
   "nextlayerid": 6,
   "nextobjectid": 9,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Millbrook Village" },
+    { "name": "name_es", "type": "string", "value": "Aldea de Millbrook" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

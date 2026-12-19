@@ -13,6 +13,7 @@ import {
 import { deriveSheetCollecting } from "./derive.js"
 import { armorById, backgroundById, classById, gearById, speciesById, srdItemName, unknownId } from "./lookup.js"
 import { list, noDuplicates, validateSpellPicks } from "./picks.js"
+import { portraitSchema } from "./portraits.js"
 import {
   abilityScoresSchema,
   backgroundChoicesSchema,
@@ -64,6 +65,9 @@ export const createCharacterInputSchema = z.object({
     })
     .describe("Background, its tool or feat choices and the ability score increase."),
   class: idSchema.describe("Class id: fighter, rogue, wizard or cleric."),
+  portrait: portraitSchema
+    .optional()
+    .describe("Portrait number (1 to 40) the player chose from the gallery, if any; omit it for a random unused one."),
   skills: z.array(skillIdSchema).max(MAX_LIST).default([]).describe("Skill ids picked from the class skill list."),
   featureChoices: z
     .record(idSchema, z.array(idSchema).max(MAX_LIST))
@@ -210,6 +214,7 @@ function assembleSheet(
     playerName: parsed.playerName,
     species: parsed.species,
     class: cls.id,
+    ...(parsed.portrait === undefined ? {} : { portrait: parsed.portrait }),
     level: 1,
     xp: 0,
     background: { id: background.id, tool: parsed.background.tool, feat: parsed.background.feat },

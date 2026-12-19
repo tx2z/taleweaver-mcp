@@ -10,12 +10,13 @@ import {
 } from "@taleweaver/core"
 import { ConditionList, HitPointBar } from "@/components/PartyCard"
 import { PartyList } from "@/components/PartyList"
+import { PortraitGallery } from "@/components/PortraitGallery"
 import { Sprite } from "@/components/Sprite"
 import type { Loadable } from "@/lib/hooks"
 import type { AskEvent } from "@/lib/overlay"
 import { useStrings } from "@/lib/i18n"
 import { conditionsOf, displayItemName, hitPointsLine, resourcesOf } from "@/lib/party-text"
-import { portrait } from "@/lib/sprites"
+import { characterTile } from "@/lib/sprites"
 
 const FEET_PER_SQUARE = 5
 
@@ -23,20 +24,23 @@ const pips = (remaining: number, max: number): string => "●".repeat(remaining)
 
 const itemRank = (item: CharacterSheet["inventory"][number]): number => (item.equipped ? 0 : isStoryItem(item) ? 1 : 2)
 
-/** The inventory, as many lines as fit in the height left to it; "+N more" stands for the ones that do not. */
-function Inventory({ items }: { items: CharacterSheet["inventory"] }) {
+/** The inventory: every line the height left to it holds, and "+N more" for the lines that are clipped. */
+export function Inventory({ items }: { items: CharacterSheet["inventory"] }) {
   const t = useStrings()
   const list = useRef<HTMLUListElement>(null)
-  const [fit, setFit] = useState(items.length)
+  const [hidden, setHidden] = useState(0)
   useLayoutEffect(() => {
     const element = list.current
-    const first = element?.firstElementChild
-    if (element === null || !(first instanceof HTMLElement)) return
+    if (element === null) return
     const measure = () => {
-      if (first.offsetHeight === 0) return
-      const gap = parseFloat(getComputedStyle(element).rowGap) || 0
-      const lines = Math.floor((element.clientHeight + gap) / (first.offsetHeight + gap))
-      setFit(lines >= items.length ? items.length : Math.max(0, lines - 1))
+      let clipped = 0
+      for (const line of Array.from(element.children)) {
+        if (!(line instanceof HTMLElement)) continue
+        const isClipped = line.offsetTop + line.offsetHeight > element.clientHeight
+        line.style.visibility = isClipped ? "hidden" : ""
+        if (isClipped) clipped += 1
+      }
+      setHidden(clipped)
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -51,12 +55,12 @@ function Inventory({ items }: { items: CharacterSheet["inventory"] }) {
       <ul
         ref={list}
         aria-label={t.inventoryLabel}
-        className="grid min-h-0 flex-1 content-start gap-[0.12em] overflow-hidden text-[0.85em]"
+        className="relative flex min-h-0 flex-1 flex-col gap-[0.12em] overflow-hidden text-[0.85em]"
       >
-        {items.slice(0, fit).map((item) => (
+        {items.map((item) => (
           <li
             key={item.id}
-            className={`truncate ${isStoryItem(item) ? "text-yellow-300" : ""}`}
+            className={`shrink-0 truncate ${isStoryItem(item) ? "text-yellow-300" : ""}`}
             title={isStoryItem(item) ? t.storyItem : undefined}
           >
             {isStoryItem(item) ? "★ " : ""}
@@ -65,8 +69,8 @@ function Inventory({ items }: { items: CharacterSheet["inventory"] }) {
             {item.equipped && <span className="text-accent"> ⬩ {t.equipped}</span>}
           </li>
         ))}
-        {items.length > fit && <li className="text-muted-foreground">{t.moreItems(items.length - fit)}</li>}
       </ul>
+      {hidden > 0 && <p className="text-[0.85em] text-muted-foreground">{t.moreItems(hidden)}</p>}
     </section>
   )
 }
@@ -83,7 +87,7 @@ function RestCard({ sheet }: { sheet: CharacterSheet }) {
   return (
     <article className="flex size-full min-w-0 flex-col gap-[0.5em] overflow-hidden border-4 border-foreground bg-card p-[0.6em]">
       <header className="flex items-center gap-[0.5em]">
-        <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[3.5em]" />
+        <Sprite tile={characterTile(sheet)} size="size-[3.5em]" />
         <div className="min-w-0">
           <p className="break-words font-pixel text-[0.8em] leading-snug">{derived.name}</p>
           <p className="break-words text-[0.85em] text-muted-foreground">
@@ -134,10 +138,13 @@ function RestCard({ sheet }: { sheet: CharacterSheet }) {
 export function RestScreen({
   characters,
   ask,
+  gallery,
   className,
 }: {
   characters: Loadable<CharacterRecord[]>
   ask: AskEvent | undefined
+  /** Whether the story has not started, so the players still pick their look from the numbered gallery. */
+  gallery: boolean
   className: string
 }) {
   const t = useStrings()
@@ -149,9 +156,12 @@ export function RestScreen({
           {ask.payload.question}
         </p>
       )}
+      {gallery && (
+        <PortraitGallery characters={characters.status === "ready" ? characters.value : []} className="flex-[3]" />
+      )}
       <PartyList
         characters={characters}
-        className="flex-1 auto-rows-[minmax(0,1fr)] grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))]"
+        className={`auto-rows-[minmax(0,1fr)] grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))] ${gallery ? "flex-[2]" : "flex-1"}`}
         card={(character) => <RestCard sheet={character.sheet} />}
       />
     </div>

@@ -213,7 +213,7 @@ const tableViewStep = (baseUrl: string): string =>
 /** Steps that open the story: introduce the world if the table does not know it, then let them pick where to start. */
 const storyStartSteps = (first: number, packName: string): string[] => [
   `${String(first)}. Ask if they know ${packName}. If not, introduce it simply: premise, regions, peoples.`,
-  `${String(first + 1)}. Offer 2-3 places to begin from the adventure hooks, one line each; lookup the chosen adventure and start it.`,
+  `${String(first + 1)}. Offer 2-3 places to begin from the adventure hooks, one line each; lookup the chosen adventure, load the world map with the party (map load) and start it.`,
 ]
 
 /** Script for a campaign without characters: ask the table setup, build the heroes, then start the adventure. */
@@ -224,7 +224,7 @@ function newGameSteps(baseUrl: string, packName: string): string {
     "2. Ask whether it is the table's first time with role-playing games. If yes: call set_tutorial with on true and tell them you will explain the rules of role-playing games as they come up. If not: call set_tutorial with on false. Either way tell them they can ask you to explain any rule at any moment.",
     '3. Ask each player whether they roll physical dice or want the app to roll for them ("app dice"). Remember each choice for the session.',
     `4. Ask whether they have a TV or screen. If yes: ${tableViewStep(baseUrl)} If not, play goes on in chat: say the HP aloud when it changes and remind each player of their key options on their turn.`,
-    '5. Create the characters one player at a time, quick build: ask "what kind of hero do you want to be?" with kid-friendly examples, then propose a complete build (species, class, background, standard array, skills, equipment, spells). The player accepts or changes one thing; then call create_character and show the finished sheet briefly.',
+    '5. Create the characters one player at a time, quick build: ask "what kind of hero do you want to be?" with kid-friendly examples, then propose a complete build (species, class, background, standard array, skills, equipment, spells). The player accepts or changes one thing; then call create_character and show the finished sheet briefly. With a TV, the Table view shows numbered portraits before the story starts: ask each player for the number they like and pass it as the portrait field; without a TV leave portrait out (a random one is assigned).',
     `6. Ask whether the players will use phones. If yes: the owner opens ${baseUrl} on their own device, signs in with the same Google account, opens the campaign, presses "Create invite" ("New link" once one exists) and shows the QR; each player scans it and picks their character. Phones only show sheets, rolls and the map: rolls still go through the chat. An invite link lasts 24 hours; phones that already joined just reopen the page.`,
     ...storyStartSteps(7, packName),
   ].join("\n")

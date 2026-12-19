@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Sprite } from "@/components/Sprite"
 import { conditionName, useStrings } from "@/lib/i18n"
 import { conditionsOf, displayItemName, hitPointsLine, resourcesOf } from "@/lib/party-text"
-import { classIcon, conditionIcon, portrait } from "@/lib/sprites"
+import { characterTile, classIcon, conditionIcon } from "@/lib/sprites"
 
 const MAX_ATTACKS = 3
 
@@ -31,7 +31,7 @@ export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[4em]" />
+          <Sprite tile={characterTile(sheet)} size="size-[4em]" />
           <div className="flex flex-col gap-2">
             <CardTitle className="text-[0.7em]">{derived.name}</CardTitle>
             <CardDescription className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export function CollapsedPartyCard({ sheet }: { sheet: CharacterSheet }) {
   return (
     <details className="group border-4 border-foreground bg-card">
       <summary className="flex cursor-pointer items-center gap-3 p-3">
-        {result.ok && <Sprite tile={portrait(result.value.species.id, result.value.class.id)} size="size-[3em]" />}
+        {result.ok && <Sprite tile={characterTile(sheet)} size="size-[3em]" />}
         <span className="min-w-0 flex-1 break-words font-pixel text-[0.7em]">{sheet.name}</span>
         {result.ok && <span className="font-pixel text-[0.7em]">{hitPointsText(result.value.hitPoints)}</span>}
       </summary>
@@ -118,9 +118,7 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
   const conditions = derived === undefined ? [] : conditionsOf(derived)
   return (
     <div className="flex size-full min-w-0 items-start gap-[3cqmin] overflow-hidden border-4 border-foreground bg-card p-[3cqmin]">
-      {derived !== undefined && (
-        <Sprite tile={portrait(derived.species.id, derived.class.id)} size="size-[clamp(2em,35cqh,6em)]" />
-      )}
+      {derived !== undefined && <Sprite tile={characterTile(sheet)} size="size-[clamp(2em,35cqh,6em)]" />}
       <div className="flex size-full min-w-0 flex-1 flex-col gap-[0.35em] overflow-hidden">
         <p className="line-clamp-2 font-pixel text-[clamp(0.7em,9cqh,1.3em)] leading-tight">{sheet.name}</p>
         {derived === undefined ? (

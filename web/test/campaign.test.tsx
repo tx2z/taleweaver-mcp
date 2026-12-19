@@ -296,6 +296,30 @@ it("shows the party's full cards in rest mode, with no cover, when there is no m
   expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
 })
 
+it("shows the numbered portrait gallery in rest mode only before the story starts, marking the taken numbers", () => {
+  const withRecaps = (recapCount: number) =>
+    vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
+      onData({ ...campaign, currentScene: "", recapCount })
+      return () => undefined
+    })
+  vi.mocked(data.watchCharacters).mockImplementation((_id, onData) => {
+    onData([{ id: "k1", createdAt: "2026-12-01T10:00:00.000Z", sheet: { ...woundedFighter(), portrait: 5 } }])
+    return () => undefined
+  })
+  mapIs(undefined)
+  withRecaps(0)
+  open("/campaigns/c1/table")
+  const view = render(<App />)
+  const gallery = within(screen.getByRole("region", { name: "Pick your look: tell the DM your number" }))
+  expect(gallery.getAllByRole("listitem")).toHaveLength(40)
+  expect(within(gallery.getByRole("listitem", { name: "Portrait 5" })).getByText("Brunhild")).toBeInTheDocument()
+  expect(within(gallery.getByRole("listitem", { name: "Portrait 6" })).queryByText("Brunhild")).toBeNull()
+  view.unmount()
+  withRecaps(1)
+  render(<App />)
+  expect(screen.queryByRole("region", { name: "Pick your look: tell the DM your number" })).not.toBeInTheDocument()
+})
+
 it("shows the spotlight on the player who has to decide in rest mode, from the newest event", () => {
   mapIs(undefined)
   const asked: EventRecord = {

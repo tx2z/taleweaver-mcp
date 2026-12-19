@@ -27,6 +27,8 @@ export const MAP_PATH_PATTERN = /^maps\/([^/]+)\.json$/
 /** Value of an empty cell in `GameMap` layers. */
 export const NO_TILE = -1
 
+const propertySchema = z.looseObject({ name: z.string(), value: z.unknown() })
+
 const tileLayerSchema = z.looseObject({
   type: z.literal("tilelayer"),
   name: z.enum(["floor", "walls", "decor"]),
@@ -46,7 +48,7 @@ const objectLayerSchema = z.looseObject({
       width: z.number().optional(),
       height: z.number().optional(),
       point: z.boolean().optional(),
-      properties: z.array(z.looseObject({ name: z.string(), value: z.unknown() })).optional(),
+      properties: z.array(propertySchema).optional(),
     }),
   ),
 })
@@ -61,6 +63,7 @@ export const tiledMapSchema = z.looseObject({
   tilewidth: z.literal(TILE_SIZE),
   tileheight: z.literal(TILE_SIZE),
   tilesets: z.array(z.looseObject({ firstgid: z.int().min(1), name: z.enum(tilesetNames) })).min(1),
+  properties: z.array(propertySchema).optional(),
   layers: z.array(z.discriminatedUnion("type", [tileLayerSchema, objectLayerSchema])),
 })
 
@@ -89,6 +92,10 @@ export interface MapTileset {
 
 /** A validated map. Layers hold one tile number (`gid - 1`) per cell, row by row, `NO_TILE` where empty. */
 export interface GameMap {
+  /** Display name from the map's `name` custom property, when it has one. */
+  name?: string | undefined
+  /** Display names by language code, from the map's `name_<code>` custom properties. */
+  names: Readonly<Record<string, string>>
   width: number
   height: number
   /** The sheets of the map, in ascending `firstgid` order. */
@@ -249,6 +256,24 @@ function toCells(label: string, values: readonly number[], problems: string[]): 
   return cells
 }
 
+/** The `name_<code>` custom properties of an object as display names by language code; an empty value is reported. */
+function readNames(
+  label: string,
+  properties: readonly z.infer<typeof propertySchema>[] | undefined,
+  problems: string[],
+): Record<string, string> {
+  const names = Object.fromEntries(
+    (properties ?? []).flatMap(({ name, value }) => {
+      const language = /^name_([a-z]{2}(?:-[A-Z]{2})?)$/.exec(name)?.[1]
+      return language === undefined ? [] : [[language, value]]
+    }),
+  ) as Record<string, unknown>
+  if (Object.values(names).some((value) => typeof value !== "string" || value === "")) {
+    problems.push(`${label} has a name_<language> property that is not a non-empty string`)
+  }
+  return names as Record<string, string>
+}
+
 function readZones(tiled: TiledMap, problems: string[]): Zone[] {
   const zones: Zone[] = []
   for (const object of objectLayer(tiled, "zones", problems)) {
@@ -258,22 +283,14 @@ function readZones(tiled: TiledMap, problems: string[]): Zone[] {
       [object.x, object.y, object.width ?? 0, object.height ?? 0],
       problems,
     )
-    const names = Object.fromEntries(
-      (object.properties ?? []).flatMap(({ name, value }) => {
-        const language = /^name_([a-z]{2}(?:-[A-Z]{2})?)$/.exec(name)?.[1]
-        return language === undefined ? [] : [[language, value]]
-      }),
-    ) as Record<string, unknown>
-    if (Object.values(names).some((value) => typeof value !== "string" || value === "")) {
-      problems.push(`${label} has a name_<language> property that is not a non-empty string`)
-    }
+    const names = readNames(label, object.properties, problems)
     if (object.name === "") problems.push("a zone has no name")
     else if (zones.some((zone) => zone.name.toLowerCase() === object.name.toLowerCase()))
       problems.push(`${label} is repeated`)
     if (width < 1 || height < 1) problems.push(`${label} must be a rectangle`)
     else if (x < 0 || y < 0 || x + width > tiled.width || y + height > tiled.height)
       problems.push(`${label} is outside the map`)
-    zones.push({ name: object.name, names: names as Record<string, string>, x, y, width, height })
+    zones.push({ name: object.name, names, x, y, width, height })
   }
   return zones
 }
@@ -347,7 +364,13 @@ export function parseGameMap(raw: unknown): Result<GameMap> {
     .map(({ firstgid, name }) => ({ firstgid, name }))
     .sort((a, b) => a.firstgid - b.firstgid)
   problems.push(...tilesetProblems(tilesets))
+  const title = tiled.properties?.find((property) => property.name === "name")?.value
+  if (title !== undefined && (typeof title !== "string" || title === "")) {
+    problems.push("the map's name property is not a non-empty string")
+  }
   const map: GameMap = {
+    ...(typeof title === "string" ? { name: title } : {}),
+    names: readNames("the map", tiled.properties, problems),
     width: tiled.width,
     height: tiled.height,
     tilesets,

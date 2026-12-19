@@ -316,6 +316,10 @@
   "nextlayerid": 6,
   "nextobjectid": 14,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Starfall Tower" },
+    { "name": "name_es", "type": "string", "value": "Torre de la Estrella Caída" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

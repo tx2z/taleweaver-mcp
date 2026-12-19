@@ -141,6 +141,21 @@ describe("parseGameMap", () => {
     )
   })
 
+  it("reads the display name of the map from its name and name_<language> properties", () => {
+    const json: Record<string, unknown> = structuredClone(tiled(rooms))
+    json["properties"] = [
+      { name: "name", type: "string", value: "The Rooms" },
+      { name: "name_es", type: "string", value: "Las Salas" },
+    ]
+    const parsed = parseGameMap(json)
+    expect(parsed.ok && [parsed.value.name, parsed.value.names]).toEqual(["The Rooms", { es: "Las Salas" }])
+    expect(gameMap(rooms)).toMatchObject({ names: {} })
+    expect(gameMap(rooms).name).toBeUndefined()
+    expect(broken((other) => Object.assign(other, { properties: [{ name: "name", value: "" }] }))).toContain(
+      "name property",
+    )
+  })
+
   it("rejects anything outside the supported Tiled subset", () => {
     expect(problemOf("not a map")).not.toBe("")
     expect(broken((json) => (json["orientation"] = "isometric"))).toContain("orientation")

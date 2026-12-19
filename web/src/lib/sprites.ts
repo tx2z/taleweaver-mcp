@@ -1,4 +1,5 @@
-import type { CharacterRecord, EventData, MapToken } from "@taleweaver/core"
+import { portraitIndex, type CharacterRecord, type CharacterSheet, type EventData, type MapToken } from "@taleweaver/core"
+import { dungeonTile, type SheetTile } from "@/lib/tiles"
 
 /**
  * The only mapping from game ids to pixel sprites. Sprites are tiles of the Tiny Dungeon sheet by Kenney (CC0)
@@ -86,6 +87,13 @@ export const conditionIcon = (conditionId: string): number => conditionIcons.get
 export const portrait = (speciesId: string, classId: string): number =>
   speciesPortraits.get(speciesId) ?? classPortraits.get(classId) ?? GENERIC_PORTRAIT
 
+/** The tile of the gallery portrait with number `number`. */
+export const galleryTile = (number: number): SheetTile => ({ sheet: "roguelike-characters", index: portraitIndex(number) })
+
+/** The look of a character: the portrait it picked, or the one its species and class give. */
+export const characterTile = (sheet: Pick<CharacterSheet, "portrait" | "class"> & { species: { id: string } }): SheetTile =>
+  sheet.portrait === undefined ? dungeonTile(portrait(sheet.species.id, sheet.class)) : galleryTile(sheet.portrait)
+
 export const creatureToken = (creatureId: string | undefined): number =>
   (creatureId === undefined ? undefined : creatureTokens.get(creatureId)) ?? GENERIC_CREATURE
 
@@ -116,10 +124,10 @@ export function eventKind(event: EventData): EventKind {
 export const eventIcon = (event: EventData): number => eventIcons.get(eventKind(event)) ?? GENERIC_ICON
 
 /** The tile of a map token: the creature's monster tile, or the portrait of the character it stands for. */
-export function tokenSprite(token: MapToken, characters: readonly CharacterRecord[]): number {
-  if (token.kind === "creature") return creatureToken(token.sprite)
+export function tokenSprite(token: MapToken, characters: readonly CharacterRecord[]): SheetTile {
+  if (token.kind === "creature") return dungeonTile(creatureToken(token.sprite))
   const sheet = characters.find((character) => character.id === token.characterId)?.sheet
-  return portrait(sheet?.species.id ?? "", sheet?.class ?? "")
+  return sheet === undefined ? dungeonTile(portrait("", "")) : characterTile(sheet)
 }
 
 /** The ring around a creature token by its side. */

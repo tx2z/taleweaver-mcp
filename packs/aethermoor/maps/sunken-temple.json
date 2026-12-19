@@ -327,6 +327,10 @@
   "nextlayerid": 6,
   "nextobjectid": 15,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "The Sunken Temple" },
+    { "name": "name_es", "type": "string", "value": "El Templo Sumergido" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

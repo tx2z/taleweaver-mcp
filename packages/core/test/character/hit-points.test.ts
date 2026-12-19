@@ -202,6 +202,7 @@ const everyChange: Record<string, unknown> = {
   spend_slot: { type: "spend_slot", level: 1 },
   arcane_recovery: { type: "arcane_recovery", slots: [1] },
   set_spells: { type: "set_spells", prepared: [] },
+  set_portrait: { type: "set_portrait", portrait: 3 },
   short_rest: { type: "short_rest", hitDice: 0 },
   long_rest: { type: "long_rest" },
   level_up: { type: "level_up" },

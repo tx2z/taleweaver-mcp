@@ -76,6 +76,7 @@ export function changeDetail(change: ParsedChange, before: CharacterSheet, after
     case "stabilize":
     case "arcane_recovery":
     case "set_spells":
+    case "set_portrait":
     case "short_rest":
     case "long_rest":
       return {}

@@ -329,6 +329,10 @@
   "nextlayerid": 6,
   "nextobjectid": 16,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Dragon's Rest Lair" },
+    { "name": "name_es", "type": "string", "value": "Guarida del Reposo del Dragón" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

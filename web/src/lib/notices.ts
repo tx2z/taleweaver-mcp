@@ -16,7 +16,13 @@ export interface PartyNotice extends Notice {
 type ChangeEvent = Extract<EventData, { type: "character_change" }>
 type Change = ChangeEvent["payload"]["changes"][number]
 
-const identity = (value: string): string => value
+/** How the notices name the maps and zones of map events; `mapId` is the event's own map, absent in old events. */
+export interface MapLabels {
+  zone: (zone: string, mapId: string | undefined) => string
+  map: (mapId: string) => string
+}
+
+const plainLabels: MapLabels = { zone: (zone) => zone, map: (mapId) => mapId }
 
 /** Party XP gains with the same amount closer together than this are one notice. */
 const XP_GROUP_MS = 3000
@@ -29,6 +35,9 @@ const legacyText: Partial<Record<Change["type"], RegExp>> = {
   unequip: /^unequipped (.+)$/,
   attune: /^attuned to (.+)$/,
   unattune: /^ended attunement with (.+)$/,
+  damage: /^(?:.*= )?(\d+)(?: [a-z]+)? damage(?: halved to (\d+))?/,
+  heal: /^(?:.*: )?healed (\d+) /,
+  temp_hp: /^(\d+) temporary HP$/,
   condition_add: /^gained ([a-z-]+)$/,
   condition_remove: /^lost ([a-z-]+)$/,
   xp: /^\+(\d+) XP /,
@@ -39,7 +48,8 @@ const legacyText: Partial<Record<Change["type"], RegExp>> = {
 function legacyCapture(characterName: string, change: Change): string | undefined {
   const prefix = `${characterName}: `
   const text = change.text.startsWith(prefix) ? change.text.slice(prefix.length) : change.text
-  return legacyText[change.type]?.exec(text)?.[1]
+  const match = legacyText[change.type]?.exec(text)
+  return match?.[2] ?? match?.[1]
 }
 
 /** The notice of one change; a change without the structured fields of its type, or naming something outside the rules, keeps its stored text. */
@@ -54,15 +64,15 @@ function changeNotice(name: string, change: Change, t: Strings): Notice {
       : (ref === undefined ? undefined : srdItemLabel(ref, t.language)) ??
         (captured === undefined ? undefined : localizedItemName(captured, t.language))
   const condition = ref ?? captured
-  const count = amount ?? (captured === undefined ? undefined : Number(captured))
+  const count = (change.type === "damage" && amount !== undefined ? -amount : amount) ?? (captured === undefined ? undefined : Number(captured))
   const feature = ref === undefined ? undefined : featureUseName(ref, t.language)
   switch (change.type) {
     case "damage":
-      return amount !== undefined && amount < 0 ? { text: n.damage(name, -amount) } : fallback
+      return count !== undefined && count > 0 ? { text: n.damage(name, count) } : fallback
     case "heal":
-      return amount !== undefined && amount > 0 ? { text: n.heal(name, amount) } : fallback
+      return count !== undefined && count > 0 ? { text: n.heal(name, count) } : fallback
     case "temp_hp":
-      return amount !== undefined && amount > 0 ? { text: n.tempHp(name, amount) } : fallback
+      return count !== undefined && count > 0 ? { text: n.tempHp(name, count) } : fallback
     case "xp":
       return count === undefined ? fallback : { text: n.xp(name, count) }
     case "coins":
@@ -106,6 +116,8 @@ function changeNotice(name: string, change: Change, t: Strings): Notice {
       return { text: n.arcaneRecovery(name) }
     case "set_spells":
       return { text: n.spellsUpdated(name) }
+    case "set_portrait":
+      return { text: n.portraitChanged(name) }
     case "short_rest":
       return { text: n.shortRest }
     case "long_rest":
@@ -117,9 +129,9 @@ function changeNotice(name: string, change: Change, t: Strings): Notice {
 
 /**
  * The notice of an event in the language of `t`; `undefined` for an event the column does not show (a token move).
- * `zoneName` turns a revealed zone's name into the one shown.
+ * `labels` turns the map and zone names of a map event into the ones shown.
  */
-export function noticeFor(event: EventData, t: Strings, zoneName: (zone: string) => string = identity): Notice | undefined {
+export function noticeFor(event: EventData, t: Strings, labels: MapLabels = plainLabels): Notice | undefined {
   switch (event.type) {
     case "campaign":
       return { text: t.campaignStarted(event.payload.name) }
@@ -155,8 +167,11 @@ export function noticeFor(event: EventData, t: Strings, zoneName: (zone: string)
     case "ask":
       return undefined
     case "map": {
-      const zones = event.payload.revealed ?? []
-      return zones.length === 0 ? undefined : { text: t.notice.newZones(zones.map(zoneName).join(", ")) }
+      const { mapId, loaded, revealed = [] } = event.payload
+      if (loaded === true && mapId !== undefined) return { text: t.notice.newMap(labels.map(mapId)) }
+      return revealed.length === 0
+        ? undefined
+        : { text: t.notice.newZones(revealed.map((zone) => labels.zone(zone, mapId)).join(", ")) }
     }
   }
 }
@@ -173,11 +188,7 @@ function xpGain(event: EventData): { characterId: string; amount: number } | und
  * The notices of `events` (newest first), skipping the events that have none. Gains of the same XP by different
  * characters within `XP_GROUP_MS` become one party notice carrying the id of the newest of them.
  */
-export function noticesFor(
-  events: readonly EventRecord[],
-  t: Strings,
-  zoneName: (zone: string) => string = identity,
-): PartyNotice[] {
+export function noticesFor(events: readonly EventRecord[], t: Strings, labels: MapLabels = plainLabels): PartyNotice[] {
   const notices: PartyNotice[] = []
   let group: { amount: number; at: number; characters: Set<string>; notice: PartyNotice } | undefined
   for (const event of events) {
@@ -193,7 +204,7 @@ export function noticesFor(
       group.notice.text = t.notice.partyXp(xp.amount)
       continue
     }
-    const notice = noticeFor(event, t, zoneName)
+    const notice = noticeFor(event, t, labels)
     group = undefined
     if (notice === undefined) continue
     const partyNotice = { id: event.id, ...notice }

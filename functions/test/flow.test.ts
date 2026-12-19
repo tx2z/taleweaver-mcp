@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore"
+import { z } from "zod"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { cleric, fighter, halfling, rogue, wizard } from "./fixtures.js"
 import { idFrom, startHarness, type Harness, type McpSession } from "./harness.js"
@@ -186,6 +187,95 @@ describe("characters", () => {
     const unknown = await session.call("get_character", { campaign_id: campaignId, character: "Gandalf" })
     expect(unknown.isError).toBe(true)
     expect(unknown.text).toContain("Party: Brunhild, Lyra, Pip.")
+  })
+
+  describe("portraits", () => {
+    const withoutPortrait = { ...rogue, portrait: undefined }
+    const storedPortrait = async (name: string): Promise<unknown> => {
+      const stored = await harness.firestore.collection(`campaigns/${campaignId}/characters`).get()
+      const sheets = stored.docs.map((doc) => z.looseObject({ name: z.string() }).parse(doc.data()))
+      return sheets.find((sheet) => sheet.name === name)?.["portrait"]
+    }
+
+    it("stores the portrait number the player picked", async () => {
+      await ok("create_character", { sheet: { ...rogue, portrait: 33 } })
+      expect(await storedPortrait("Lyra")).toBe(33)
+    })
+
+    it("rejects a portrait number outside the gallery", async () => {
+      for (const portrait of [0, 41, 2.5]) {
+        const rejected = await session.call("create_character", {
+          campaign_id: campaignId,
+          sheet: { ...rogue, portrait },
+        })
+        expect(rejected.isError).toBe(true)
+        expect(rejected.text).toContain("portrait")
+      }
+    })
+
+    it("assigns a random portrait that no other character of the campaign uses", async () => {
+      await ok("create_character", { sheet: { ...fighter, portrait: 1 } })
+      await ok("create_character", { sheet: { ...wizard, portrait: 3 } })
+      harness.rng.script(0)
+      await ok("create_character", { sheet: withoutPortrait })
+      expect(await storedPortrait("Lyra")).toBe(2)
+      harness.rng.script(0)
+      await ok("create_character", { sheet: { ...withoutPortrait, name: "Mia" } })
+      expect(await storedPortrait("Mia")).toBe(4)
+    })
+
+    it("rejects a portrait another character has, naming them and free numbers", async () => {
+      await ok("create_character", { sheet: { ...fighter, portrait: 1 } })
+      const taken = await session.call("create_character", {
+        campaign_id: campaignId,
+        sheet: { ...rogue, portrait: 1 },
+      })
+      expect(taken.isError).toBe(true)
+      expect(taken.text).toContain("Portrait 1 already belongs to Brunhild")
+      expect(taken.text).toContain("for example 2, 3, 4, 5, 6")
+      expect(await storedPortrait("Lyra")).toBeUndefined()
+      await ok("create_character", { sheet: { ...rogue, portrait: 2 } })
+      const change = (portrait: number) =>
+        session.call("update_character", {
+          campaign_id: campaignId,
+          character: "Lyra",
+          changes: [{ type: "set_portrait", portrait }],
+        })
+      const swapped = await change(1)
+      expect(swapped.isError).toBe(true)
+      expect(swapped.text).toContain("Portrait 1 already belongs to Brunhild")
+      expect((await change(2)).isError).toBe(false)
+      expect(await storedPortrait("Lyra")).toBe(2)
+    })
+
+    it("does not draw a random portrait for a duplicate name", async () => {
+      await ok("create_character", { sheet: { ...fighter, portrait: 1 } })
+      harness.rng.script(0)
+      const duplicate = await session.call("create_character", {
+        campaign_id: campaignId,
+        sheet: { ...withoutPortrait, name: "brunhild" },
+      })
+      expect(duplicate.isError).toBe(true)
+      expect(duplicate.text).toContain("already exists")
+      await ok("create_character", { sheet: withoutPortrait })
+      expect(await storedPortrait("Lyra")).toBe(2)
+    })
+
+    it("changes the portrait with update_character", async () => {
+      await ok("create_character", { sheet: rogue })
+      const changed = await ok("update_character", {
+        character: "Lyra",
+        changes: [{ type: "set_portrait", portrait: 40 }],
+      })
+      expect(changed.text).toContain("portrait 40")
+      expect(await storedPortrait("Lyra")).toBe(40)
+      const invalid = await session.call("update_character", {
+        campaign_id: campaignId,
+        character: "Lyra",
+        changes: [{ type: "set_portrait", portrait: 41 }],
+      })
+      expect(invalid.isError).toBe(true)
+    })
   })
 
   it("returns only the requested sections, rendered like the full sheet", async () => {

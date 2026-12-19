@@ -47,6 +47,15 @@ export {
 } from "./character/derived.js"
 export { deriveSheet } from "./character/derive.js"
 export {
+  PORTRAITS,
+  PORTRAIT_COUNT,
+  PORTRAIT_SHEET,
+  freePortraits,
+  portraitIndex,
+  portraitSchema,
+  randomPortrait,
+} from "./character/portraits.js"
+export {
   characterSheetSchema,
   inventoryEntrySchema,
   type CharacterSheet,

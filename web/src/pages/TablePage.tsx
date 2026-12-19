@@ -28,7 +28,7 @@ export function TablePage({ campaignId }: { campaignId: string }) {
 function TableView({
   campaign,
 }: {
-  campaign: Pick<CampaignRecord, "id" | "name" | "packId" | "currentScene" | "language">
+  campaign: Pick<CampaignRecord, "id" | "name" | "packId" | "currentScene" | "recapCount" | "language">
 }) {
   return (
     <StringsContext.Provider value={stringsFor(campaign.language)}>
@@ -40,7 +40,11 @@ function TableView({
 /** Events read once for the whole screen: the notices, the last action, the overlay and the spotlight. Token moves have no notice, so more are read than shown. */
 const EVENTS_READ = 20
 
-function TableScreen({ campaign }: { campaign: Pick<CampaignRecord, "id" | "name" | "packId" | "currentScene"> }) {
+function TableScreen({
+  campaign,
+}: {
+  campaign: Pick<CampaignRecord, "id" | "name" | "packId" | "currentScene" | "recapCount">
+}) {
   const t = useStrings()
   usePackTheme(campaign.packId)
   const characters = useCharacters(campaign.id)
@@ -66,10 +70,16 @@ function TableScreen({ campaign }: { campaign: Pick<CampaignRecord, "id" | "name
       ) : mode === "scene" ? (
         <SceneScreen map={map} characters={characters} />
       ) : (
-        <RestScreen characters={characters} ask={spotlightAsk(events)} className="row-span-2 portrait:row-span-2" />
+        <RestScreen
+          characters={characters}
+          ask={spotlightAsk(events)}
+          gallery={campaign.recapCount === 0}
+          className="row-span-2 portrait:row-span-2"
+        />
       )}
       <NoticeColumn
         reveal={reveal}
+        packId={campaign.packId}
         map={map}
         className="col-start-2 row-span-2 row-start-2 portrait:col-start-1 portrait:row-span-1 portrait:row-start-4"
       />

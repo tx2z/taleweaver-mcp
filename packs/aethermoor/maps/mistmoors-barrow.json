@@ -5,6 +5,10 @@
   "nextlayerid": 6,
   "nextobjectid": 18,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Mistmoors Barrow" },
+    { "name": "name_es", "type": "string", "value": "Túmulo de los Páramos de la Bruma" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

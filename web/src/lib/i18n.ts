@@ -63,6 +63,10 @@ export interface Strings {
   /** `name`'s turn to decide on the table screen. */
   turnOf: (name: string) => string
   somethingElse: string
+  /** Title of the portrait gallery shown before the story starts. */
+  choosePortrait: string
+  /** Accessible name of portrait number `n` of the gallery. */
+  portraitNumber: (n: number) => string
   /** Texts of the combat screen. */
   combat: {
     banner: string
@@ -105,12 +109,14 @@ export interface Strings {
     slotSpent: (name: string, level: number) => string
     arcaneRecovery: (name: string) => string
     spellsUpdated: (name: string) => string
+    portraitChanged: (name: string) => string
     itemAttuned: (name: string, item: string) => string
     itemUnattuned: (name: string, item: string) => string
     stabilized: (name: string) => string
     /** A death save by its outcome: `revived` is a natural 20. */
     deathSave: Record<"success" | "failure" | "stable" | "dead" | "revived", (name: string) => string>
     newZones: (zones: string) => string
+    newMap: (name: string) => string
   }
   checkLabels: {
     initiative: string
@@ -206,6 +212,8 @@ const en: Strings = {
   noticesLabel: "Notices",
   turnOf: (name) => `${name}'s turn`,
   somethingElse: "Something else: whatever you think of!",
+  choosePortrait: "Pick your look: tell the DM your number",
+  portraitNumber: (n) => `Portrait ${String(n)}`,
   combat: {
     banner: "⚔ FIGHT!",
     round: (n) => `ROUND ${String(n)}`,
@@ -245,6 +253,7 @@ const en: Strings = {
     slotSpent: (name, level) => `${name} spends a level ${String(level)} spell slot`,
     arcaneRecovery: (name) => `${name} recovers spell slots`,
     spellsUpdated: (name) => `${name} changes their spells`,
+    portraitChanged: (name) => `${name} changes their look`,
     itemAttuned: (name, item) => `${name} attunes to ${item}`,
     itemUnattuned: (name, item) => `${name} ends the attunement to ${item}`,
     stabilized: (name) => `${name} is stable`,
@@ -256,6 +265,7 @@ const en: Strings = {
       revived: (name) => `${name} rolls a natural 20 and is back on their feet`,
     },
     newZones: (zones) => `New zone: ${zones}`,
+    newMap: (name) => `New map: ${name}`,
   },
   checkLabels: {
     initiative: "Initiative",
@@ -385,6 +395,8 @@ const es: Strings = {
   noticesLabel: "Avisos",
   turnOf: (name) => `Le toca a ${name}`,
   somethingElse: "Otra cosa: ¡lo que se os ocurra!",
+  choosePortrait: "Elige tu aspecto: di el número al DM",
+  portraitNumber: (n) => `Retrato ${String(n)}`,
   combat: {
     banner: "⚔ ¡COMBATE!",
     round: (n) => `RONDA ${String(n)}`,
@@ -424,6 +436,7 @@ const es: Strings = {
     slotSpent: (name, level) => `${name} gasta un espacio de conjuro de nivel ${String(level)}`,
     arcaneRecovery: (name) => `${name} recupera espacios de conjuro`,
     spellsUpdated: (name) => `${name} cambia sus conjuros`,
+    portraitChanged: (name) => `${name} cambia de aspecto`,
     itemAttuned: (name, item) => `${name} se sintoniza con ${item}`,
     itemUnattuned: (name, item) => `${name} deja de estar sintonizado con ${item}`,
     stabilized: (name) => `${name} está estable`,
@@ -435,6 +448,7 @@ const es: Strings = {
       revived: (name) => `${name} saca un 20 natural y se levanta`,
     },
     newZones: (zones) => `Nueva zona: ${zones}`,
+    newMap: (name) => `Nuevo mapa: ${name}`,
   },
   checkLabels: {
     initiative: "Iniciativa",

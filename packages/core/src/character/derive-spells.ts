@@ -164,6 +164,28 @@ function featSpells(
   }
 }
 
+/**
+ * One entry per spell and spellcasting ability: a spell granted by several sources keeps the first source as its
+ * origin and flags, plus the free-cast use of the source that has one.
+ */
+function mergeDuplicates(spells: readonly DerivedSpell[]): DerivedSpell[] {
+  const merged: DerivedSpell[] = []
+  for (const spell of spells) {
+    const index = merged.findIndex((other) => other.id === spell.id && other.ability === spell.ability)
+    const first = merged[index]
+    if (first === undefined) {
+      merged.push(spell)
+      continue
+    }
+    const usesId = first.usesId ?? spell.usesId
+    merged[index] = {
+      ...first,
+      ...(usesId === undefined ? {} : { usesId }),
+    }
+  }
+  return merged
+}
+
 /** Class spellcasting plus the spells granted by lineage and feats, each with its own ability, DC and attack. */
 export function deriveSpells(resolved: Resolved, context: SpellContext): DerivedSpells {
   const { backgroundFeat, backgroundFeatPicks, speciesFeat, speciesFeatPicks } = resolved
@@ -175,7 +197,7 @@ export function deriveSpells(resolved: Resolved, context: SpellContext): Derived
   ]
   return {
     spellcasting: fromClass.spellcasting,
-    spells: [...fromClass.spells, ...sources.flatMap((source) => source.spells)],
+    spells: mergeDuplicates([...fromClass.spells, ...sources.flatMap((source) => source.spells)]),
     spellUses: sources.flatMap((source) => source.spellUses),
   }
 }

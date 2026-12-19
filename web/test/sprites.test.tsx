@@ -5,9 +5,11 @@ import { PartyCard } from "../src/components/PartyCard"
 import {
   classIcon,
   conditionIcon,
+  characterTile,
   creatureToken,
   eventIcon,
   eventKind,
+  galleryTile,
   portrait,
   spriteTiles,
 } from "../src/lib/sprites"
@@ -80,4 +82,18 @@ it("gives each pack creature its own token and unknown or missing ones a fallbac
   const ids = ["crystal-spiders", "dire-wolves", "goblin-scouts", "mimic-chests", "rock-trolls", "stone-guardians"]
   expect(new Set(ids.map(creatureToken)).size).toBe(ids.length)
   expect(creatureToken("something-new")).toBe(creatureToken(undefined))
+})
+
+it("draws a character from its picked portrait, or from its species and class when it has none", () => {
+  const sheet = woundedFighter()
+  expect(characterTile(sheet)).toEqual({ sheet: "tiny-dungeon", index: portrait("dwarf", "fighter") })
+  expect(characterTile({ ...sheet, portrait: 12 })).toEqual({ sheet: "roguelike-characters", index: 11 })
+  expect(galleryTile(40)).toEqual({ sheet: "roguelike-characters", index: 39 })
+})
+
+it("shows the picked portrait on the party card", () => {
+  const { container } = render(<PartyCard sheet={{ ...woundedFighter(), portrait: 7 }} />)
+  const first = container.querySelector<HTMLElement>("[data-slot='sprite']")
+  expect(first?.getAttribute("data-tile")).toBe("6")
+  expect(first?.style.backgroundImage).toContain("portraits")
 })

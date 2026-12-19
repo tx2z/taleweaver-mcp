@@ -5,6 +5,10 @@
   "nextlayerid": 6,
   "nextobjectid": 13,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "The Whispering Woods" },
+    { "name": "name_es", "type": "string", "value": "El Bosque de los Susurros" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

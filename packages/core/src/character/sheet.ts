@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { perAbility } from "../abilities.js"
 import { conditionIdSchema, idSchema, sizeSchema, skillIdSchema, spellListIdSchema } from "../srd/index.js"
+import { portraitSchema } from "./portraits.js"
 
 const MAX_PICKS = 10
 const MAX_SPELLS = 100
@@ -136,6 +137,8 @@ export const characterSheetSchema = z.object({
   species: speciesChoicesSchema,
   class: idSchema,
   subclass: idSchema.optional(),
+  /** Look chosen by the player, a number of the portrait gallery; without it the web shows the species and class look. */
+  portrait: portraitSchema.optional(),
   level: z.int().min(1).max(3),
   xp: z.int().min(0).default(0),
   background: backgroundChoicesSchema,

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it } from "vitest"
 import { mapFor } from "../src/lib/maps"
-import { partyZones, screenMode, zoneLabel } from "../src/lib/screen"
+import { mapLabels, partyZones, sceneWindow, screenMode, zoneLabel } from "../src/lib/screen"
 import { caveMap } from "./fixtures"
 
 it("is the scene mode when a map is in play, or fails to load, and the rest mode otherwise", () => {
@@ -34,4 +34,28 @@ it("names a revealed zone in the language, and keeps a name the map does not kno
   expect(zoneLabel(map, "Cave Mouth", "es-MX")).toBe("Boca de la Cueva")
   expect(zoneLabel(map, "Cave Mouth", "en")).toBe("Cave Mouth")
   expect(zoneLabel(map, "Old Well", "es")).toBe("Old Well")
+})
+
+it("shows the scene around the zone the party is in, not around zones revealed elsewhere", () => {
+  const map = mapFor("aethermoor", "whispering-woods")
+  if (map === undefined) throw new Error("the woods map is missing")
+  const state = {
+    ...caveMap,
+    mapId: "whispering-woods",
+    tokens: [{ id: "t1", kind: "character" as const, characterId: "k1", label: "Brunhild", x: 3, y: 22 }],
+    revealedZones: ["Goblin Camp", "Forest Road"],
+  }
+  expect(sceneWindow({ map, state })).toEqual({ x: 0, y: 18, width: 30, height: 6 })
+  expect(sceneWindow({ map, state: { ...state, tokens: [] } })).toEqual({ x: 0, y: 0, width: 30, height: 24 })
+})
+
+it("names the maps and zones of map events by the event's own map, and the current map for old events", () => {
+  const caves = mapFor("aethermoor", "crystal-caves")
+  const labels = mapLabels("aethermoor", caves, "es")
+  expect(labels.zone("Goblin Camp", "whispering-woods")).toBe("Campamento Goblin")
+  expect(labels.zone("Cave Mouth", undefined)).toBe("Boca de la Cueva")
+  expect(labels.zone("Unknown", "no-such-map")).toBe("Unknown")
+  expect(labels.map("whispering-woods")).toBe("El Bosque de los Susurros")
+  expect(mapLabels("aethermoor", undefined, "en").map("aethermoor-world")).toBe("Aethermoor")
+  expect(labels.map("no-such-map")).toBe("no-such-map")
 })

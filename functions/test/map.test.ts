@@ -83,7 +83,7 @@ describe("map", () => {
     expect(doc?.["revealedZones"]).toEqual(["Cave Mouth"])
     expect(doc?.["tokens"]).toHaveLength(3)
     expect(await mapEvents()).toEqual(["Map crystal-caves loaded, party placed; revealed: Cave Mouth"])
-    expect((await lastMapPayload())?.revealed).toEqual(["Cave Mouth"])
+    expect(await lastMapPayload()).toMatchObject({ revealed: ["Cave Mouth"], mapId: "crystal-caves", loaded: true })
     expect((await mapOk()).text).toContain("1 = Brunhild")
   })
 
@@ -104,7 +104,8 @@ describe("map", () => {
     expect(arrived.text).toContain("reveals Echo Chamber")
     expect((await mapDoc())?.["revealedZones"]).toEqual(["Cave Mouth", "Echo Chamber"])
     expect((await mapEvents()).at(-1)).toContain("Lyra moved to 5,11")
-    expect((await lastMapPayload())?.revealed).toEqual(["Echo Chamber"])
+    expect(await lastMapPayload()).toMatchObject({ revealed: ["Echo Chamber"], mapId: "crystal-caves" })
+    expect((await lastMapPayload())?.loaded).toBeUndefined()
   })
 
   it("is all-or-nothing: a failing action changes nothing and logs nothing", async () => {

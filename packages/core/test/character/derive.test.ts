@@ -344,9 +344,11 @@ describe("Wizard (Forest Gnome, Sage, level 3)", () => {
     expect(fireBolt?.attack).toMatchObject({ type: "ranged", modifier: 5 })
     const origins = new Set(sheet.spells.map((spell) => spell.origin))
     expect(origins).toEqual(new Set(["Wizard", "Forest Gnome", "Magic Initiate (wizard)"]))
-    expect(sheet.spells.find((spell) => spell.id === "sleep" && spell.origin !== "Wizard")).toMatchObject({
-      usesId: "magic-initiate:wizard:sleep",
-    })
+    expect(sheet.spells.filter((spell) => spell.id === "sleep")).toEqual([
+      expect.objectContaining({ origin: "Wizard", usesId: "magic-initiate:wizard:sleep" }),
+    ])
+    const ids = sheet.spells.map((spell) => spell.id)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it("subtracts the Exhaustion penalty from spell attack rolls but not from the save DC", () => {
@@ -411,9 +413,9 @@ describe("Cleric (Human, Acolyte, level 3)", () => {
     })
     const always = sheet.spells.filter((spell) => spell.alwaysPrepared && spell.origin === "Cleric")
     expect(always.map((spell) => spell.id)).toEqual(["aid", "bless", "cure-wounds", "lesser-restoration"])
-    expect(
-      sheet.spells.find((spell) => spell.id === "bless" && spell.origin === "Magic Initiate (cleric)"),
-    ).toBeDefined()
+    expect(sheet.spells.filter((spell) => spell.id === "bless")).toEqual([
+      expect.objectContaining({ origin: "Cleric", usesId: "magic-initiate:cleric:bless" }),
+    ])
     expect(sheet.featureUses).toContainEqual(expect.objectContaining({ id: "channel-divinity", max: 2 }))
   })
 

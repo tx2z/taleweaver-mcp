@@ -120,6 +120,10 @@ export const eventSchema = z.discriminatedUnion("type", [
     createdAt: timestamp,
     payload: z.object({
       text: z.string(),
+      /** The map in play when the call ended; the revealed zone names belong to it. */
+      mapId: idSchema.optional(),
+      /** Whether the call loaded that map, so its revealed zones are the whole map's start. */
+      loaded: z.boolean().optional(),
       /** Names of the zones this call revealed. */
       revealed: z.array(z.string()).optional(),
       hits: z.array(mapHitSchema).optional(),

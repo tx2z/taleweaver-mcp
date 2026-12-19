@@ -282,7 +282,7 @@ const damage = (n: number): EventRecord => ({
 
 function Column({ campaignId }: { campaignId: string }) {
   const reveal = useReveal(useEvents(campaignId, 20))
-  return <NoticeColumn reveal={reveal} map="none" />
+  return <NoticeColumn reveal={reveal} packId="aethermoor" map="none" />
 }
 
 /** Renders `ui` with a feed that starts at `check(1)` and returns the function that publishes newer events. */

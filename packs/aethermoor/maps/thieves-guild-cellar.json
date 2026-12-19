@@ -5,6 +5,10 @@
   "nextlayerid": 6,
   "nextobjectid": 17,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "Thieves' Guild Cellar" },
+    { "name": "name_es", "type": "string", "value": "Sótano del Gremio de Ladrones" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

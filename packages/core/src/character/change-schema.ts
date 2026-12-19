@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { rollInputSchema } from "../dice.js"
 import { conditionIdSchema, damageTypeSchema, idSchema } from "../srd/index.js"
+import { portraitSchema } from "./portraits.js"
 import { spellsPatchSchema } from "./sheet.js"
 
 /** Most changes one `update_character` call may carry. */
@@ -176,6 +177,13 @@ export const changeSchema = z.discriminatedUnion("type", [
       .describe(
         "Levels of the slots to regain, one entry per slot, e.g. [1, 1]; combined level at most half the Wizard level rounded up.",
       ),
+  }),
+  z.object({
+    type: tag(
+      "set_portrait",
+      "Changes the look of the character to another portrait number that no other character has.",
+    ),
+    portrait: portraitSchema.describe("Portrait number, 1 to 40: the one the player chose from the gallery."),
   }),
   spellsPatchSchema.extend({
     type: tag("set_spells", "Replaces the cantrip, prepared or spellbook lists (only the lists you send change)."),

@@ -6,7 +6,7 @@ import { useStrings } from "@/lib/i18n"
 import { noticesFor } from "@/lib/notices"
 import { latestEvents, type Reveal } from "@/lib/reveal"
 import type { LoadedMap } from "@/lib/campaign-map"
-import { zoneLabel } from "@/lib/screen"
+import { mapLabels } from "@/lib/screen"
 
 const NOTICES_SHOWN = 7
 
@@ -16,10 +16,12 @@ const NOTICES_SHOWN = 7
  */
 export function NoticeColumn({
   reveal,
+  packId,
   map,
   className = "",
 }: {
   reveal: Reveal
+  packId: string
   map: "error" | "none" | LoadedMap
   className?: string
 }) {
@@ -27,8 +29,8 @@ export function NoticeColumn({
   const { status } = reveal
   const { latest, previous, fresh, stage } = latestEvents(reveal)
   const shown = latest === undefined ? [] : [latest, ...previous]
-  const zoneName = typeof map === "object" ? (zone: string) => zoneLabel(map.map, zone, t.language) : undefined
-  const notices = noticesFor(shown, t, zoneName).slice(0, NOTICES_SHOWN)
+  const labels = mapLabels(packId, typeof map === "object" ? map.map : undefined, t.language)
+  const notices = noticesFor(shown, t, labels).slice(0, NOTICES_SHOWN)
   return (
     <aside
       aria-label={t.noticesLabel}

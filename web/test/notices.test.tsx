@@ -72,6 +72,13 @@ it("writes checks, rolls, changes, puzzles, map reveals and saves in the campaig
   expect(noticeFor(roll, es)).toEqual({ text: "Dado de la Sombra · 7", tone: undefined })
   expect(noticeFor(change(2, "Ponpello", [{ type: "damage", text: "x", amount: -4 }]), es)?.text).toBe("Ponpello -4 PG")
   expect(noticeFor(change(2, "Ponpello", [{ type: "heal", text: "x", amount: 6 }]), es)?.text).toBe("Ponpello +6 PG")
+  const legacy = (type: "damage" | "heal" | "temp_hp", text: string) =>
+    noticeFor(change(2, "Ponpello", [{ type, text: `Ponpello: ${text}` }]), es)?.text
+  expect(legacy("damage", "1d6 (5) + 2 = 7 necrotic damage: HP 2/9")).toBe("Ponpello -7 PG")
+  expect(legacy("damage", "4 slashing damage, 2 absorbed by temporary HP: HP 5/9")).toBe("Ponpello -4 PG")
+  expect(legacy("damage", "8 fire damage halved to 4 by resistance: HP 5/9")).toBe("Ponpello -4 PG")
+  expect(legacy("heal", "1d8 (3) + 2 = 5: healed 5 (HP 9/9)")).toBe("Ponpello +5 PG")
+  expect(legacy("temp_hp", "6 temporary HP")).toBe("Ponpello +6 PG temporales")
   expect(noticeFor(change(2, "Marcurio", [{ type: "item_add", text: "x", ref: "longsword" }]), es)?.text).toBe(
     "Marcurio recibe Espada larga",
   )
@@ -104,8 +111,8 @@ it("writes checks, rolls, changes, puzzles, map reveals and saves in the campaig
 })
 
 it("keeps the stored text for a change without structured fields", () => {
-  const old = change(2, "Ponpello", [{ type: "damage", text: "Ponpello: 4 slashing damage: HP 5/9" }])
-  expect(noticeFor(old, es)?.text).toBe("Ponpello: 4 slashing damage: HP 5/9")
+  const old = change(2, "Ponpello", [{ type: "damage", text: "Ponpello: massive damage, Ponpello dies instantly" }])
+  expect(noticeFor(old, es)?.text).toBe("Ponpello: massive damage, Ponpello dies instantly")
 })
 
 it("groups equal XP gains of different characters within 3 seconds into one party notice", () => {
@@ -136,6 +143,7 @@ it("writes the remaining changes in the campaign language from their structured 
   expect(text([{ type: "spend_slot", text: "x", amount: 2 }])?.text).toBe("Lyra gasta un espacio de conjuro de nivel 2")
   expect(text([{ type: "arcane_recovery", text: "x" }])?.text).toBe("Lyra recupera espacios de conjuro")
   expect(text([{ type: "set_spells", text: "x" }])?.text).toBe("Lyra cambia sus conjuros")
+  expect(text([{ type: "set_portrait", text: "x" }])?.text).toBe("Lyra cambia de aspecto")
   expect(text([{ type: "stabilize", text: "x" }])).toEqual({ text: "Lyra está estable", tone: "success" })
   expect(text([{ type: "death_save", text: "x", ref: "failure" }])).toEqual({
     text: "Lyra falla una salvación contra la muerte",
@@ -157,11 +165,35 @@ it("keeps the stored text of a change that names something outside the rules", (
   expect(noticeFor(feature, es)?.text).toBe("Lyra: used Moon Dance")
 })
 
-it("names a revealed zone with the given resolver", () => {
-  const reveal = { id: "m", type: "map", createdAt: stamp(4), payload: { text: "m", revealed: ["Garden", "Well"] } }
-  expect(noticeFor(reveal as EventRecord, es, (zone) => (zone === "Garden" ? "Jardín" : zone))?.text).toBe(
-    "Nueva zona: Jardín, Well",
+it("names the zones of a map event with the labels of the event's own map", () => {
+  const labels = {
+    zone: (zone: string, mapId: string | undefined) => (mapId === "old" ? `${zone} (old)` : `${zone} (current)`),
+    map: (mapId: string) => `Map ${mapId}`,
+  }
+  const reveal = (payload: object) => ({
+    id: "m",
+    type: "map",
+    createdAt: stamp(4),
+    payload: { text: "m", ...payload },
+  })
+  expect(noticeFor(reveal({ revealed: ["Garden", "Well"], mapId: "old" }) as EventRecord, es, labels)?.text).toBe(
+    "Nueva zona: Garden (old), Well (old)",
   )
+  expect(noticeFor(reveal({ revealed: ["Garden"] }) as EventRecord, es, labels)?.text).toBe(
+    "Nueva zona: Garden (current)",
+  )
+})
+
+it("shows one notice naming the map for a load instead of the list of its zones", () => {
+  const labels = { zone: (zone: string) => zone, map: (mapId: string) => `Map ${mapId}` }
+  const load = {
+    id: "m",
+    type: "map",
+    createdAt: stamp(4),
+    payload: { text: "m", revealed: ["Garden", "Well"], mapId: "world", loaded: true },
+  }
+  expect(noticeFor(load as EventRecord, es, labels)?.text).toBe("Nuevo mapa: Map world")
+  expect(noticeFor(load as EventRecord, en, labels)?.text).toBe("New map: Map world")
 })
 
 it("names an item change by its stored name, translating SRD names and variants and keeping the others", () => {

@@ -350,6 +350,10 @@
   "nextlayerid": 6,
   "nextobjectid": 16,
   "orientation": "orthogonal",
+  "properties": [
+    { "name": "name", "type": "string", "value": "The Crystal Caves" },
+    { "name": "name_es", "type": "string", "value": "Las Cuevas de Cristal" }
+  ],
   "renderorder": "right-down",
   "tiledversion": "1.10.2",
   "tileheight": 16,

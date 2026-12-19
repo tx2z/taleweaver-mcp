@@ -109,6 +109,11 @@ function applyOne(ctx: ChangeContext, change: ParsedChange): ChangeResult {
       return applySpendSlot(ctx, change)
     case "arcane_recovery":
       return applyArcaneRecovery(ctx, change)
+    case "set_portrait":
+      return ok({
+        sheet: { ...ctx.sheet, portrait: change.portrait },
+        text: `look changed to portrait ${String(change.portrait)}`,
+      })
     case "set_spells":
       return applySetSpells(ctx, change)
     case "short_rest":

@@ -14,13 +14,14 @@ it("shows no English word on the rest and scene cards of a Spanish table", () =>
   const record: CharacterRecord = { id: "k1", createdAt: "2026-12-01T10:00:00.000Z", sheet: woundedFighter() }
   const { container } = render(
     <StringsContext.Provider value={stringsFor("es")}>
-      <RestScreen characters={{ status: "ready", value: [record] }} ask={undefined} className="" />
+      <RestScreen characters={{ status: "ready", value: [record] }} ask={undefined} gallery className="" />
       <div className="[container-type:size]">
         <CompactPartyCard sheet={record.sheet} />
       </div>
     </StringsContext.Provider>,
   )
   const text = container.textContent
+  expect(text).toContain("Elige tu aspecto: di el número al DM")
   expect(text).toContain("Enano")
   expect(text).toContain("Guerrero")
   expect(text).toContain("Tomar aliento")

@@ -8,6 +8,7 @@ const standard = (str: number, dex: number, con: number, int: number, wis: numbe
 /** Level 1 Dwarf Soldier Fighter with the Defense style. */
 export const fighter: CreateCharacterInput = {
   name: "Brunhild",
+  portrait: 1,
   playerName: "Ana",
   abilityScores: standard(15, 12, 14, 8, 13, 10),
   species: { id: "dwarf" },
@@ -21,6 +22,7 @@ export const fighter: CreateCharacterInput = {
 /** Level 1 Wood Elf Criminal Rogue. */
 export const rogue: CreateCharacterInput = {
   name: "Lyra",
+  portrait: 17,
   playerName: "Leo",
   abilityScores: standard(8, 15, 13, 12, 14, 10),
   species: { id: "elf", lineage: "wood-elf", spellcastingAbility: "wis", skill: "insight" },
@@ -34,6 +36,7 @@ export const rogue: CreateCharacterInput = {
 /** Level 1 Forest Gnome Sage Wizard. */
 export const wizard: CreateCharacterInput = {
   name: "Pip",
+  portrait: 11,
   playerName: "Mia",
   abilityScores: { method: "point-buy", scores: { str: 8, dex: 14, con: 13, int: 15, wis: 10, cha: 8 } },
   species: { id: "gnome", lineage: "forest-gnome", spellcastingAbility: "int" },
@@ -54,6 +57,7 @@ export const wizard: CreateCharacterInput = {
 /** Level 1 Human Acolyte Cleric with the Protector order and the Skilled feat. */
 export const cleric: CreateCharacterInput = {
   name: "Sister Odd",
+  portrait: 21,
   playerName: "Tom",
   abilityScores: standard(13, 8, 14, 10, 15, 12),
   species: {

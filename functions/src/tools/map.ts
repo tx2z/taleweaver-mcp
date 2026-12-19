@@ -425,6 +425,8 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
                   createdAt: now,
                   payload: {
                     text: feed.join("; "),
+                    mapId: state.mapId,
+                    ...(actions.some((action) => action.type === "load") ? { loaded: true } : {}),
                     ...(revealedZones.length === 0 ? {} : { revealed: revealedZones }),
                     ...(hits.length === 0 ? {} : { hits }),
                   },
