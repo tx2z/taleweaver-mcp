@@ -112,8 +112,8 @@ beforeEach(() => {
     onData(events)
     return () => undefined
   })
-})
   mapIs(undefined)
+})
 
 afterEach(() => {
   document.documentElement.className = ""
@@ -289,11 +289,10 @@ it("gives the space of the map to the party and shows no cover in the table view
   const view = render(<App />)
   expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
   expect(screen.queryByRole("img", { name: "Map grid" })).not.toBeInTheDocument()
-  expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
   expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
 })
 
-it("shows nothing for the map while it loads and an alert when it cannot be read, on the table view", () => {
 it("shows the table view in the language of the campaign", () => {
   vi.mocked(data.watchCampaign).mockImplementation((_id, onData) => {
     onData({ ...campaign, language: "es" })
@@ -310,6 +309,7 @@ it("shows the table view in the language of the campaign", () => {
   expect(screen.getByRole("list", { name: "Sucesos anteriores" })).toBeInTheDocument()
 })
 
+it("shows nothing for the map while it loads and an alert when it cannot be read, on the table view", () => {
   vi.mocked(data.watchMap).mockImplementation(() => () => undefined)
   open("/campaigns/c1/table")
   const view = render(<App />)
