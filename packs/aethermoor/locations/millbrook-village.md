@@ -2,6 +2,7 @@
 id: millbrook-village
 type: location
 name: Millbrook Village
+names: { es: "Aldea de Millbrook" }
 tags: [village, start]
 related: [elder-bronwin, captain-thorne, lucky-coin, village-unease, sleeping-village, birthday-surprise, broken-bridge, missing-pig, whispering-woods]
 ---

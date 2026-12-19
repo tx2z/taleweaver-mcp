@@ -2,6 +2,7 @@
 id: floating-gardens
 type: location
 name: The Floating Gardens
+names: { es: "Los Jardines Flotantes" }
 tags: [gardens, sky]
 related: [feather-token, floating-gardens-scenes, festival-of-lights]
 ---

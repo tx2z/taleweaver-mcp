@@ -28,6 +28,8 @@ export const packCoverSchema = z
 const common = {
   id: idSchema,
   name: z.string().min(1),
+  /** Display names by language code (`es`, `pt-BR`); `name` is the fallback. */
+  names: z.record(languageCodeSchema, z.string().min(1)).optional(),
   tags: z.array(z.string()),
   related: z.array(idSchema),
 }

@@ -4,14 +4,17 @@ import {
   MAX_TOKENS,
   creatureSpawnCell,
   findToken,
+  monsterStats,
   monsterWalkSpeed,
   moveToken,
+  nextTurn,
   partySpawnCell,
   placeToken,
   removeToken,
   renderMapText,
   renderTokenLegend,
   revealZone,
+  startCombat,
   startMap,
   tokenSymbol,
   type MapActionResult,
@@ -204,6 +207,25 @@ describe("moveToken", () => {
     )
   })
 
+  it("is blocked by foes for the party and by the party for foes, but not by neutral tokens", () => {
+    const side = (id: string, label: string, x: number, who: MapToken["side"]): MapToken => ({
+      ...token(id, "creature", label, x, 3),
+      side: who,
+    })
+    const west = token("t1", "character", "Lyra", 2, 3)
+    const toEast = (blocker: MapToken, mover: MapToken = west) =>
+      move(mapState([mover, blocker], ["West"]), mover, 6, 3)
+    expect(toEast(side("t2", "Goblin", 4, "foe")).ok).toBe(false)
+    expect(toEast(side("t2", "Goblin", 4, undefined)).ok).toBe(false)
+    expect(toEast(side("t2", "Ox", 4, "ally")).ok).toBe(true)
+    expect(toEast(side("t2", "Cat", 4, "neutral")).ok).toBe(true)
+    const foe = side("t3", "Goblin", 2, "foe")
+    expect(toEast(side("t2", "Ox", 4, "ally"), foe).ok).toBe(false)
+    expect(toEast(token("t2", "character", "Ana", 4, 3), foe).ok).toBe(false)
+    expect(toEast(side("t2", "Wolf", 4, "foe"), foe).ok).toBe(true)
+    expect(toEast(side("t2", "Cat", 4, "neutral"), foe).ok).toBe(true)
+  })
+
   it("refuses a destination that is too far and suggests a dash when it would help", () => {
     const state = mapState([lyra], ["Hall"])
     const far = (x: number, extra: Partial<typeof options> = {}) =>
@@ -295,6 +317,52 @@ describe("findToken and removeToken", () => {
   })
 })
 
+describe("combat turns", () => {
+  const defeated = (id: string, label: string, x: number): MapToken => ({
+    ...token(id, "creature", label, x, 1),
+    hp: { current: 0, max: 5 },
+  })
+  const alive = (id: string, label: string, x: number): MapToken => ({
+    ...token(id, "creature", label, x, 1),
+    hp: { current: 5, max: 5 },
+  })
+  const turnOf = (state: MapState): number | undefined => state.combat?.turn
+
+  it("starts on the first combatant that is not defeated and names only visible tokens in the feed", () => {
+    const state = mapState([defeated("t1", "Rat", 1), alive("t2", "Bat", 2), alive("t3", "Owl", 6)], ["West"])
+    const started = step(startCombat(roomsMap, state, ["t1", "t2", "t3"]))
+    expect(started.state.combat).toEqual({ round: 1, order: ["t1", "t2", "t3"], turn: 1 })
+    expect(started.text).toBe("Combat: Rat, Bat, Owl")
+    expect(started.feed).toBe("Combat: Rat, Bat")
+    expect(step(startCombat(roomsMap, mapState([alive("t3", "Owl", 6)], ["West"]), ["t3"])).feed).toBeUndefined()
+  })
+
+  it("refuses to start while a combat runs and when everyone is defeated", () => {
+    const state = mapState([alive("t1", "Bat", 1)], ["West"])
+    const running = step(startCombat(roomsMap, state, ["t1"])).state
+    expect(failure(startCombat(roomsMap, running, ["t1"]))).toBe("A combat is running: call end_combat first.")
+    expect(failure(startCombat(roomsMap, mapState([defeated("t1", "Rat", 1)]), ["t1"]))).toContain("defeated")
+  })
+
+  it("skips a defeated combatant when the removed one leaves it on the current turn", () => {
+    const tokens = [alive("t1", "Bat", 1), alive("t2", "Owl", 2), defeated("t3", "Rat", 3), alive("t4", "Cat", 4)]
+    const running = step(startCombat(roomsMap, mapState(tokens), ["t1", "t2", "t3", "t4"])).state
+    const second = step(nextTurn(running)).state
+    expect(turnOf(second)).toBe(1)
+    expect(turnOf(removeToken(roomsMap, second, alive("t2", "Owl", 2)).state)).toBe(2)
+  })
+
+  it("skips a defeated combatant when removing the last one wraps the turn", () => {
+    const tokens = [defeated("t1", "Rat", 1), alive("t2", "Bat", 2), alive("t3", "Owl", 3), alive("t4", "Cat", 4)]
+    const state: MapState = {
+      ...mapState(tokens),
+      combat: { round: 1, order: ["t1", "t2", "t3", "t4"], turn: 3 },
+    }
+    const removed = removeToken(roomsMap, state, alive("t4", "Cat", 4)).state
+    expect(removed.combat).toEqual({ round: 2, order: ["t1", "t2", "t3"], turn: 1 })
+  })
+})
+
 describe("revealZone", () => {
   it("reveals a zone by name in any case", () => {
     const revealed = step(revealZone(roomsMap, mapState(), " east "))
@@ -320,6 +388,14 @@ describe("monsterWalkSpeed", () => {
     expect(monsterWalkSpeed("- **Speed** 20 ft., Fly 40 ft.")).toBe(20)
     expect(monsterWalkSpeed("no speed here")).toBeUndefined()
     expect(DEFAULT_CREATURE_SPEED).toBe(30)
+  })
+})
+
+describe("monsterStats", () => {
+  it("reads the armor class and the hit points from a stat block", () => {
+    expect(monsterStats("- **AC** 15\n- **HP** 10 (3d6)\n- **Speed** 30 ft.")).toEqual({ ac: 15, hp: 10 })
+    expect(monsterStats("- **HP** 75 (10d8 + 30)")).toEqual({ hp: 75 })
+    expect(monsterStats("no stats here")).toEqual({})
   })
 })
 

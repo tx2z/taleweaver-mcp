@@ -114,7 +114,14 @@
           "width": 160,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Escalones Inundados"
+            }
+          ]
         },
         {
           "id": 2,
@@ -125,7 +132,14 @@
           "width": 192,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Sala de los Murales"
+            }
+          ]
         },
         {
           "id": 3,
@@ -136,7 +150,14 @@
           "width": 192,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara del Acertijo del Agua"
+            }
+          ]
         },
         {
           "id": 4,
@@ -147,7 +168,14 @@
           "width": 160,
           "height": 160,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara de la Reliquia"
+            }
+          ]
         },
         {
           "id": 5,
@@ -158,7 +186,14 @@
           "width": 112,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Sala del Guardián"
+            }
+          ]
         },
         {
           "id": 6,
@@ -169,7 +204,14 @@
           "width": 112,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara de los Ecos"
+            }
+          ]
         }
       ]
     },

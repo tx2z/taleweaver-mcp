@@ -135,7 +135,14 @@
           "width": 128,
           "height": 192,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Rellano de la Trampilla"
+            }
+          ]
         },
         {
           "id": 2,
@@ -146,7 +153,14 @@
           "width": 128,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Almacén de Contrabandistas"
+            }
+          ]
         },
         {
           "id": 3,
@@ -157,7 +171,14 @@
           "width": 128,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Planta de Carga"
+            }
+          ]
         },
         {
           "id": 4,
@@ -168,7 +189,14 @@
           "width": 160,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Despacho del Maestro del Gremio"
+            }
+          ]
         },
         {
           "id": 5,
@@ -179,7 +207,14 @@
           "width": 192,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara Acorazada"
+            }
+          ]
         }
       ]
     },

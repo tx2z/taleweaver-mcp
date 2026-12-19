@@ -150,7 +150,14 @@
           "width": 240,
           "height": 208,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Túmulo de Entrada"
+            }
+          ]
         },
         {
           "id": 2,
@@ -161,7 +168,14 @@
           "width": 144,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Círculo de Piedras"
+            }
+          ]
         },
         {
           "id": 3,
@@ -172,7 +186,14 @@
           "width": 96,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Pozo Movedizo"
+            }
+          ]
         },
         {
           "id": 4,
@@ -183,7 +204,14 @@
           "width": 240,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara del Túmulo"
+            }
+          ]
         },
         {
           "id": 5,
@@ -194,7 +222,14 @@
           "width": 224,
           "height": 144,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cripta Derrumbada"
+            }
+          ]
         }
       ]
     },

@@ -9,11 +9,14 @@ export function D20Die({
   face,
   animate,
   rolling = false,
+  className = "size-[3em]",
 }: {
   face: DieFace
   animate: boolean
   /** Shows a die that keeps tumbling with `?` instead of its value. */
   rolling?: boolean
+  /** Size and any other classes of the die. */
+  className?: string
 }) {
   const t = useStrings()
   const glow = rolling
@@ -28,7 +31,7 @@ export function D20Die({
       role="img"
       aria-label={rolling ? t.dieRolling : t.dieShowing(face.value)}
       viewBox="0 0 64 64"
-      className={`size-[3em] shrink-0 ${rolling ? "motion-safe:animate-d20-roll" : animate ? "motion-safe:animate-d20" : ""} ${glow}`}
+      className={`${className} shrink-0 ${rolling ? "motion-safe:animate-d20-roll" : animate ? "motion-safe:animate-d20" : ""} ${glow}`}
     >
       <polygon points="32,2 58,17 58,47 32,62 6,47 6,17" className="fill-secondary stroke-foreground" strokeWidth="3" />
       <polygon points="32,12 50,43 14,43" className="fill-none stroke-foreground" strokeWidth="2" />

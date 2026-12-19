@@ -1,26 +1,14 @@
-import {
-  abilityIdSchema,
-  attackText,
-  deriveSheet,
-  hitPointsText,
-  signed,
-  type CharacterSheet,
-  type DerivedSheet,
-} from "@taleweaver/core"
+import { abilityIdSchema, attackText, deriveSheet, hitPointsText, signed, type CharacterSheet } from "@taleweaver/core"
 import { Badge } from "@/components/ui/8bit/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/8bit/card"
 import { Sprite } from "@/components/Sprite"
-import { conditionName, useStrings, type Strings } from "@/lib/i18n"
+import { conditionName, useStrings } from "@/lib/i18n"
+import { conditionsOf, displayItemName, hitPointsLine, resourcesOf } from "@/lib/party-text"
 import { classIcon, conditionIcon, portrait } from "@/lib/sprites"
 
 const MAX_ATTACKS = 3
 
 export const NO_CHARACTERS = "No characters yet."
-
-const conditionsOf = (derived: DerivedSheet): string[] => [
-  ...derived.conditions,
-  ...(derived.exhaustion > 0 ? [`exhaustion ${String(derived.exhaustion)}`] : []),
-]
 
 /** A character as the table sees it: every value comes from the core derivation of the stored sheet. */
 export function PartyCard({ sheet }: { sheet: CharacterSheet }) {
@@ -112,20 +100,6 @@ export function CollapsedPartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-const hitPointsLine = ({ current, max, temp }: DerivedSheet["hitPoints"], t: Strings): string =>
-  `${t.hitPointsShort} ${String(current)}/${String(max)}${temp > 0 ? ` (+${String(temp)} ${t.temporary})` : ""}`
-
-/** Spell slots left per level and limited feature uses left, e.g. `1: 2/3 · 2: 0/1 · Second Wind 1/1`. */
-function resourcesText(derived: DerivedSheet): string {
-  const slots = (derived.spellcasting?.slots ?? [])
-    .filter((slot) => slot.max > 0)
-    .map((slot) => `${String(slot.level)}: ${String(slot.remaining)}/${String(slot.max)}`)
-  const uses = derived.featureUses
-    .filter((use) => use.max > 0)
-    .map((use) => `${use.name} ${String(use.remaining)}/${String(use.max)}`)
-  return [...slots, ...uses].join(" · ")
-}
-
 /**
  * A party member for the table screen: portrait, full name, Hit Points, AC, conditions, spell slots and limited uses
  * left, and the inventory. It sizes itself from its parent, which must declare `container-type: size`; the resources
@@ -135,7 +109,12 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
   const t = useStrings()
   const result = deriveSheet(sheet)
   const derived = result.ok ? result.value : undefined
-  const resources = derived === undefined ? "" : resourcesText(derived)
+  const resources =
+    derived === undefined
+      ? ""
+      : resourcesOf(derived, t)
+          .map((resource) => `${resource.name} ${String(resource.remaining)}/${String(resource.max)}`)
+          .join(" · ")
   const conditions = derived === undefined ? [] : conditionsOf(derived)
   return (
     <div className="flex size-full min-w-0 items-start gap-[3cqmin] overflow-hidden border-4 border-foreground bg-card p-[3cqmin]">
@@ -160,18 +139,7 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
                 {t.armorClassShort} {derived.armorClass.total}
               </span>
             </p>
-            {conditions.length > 0 && (
-              <ul aria-label={t.conditionsLabel} className="flex flex-wrap gap-[0.4em]">
-                {conditions.map((condition) => (
-                  <li key={condition} className="flex items-center gap-[0.2em]">
-                    <Sprite tile={conditionIcon(condition)} size="size-[1.2em]" />
-                    {condition.startsWith("exhaustion ")
-                      ? t.exhaustion(Number(condition.slice(11)))
-                      : conditionName(condition, t)}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ConditionList conditions={conditions} />
             <div className="flex min-h-0 flex-1 flex-col gap-[0.35em] overflow-hidden text-[clamp(0.8em,6.5cqh,1.1em)] leading-tight [@container(max-height:9em)]:hidden">
               {resources !== "" && <p aria-label={t.spellSlots}>{resources}</p>}
               {sheet.inventory.length > 0 && (
@@ -186,7 +154,7 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
                       title={item.equipped ? t.equipped : undefined}
                     >
                       {item.equipped ? "* " : ""}
-                      {item.name}
+                      {displayItemName(item, t)}
                       {item.quantity > 1 ? ` x${String(item.quantity)}` : ""}
                     </li>
                   ))}
@@ -200,7 +168,25 @@ export function CompactPartyCard({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-function HitPointBar({
+/** The conditions of a character as icons with their names in the campaign language; nothing when there are none. */
+export function ConditionList({ conditions }: { conditions: readonly string[] }) {
+  const t = useStrings()
+  if (conditions.length === 0) return null
+  return (
+    <ul aria-label={t.conditionsLabel} className="flex flex-wrap gap-[0.4em]">
+      {conditions.map((condition) => (
+        <li key={condition} className="flex items-center gap-[0.2em]">
+          <Sprite tile={conditionIcon(condition)} size="size-[1.2em]" />
+          {condition.startsWith("exhaustion ")
+            ? t.exhaustion(Number(condition.slice(11)))
+            : conditionName(condition, t)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function HitPointBar({
   current,
   max,
   label = "Hit points",
@@ -221,7 +207,10 @@ function HitPointBar({
       aria-valuenow={current}
       className={`${className} border-2 border-foreground bg-secondary`}
     >
-      <div className="h-full bg-destructive" style={{ width: `${String(percent)}%` }} />
+      <div
+        className="h-full bg-destructive motion-safe:[transition:width_1.2s_steps(8)]"
+        style={{ width: `${String(percent)}%` }}
+      />
     </div>
   )
 }

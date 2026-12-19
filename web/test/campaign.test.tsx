@@ -208,7 +208,7 @@ it("shows the table view without the recap summary or the open threads", () => {
   render(<App />)
   expect(screen.getByText("The group rests at the mill.")).toBeInTheDocument()
   expect(screen.getByText("Brunhild")).toBeInTheDocument()
-  expect(screen.getByText(/Damage: 🎲4 🎲5/)).toBeInTheDocument()
+  expect(screen.getByText("Damage · 12")).toBeInTheDocument()
   expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Who hid the crown/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Open threads/)).not.toBeInTheDocument()
@@ -249,7 +249,7 @@ it("shows no banner for a pack without a cover", () => {
   expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
 })
 
-it("shows the table view as a game screen: map, compact party cards and the latest events", () => {
+it("shows the table view in scene mode: map, compact party cards and the notice column", () => {
   mapIs(caveMap)
   open("/campaigns/c1/table")
   const view = render(<App />)
@@ -260,37 +260,59 @@ it("shows the table view as a game screen: map, compact party cards and the late
   expect(screen.queryByLabelText(/modifier/)).not.toBeInTheDocument()
   expect(screen.queryByRole("list", { name: "Attacks" })).not.toBeInTheDocument()
   expect(screen.queryByRole("button", { name: "Show all" })).not.toBeInTheDocument()
-  expect(data.watchEvents).toHaveBeenCalledWith("c1", 3, expect.any(Function), expect.any(Function))
-  expect(
-    within(screen.getByRole("region", { name: "Latest event" })).getByText(/Damage: 🎲4 🎲5 \+ 3 = 12/),
-  ).toBeInTheDocument()
-  expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(1)
+  expect(screen.queryByRole("region", { name: "CARRIES" })).not.toBeInTheDocument()
+  const notices = within(screen.getByRole("complementary", { name: "Notices" }))
+  expect(notices.getAllByRole("listitem")).toHaveLength(2)
+  expect(notices.getByText("Damage · 12")).toBeInTheDocument()
+  expect(notices.getByText("Puzzle star-lock: answered correctly")).toBeInTheDocument()
 })
 
-it("shows at most two previous events on the table view", () => {
+it("shows at most seven notices on the table view", () => {
   vi.mocked(data.watchEvents).mockImplementation((_id, count, onData) => {
     const puzzle = { type: "puzzle", payload: { puzzleId: "star-lock", action: "attempt_correct" } } as const
-    const many = ["e5", "e4", "e3", "e2", "e1"].map((id, index) => ({
+    const many = Array.from({ length: 10 }, (_, index) => ({
       ...puzzle,
-      id,
-      createdAt: `2026-12-01T10:0${String(5 - index)}:00.000Z`,
+      id: `e${String(10 - index)}`,
+      createdAt: `2026-12-01T10:${String(10 - index).padStart(2, "0")}:00.000Z`,
     }))
     onData(many.slice(0, count))
     return () => undefined
   })
   open("/campaigns/c1/table")
   render(<App />)
-  expect(within(screen.getByRole("list", { name: "Previous events" })).getAllByRole("listitem")).toHaveLength(2)
+  expect(within(screen.getByRole("complementary", { name: "Notices" })).getAllByRole("listitem")).toHaveLength(7)
 })
 
-it("gives the space of the map to the party and shows no cover in the table view when there is no map", () => {
+it("shows the party's full cards in rest mode, with no cover, when there is no map", () => {
   mapIs(undefined)
   open("/campaigns/c1/table")
   const view = render(<App />)
   expect(view.container.querySelector('[data-slot="pack-cover"]')).toBeNull()
   expect(screen.queryByRole("img", { name: "Map grid" })).not.toBeInTheDocument()
   expect(screen.getByText("Brunhild")).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "CAN USE" })).toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "CARRIES" })).toBeInTheDocument()
+  expect(screen.getByText(/ gold$/)).toBeInTheDocument()
   expect(screen.queryByText(/found the crown/)).not.toBeInTheDocument()
+})
+
+it("shows the spotlight on the player who has to decide in rest mode, from the newest event", () => {
+  mapIs(undefined)
+  const asked: EventRecord = {
+    id: "e9",
+    type: "ask",
+    createdAt: "2026-12-01T10:09:00.000Z",
+    payload: { characterId: "k1", characterName: "Brunhild", question: "Open the door?", options: ["Yes", "No"] },
+  }
+  vi.mocked(data.watchEvents).mockImplementation((_id, count, onData) => {
+    onData([asked, ...events].slice(0, count))
+    return () => undefined
+  })
+  open("/campaigns/c1/table")
+  render(<App />)
+  expect(screen.getByText("Brunhild's turn")).toBeInTheDocument()
+  expect(screen.getByText("Open the door?")).toBeInTheDocument()
+  expect(screen.queryByText("Something else: whatever you think of!")).not.toBeInTheDocument()
 })
 
 it("shows the table view in the language of the campaign", () => {
@@ -305,8 +327,8 @@ it("shows the table view in the language of the campaign", () => {
   expect(screen.getByText("PG 5/13 (+3 temp.)")).toBeInTheDocument()
   expect(screen.getByText("CA 17")).toBeInTheDocument()
   expect(screen.getByText("Envenenado")).toBeInTheDocument()
-  expect(screen.getByRole("region", { name: "Último suceso" })).toBeInTheDocument()
-  expect(screen.getByRole("list", { name: "Sucesos anteriores" })).toBeInTheDocument()
+  const notices = within(screen.getByRole("complementary", { name: "Avisos" }))
+  expect(notices.getByText("Acertijo star-lock: respuesta correcta")).toBeInTheDocument()
 })
 
 it("shows nothing for the map while it loads and an alert when it cannot be read, on the table view", () => {
@@ -336,7 +358,7 @@ it("highlights only an event that arrives live, not an older one shown after the
   })
   open("/campaigns/c1/table")
   render(<App />)
-  const latest = () => screen.getByRole("region", { name: "Latest event" })
+  const latest = () => within(screen.getByRole("complementary", { name: "Notices" })).getAllByRole("listitem")[0]
   expect(latest()).not.toHaveClass("motion-safe:animate-event-flash")
   const live: EventRecord = {
     id: "e3",

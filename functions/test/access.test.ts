@@ -77,6 +77,7 @@ describe("tools", () => {
     const { tools } = await session.client.listTools()
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
+        "ask",
         "check",
         "create_campaign",
         "create_character",
@@ -129,6 +130,7 @@ describe("multi-user isolation", () => {
       ["get_character", { character: "Brunhild" }],
       ["lookup", { query: "goblin" }],
       ["roll", { expression: "1d20" }],
+      ["ask", { character: "Brunhild", question: "What now?", options: ["Run", "Fight"] }],
       ["list_maps", {}],
       ["map", { actions: [{ type: "load", map_id: "crystal-caves" }] }],
       ["save_recap", { summary: "x", open_threads: [], current_scene: "y" }],

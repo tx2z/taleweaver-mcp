@@ -1,4 +1,4 @@
-import type { EventData } from "@taleweaver/core"
+import type { CharacterRecord, EventData, MapToken } from "@taleweaver/core"
 
 /**
  * The only mapping from game ids to pixel sprites. Sprites are tiles of the Tiny Dungeon sheet by Kenney (CC0)
@@ -107,9 +107,20 @@ export function eventKind(event: EventData): EventKind {
     case "recap":
       return "recap"
     case "campaign":
+    case "ask":
     case "map":
       return "other"
   }
 }
 
 export const eventIcon = (event: EventData): number => eventIcons.get(eventKind(event)) ?? GENERIC_ICON
+
+/** The tile of a map token: the creature's monster tile, or the portrait of the character it stands for. */
+export function tokenSprite(token: MapToken, characters: readonly CharacterRecord[]): number {
+  if (token.kind === "creature") return creatureToken(token.sprite)
+  const sheet = characters.find((character) => character.id === token.characterId)?.sheet
+  return portrait(sheet?.species.id ?? "", sheet?.class ?? "")
+}
+
+/** The ring around a creature token by its side. */
+export const sideRing = { foe: "ring-red-500", ally: "ring-green-500", neutral: "ring-gray-400" } as const

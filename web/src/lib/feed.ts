@@ -13,8 +13,8 @@ function modifierLabel(label: string, t: Strings): string {
   return abilityName(label, t)
 }
 
-/** A d20 test in plain words, e.g. `🎲20 🎲1 (keeps the 20) + 3 Strength = 23 vs difficulty 15`; no outcome. */
-function readableD20(breakdown: D20Breakdown, t: Strings): string {
+/** The dice and modifiers of a d20 test in plain words, e.g. `🎲20 🎲1 (keeps the 20) + 3 Strength = 23`. */
+function readableD20Sum(breakdown: D20Breakdown, t: Strings): string {
   const kept = breakdown.mode === "disadvantage" ? t.keepsTheLower(breakdown.die) : t.keepsTheHigher(breakdown.die)
   const rolled = breakdown.rolls.length > 1 ? `${breakdown.rolls.map(die).join(" ")} (${kept})` : die(breakdown.die)
   const reroll = breakdown.rerolledOnes === undefined ? "" : ` (${t.rerolled})`
@@ -24,17 +24,22 @@ function readableD20(breakdown: D20Breakdown, t: Strings): string {
         ` ${modifier.value < 0 ? "-" : "+"} ${String(Math.abs(modifier.value))} ${modifierLabel(modifier.label, t)}`,
     )
     .join("")
+  return `${rolled}${reroll}${modifiers} = ${String(breakdown.total)}`
+}
+
+/** A d20 test in plain words, e.g. `🎲20 🎲1 (keeps the 20) + 3 Strength = 23 vs difficulty 15`; no outcome. */
+function readableD20(breakdown: D20Breakdown, t: Strings): string {
   const target =
     breakdown.dc === undefined
       ? ""
       : ` vs ${breakdown.kind === "attack_roll" ? t.armorClass : t.difficulty} ${String(breakdown.dc)}`
   const natural =
     breakdown.critical === undefined ? "" : ` (${breakdown.critical === "hit" ? t.naturalCritical : t.naturalOne})`
-  return `${rolled}${reroll}${modifiers} = ${String(breakdown.total)}${target}${natural}`
+  return `${readableD20Sum(breakdown, t)}${target}${natural}`
 }
 
 /** A dice roll in plain words, e.g. `🎲4 🎲5 + 3 = 12`; dice a keep rule drops are marked as not counting. */
-function readableDice(breakdown: DiceBreakdown, t: Strings): string {
+export function readableDice(breakdown: DiceBreakdown, t: Strings): string {
   const terms = breakdown.terms
     .map((term, index) => {
       const negative = term.kind === "dice" ? term.sign < 0 : term.value < 0
@@ -50,7 +55,14 @@ function readableDice(breakdown: DiceBreakdown, t: Strings): string {
 const readableBreakdown = (breakdown: DiceBreakdown | D20Breakdown, t: Strings): string =>
   breakdown.kind === "dice" ? readableDice(breakdown, t) : readableD20(breakdown, t)
 
-const outcomeMark = (outcome: "success" | "failure" | undefined): string =>
+/** The roll of a check or roll in plain words without its difficulty, e.g. `🎲14 + 5 Athletics = 19`; empty for any other event. */
+export function eventSum(event: EventData, t: Strings = english): string {
+  if (event.type === "roll") return readableDice(event.payload.breakdown, t)
+  if (event.type === "check" && event.payload.breakdown !== undefined) return readableD20Sum(event.payload.breakdown, t)
+  return ""
+}
+
+export const outcomeMark = (outcome: "success" | "failure" | undefined): string =>
   outcome === undefined ? "" : outcome === "success" ? "✓" : "✗"
 
 /** An event split for a staged reveal: who and what (`lead`), the dice (`detail`), the `total` and the outcome mark. */
@@ -81,7 +93,12 @@ export function eventLine(event: EventData, t: Strings = english): EventLine {
       const { characterName, label, reason, breakdown, autoFail } = event.payload
       const lead = `${characterName}, ${checkLabel(label, t)}${reason === undefined ? "" : ` (${reason})`}`
       if (breakdown === undefined) {
-        return { lead, detail: autoFail === undefined ? t.autoFail : `${t.autoFail} (${autoFail})`, total: "", mark: "✗" }
+        return {
+          lead,
+          detail: autoFail === undefined ? t.autoFail : `${t.autoFail} (${autoFail})`,
+          total: "",
+          mark: "✗",
+        }
       }
       return {
         lead,
@@ -93,6 +110,7 @@ export function eventLine(event: EventData, t: Strings = english): EventLine {
     case "campaign":
     case "character_change":
     case "puzzle":
+    case "ask":
     case "recap":
     case "map":
       return { lead: eventText(event, t), detail: "", total: "", mark: "" }
@@ -129,6 +147,10 @@ export function eventText(event: EventData, t: Strings = english): string {
       const { puzzleId, action, hintNumber } = event.payload
       return `${t.puzzle(puzzleId)}: ${t.puzzleActions[action]}${hintNumber === undefined ? "" : ` (${t.hintNumber(hintNumber)})`}`
     }
+    case "ask": {
+      const { characterName, question, options } = event.payload
+      return `${characterName}: ${question} ${options.map((option, index) => `${String(index + 1)}) ${option}`).join(" ")}`
+    }
     case "recap":
       return t.sessionSaved
     case "map":
@@ -154,10 +176,30 @@ export function eventSummary(event: EventData, t: Strings = english): string {
     case "campaign":
     case "character_change":
     case "puzzle":
+    case "ask":
     case "recap":
     case "map":
       return eventText(event, t)
   }
+}
+
+/** How a roll turned out against its difficulty: `close` is a success that just reaches it, `critical` a natural 20. */
+export type RollTone = "success" | "failure" | "close" | "critical"
+
+/** The tone of a roll; `undefined` when it has no difficulty to beat. */
+export function rollTone(breakdown: DiceBreakdown | D20Breakdown): RollTone | undefined {
+  if (breakdown.kind === "dice" || breakdown.dc === undefined) return undefined
+  if (breakdown.critical === "hit") return "critical"
+  if (breakdown.outcome === "failure") return "failure"
+  return breakdown.total === breakdown.dc ? "close" : "success"
+}
+
+/** The Tailwind classes of each tone: its text colour, border colour and glow (a shadow, empty for the dull tones). */
+export const toneClasses: Record<RollTone, { text: string; border: string; glow: string }> = {
+  success: { text: "text-emerald-400", border: "border-emerald-400", glow: "shadow-[0_0_2em_#34d399]" },
+  failure: { text: "text-red-400", border: "border-red-400", glow: "" },
+  close: { text: "text-orange-400", border: "border-orange-400", glow: "" },
+  critical: { text: "text-yellow-300", border: "border-yellow-300", glow: "shadow-[0_0_2em_#fde047]" },
 }
 
 /** The die a roll or check shows: a natural d20 when there is one, otherwise the total of a dice roll. */
@@ -192,6 +234,7 @@ export function dieFace(event: EventData): DieFace | undefined {
     case "campaign":
     case "character_change":
     case "puzzle":
+    case "ask":
     case "recap":
     case "map":
       return undefined

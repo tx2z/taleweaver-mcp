@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 import { CampaignBoard } from "../src/components/CampaignBoard"
 import { CompactPartyCard, PartyCard } from "../src/components/PartyCard"
 import { eventText } from "../src/lib/feed"
+import { StringsContext, stringsFor } from "../src/lib/i18n"
 import { woundedFighter } from "./fixtures"
 
 vi.mock("../src/lib/data", () => ({
@@ -110,4 +111,16 @@ it("keeps the conditions of a compact card outside the part that hides on short 
   expect(conditions).toHaveTextContent("poisoned")
   expect(conditions.closest("[class*='max-height']")).toBeNull()
   expect(screen.getByRole("list", { name: "Inventory" }).closest("[class*='max-height']")).not.toBeNull()
+})
+
+it("names the inventory items of a compact card in the language of the table", () => {
+  const { unmount } = render(<CompactPartyCard sheet={woundedFighter()} />)
+  expect(within(screen.getByRole("list", { name: "Inventory" })).getByText(/Greatsword/)).toBeInTheDocument()
+  unmount()
+  render(
+    <StringsContext.Provider value={stringsFor("es")}>
+      <CompactPartyCard sheet={woundedFighter()} />
+    </StringsContext.Provider>,
+  )
+  expect(within(screen.getByRole("list", { name: "Inventario" })).getByText(/Espada a dos manos/)).toBeInTheDocument()
 })

@@ -2,6 +2,7 @@
 id: mistmoors
 type: location
 name: The Mistmoors
+names: { es: "Los Páramos de la Bruma" }
 tags: [marsh, fog]
 related: [mist-phantoms, memory-pearl, fort-ironhold, mistmoors-scenes, mist-crown]
 ---

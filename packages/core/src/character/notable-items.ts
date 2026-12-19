@@ -22,3 +22,9 @@ export function notableItems(sheet: Pick<CharacterSheet, "inventory">): Inventor
     return gear === undefined || gear.category === "tool" || notableGearIds.has(srdId)
   })
 }
+
+/** True for an item that is not in the SRD equipment: a pack or quest item the story gave the character. */
+export function isStoryItem(entry: InventoryEntry): boolean {
+  const srdId = entry.srd ?? entry.id
+  return !weaponById.has(srdId) && !armorById.has(srdId) && !gearById.has(srdId) && !magicItemById.has(srdId)
+}

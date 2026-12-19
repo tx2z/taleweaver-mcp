@@ -5,12 +5,21 @@ import { idSchema } from "../srd/index.js"
 /** Largest map, in cells. */
 export const MAX_MAP_WIDTH = 40
 export const MAX_MAP_HEIGHT = 30
-/** Geometry of the Tiny Dungeon sheet; a layer cell holds `tile + 1`, 0 being empty. */
-export const TILESET_COLUMNS = 12
-export const TILESET_ROWS = 11
-export const TILE_COUNT = TILESET_COLUMNS * TILESET_ROWS
 export const TILE_SIZE = 16
-export const TILESET_NAME = "tiny-dungeon"
+/**
+ * The Kenney sheets (CC0, 16 px tiles, no spacing) a map may use, by the tileset name written in the map. In a
+ * layer a cell holds a gid: the sheet's `firstgid` plus the tile's index in the sheet (row by row), 0 being empty.
+ */
+export const TILESETS = {
+  "tiny-dungeon": { columns: 12, rows: 11 },
+  "tiny-town": { columns: 12, rows: 11 },
+  "tiny-farm": { columns: 12, rows: 11 },
+  "tiny-battle": { columns: 18, rows: 11 },
+} as const
+export type TilesetName = keyof typeof TILESETS
+/** Number of tiles in a sheet. */
+const tilesetCount = (name: TilesetName): number => TILESETS[name].columns * TILESETS[name].rows
+const tilesetNames = Object.keys(TILESETS) as [TilesetName, ...TilesetName[]]
 /** Name of the party start points in the `spawns` layer; any other name is a pack creature id. */
 export const PARTY_SPAWN = "party"
 /** Path of a map file inside a pack folder; the capture is the map id. */
@@ -23,7 +32,7 @@ const tileLayerSchema = z.looseObject({
   name: z.enum(["floor", "walls", "decor"]),
   width: z.int(),
   height: z.int(),
-  data: z.array(z.int().min(0).max(TILE_COUNT)),
+  data: z.array(z.int().min(0)),
 })
 
 const objectLayerSchema = z.looseObject({
@@ -37,6 +46,7 @@ const objectLayerSchema = z.looseObject({
       width: z.number().optional(),
       height: z.number().optional(),
       point: z.boolean().optional(),
+      properties: z.array(z.looseObject({ name: z.string(), value: z.unknown() })).optional(),
     }),
   ),
 })
@@ -50,7 +60,7 @@ export const tiledMapSchema = z.looseObject({
   height: z.int().min(1).max(MAX_MAP_HEIGHT),
   tilewidth: z.literal(TILE_SIZE),
   tileheight: z.literal(TILE_SIZE),
-  tilesets: z.tuple([z.looseObject({ firstgid: z.literal(1), name: z.literal(TILESET_NAME) })]),
+  tilesets: z.array(z.looseObject({ firstgid: z.int().min(1), name: z.enum(tilesetNames) })).min(1),
   layers: z.array(z.discriminatedUnion("type", [tileLayerSchema, objectLayerSchema])),
 })
 
@@ -61,6 +71,8 @@ export interface Cell {
 
 export interface Zone extends Cell {
   name: string
+  /** Display names by language code, from the zone's `name_<code>` custom properties. */
+  names: Readonly<Record<string, string>>
   width: number
   height: number
 }
@@ -70,10 +82,17 @@ export interface CreatureSpawn extends Cell {
   creature: string
 }
 
-/** A validated map. Layers hold one tile number per cell, row by row, `NO_TILE` where empty. */
+export interface MapTileset {
+  firstgid: number
+  name: TilesetName
+}
+
+/** A validated map. Layers hold one tile number (`gid - 1`) per cell, row by row, `NO_TILE` where empty. */
 export interface GameMap {
   width: number
   height: number
+  /** The sheets of the map, in ascending `firstgid` order. */
+  tilesets: readonly MapTileset[]
   floor: readonly number[]
   walls: readonly number[]
   decor: readonly number[]
@@ -104,6 +123,14 @@ export function isWalkable(map: GameMap, x: number, y: number): boolean {
   if (!inBounds(map, x, y)) return false
   const index = cellIndex(map, x, y)
   return map.floor[index] !== NO_TILE && map.walls[index] === NO_TILE
+}
+
+/** The sheet and the index inside it of a layer tile number. */
+export function resolveTile(map: Pick<GameMap, "tilesets">, tile: number): { sheet: TilesetName; index: number } {
+  const gid = tile + 1
+  const tileset = map.tilesets.findLast((candidate) => candidate.firstgid <= gid)
+  if (tileset === undefined) throw new Error(`Tile ${String(tile)} belongs to no tileset`)
+  return { sheet: tileset.name, index: gid - tileset.firstgid }
 }
 
 export const zoneContains = (zone: Zone, x: number, y: number): boolean =>
@@ -160,7 +187,28 @@ export function revealedWindow(map: GameMap, revealed: readonly boolean[]): MapW
 
 type TiledMap = z.infer<typeof tiledMapSchema>
 
-function tileLayer(tiled: TiledMap, name: string, problems: string[], required: boolean): readonly number[] {
+/** Tileset rules: ascending, non-overlapping `firstgid` ranges and each sheet used once. */
+function tilesetProblems(tilesets: readonly MapTileset[]): string[] {
+  const problems: string[] = []
+  tilesets.forEach((tileset, index) => {
+    const next = tilesets[index + 1]
+    if (next !== undefined && next.firstgid < tileset.firstgid + tilesetCount(tileset.name)) {
+      problems.push(`tileset "${tileset.name}" overlaps the next one: firstgid ${String(next.firstgid)} is too low`)
+    }
+    if (tilesets.findIndex((other) => other.name === tileset.name) !== index) {
+      problems.push(`tileset "${tileset.name}" appears more than once`)
+    }
+  })
+  return problems
+}
+
+function tileLayer(
+  tiled: TiledMap,
+  tilesets: readonly MapTileset[],
+  name: string,
+  problems: string[],
+  required: boolean,
+): readonly number[] {
   const size = tiled.width * tiled.height
   const found = tiled.layers.filter((layer) => layer.name === name)
   const layer = found[0]
@@ -171,6 +219,14 @@ function tileLayer(tiled: TiledMap, name: string, problems: string[], required: 
   }
   if (layer.width !== tiled.width || layer.height !== tiled.height || layer.data.length !== size) {
     problems.push(`layer "${name}" must be ${String(tiled.width)}x${String(tiled.height)} cells`)
+  }
+  const outOfRange = layer.data.filter(
+    (gid) =>
+      gid !== 0 &&
+      !tilesets.some((tileset) => gid >= tileset.firstgid && gid < tileset.firstgid + tilesetCount(tileset.name)),
+  )
+  if (outOfRange.length > 0) {
+    problems.push(`layer "${name}" has tiles outside every tileset: gid ${String(outOfRange[0])}`)
   }
   return layer.data.map((gid) => gid - 1)
 }
@@ -202,13 +258,22 @@ function readZones(tiled: TiledMap, problems: string[]): Zone[] {
       [object.x, object.y, object.width ?? 0, object.height ?? 0],
       problems,
     )
+    const names = Object.fromEntries(
+      (object.properties ?? []).flatMap(({ name, value }) => {
+        const language = /^name_([a-z]{2}(?:-[A-Z]{2})?)$/.exec(name)?.[1]
+        return language === undefined ? [] : [[language, value]]
+      }),
+    ) as Record<string, unknown>
+    if (Object.values(names).some((value) => typeof value !== "string" || value === "")) {
+      problems.push(`${label} has a name_<language> property that is not a non-empty string`)
+    }
     if (object.name === "") problems.push("a zone has no name")
     else if (zones.some((zone) => zone.name.toLowerCase() === object.name.toLowerCase()))
       problems.push(`${label} is repeated`)
     if (width < 1 || height < 1) problems.push(`${label} must be a rectangle`)
     else if (x < 0 || y < 0 || x + width > tiled.width || y + height > tiled.height)
       problems.push(`${label} is outside the map`)
-    zones.push({ name: object.name, x, y, width, height })
+    zones.push({ name: object.name, names: names as Record<string, string>, x, y, width, height })
   }
   return zones
 }
@@ -269,7 +334,7 @@ function zoneProblems(map: GameMap): string[] {
 }
 
 /**
- * Checks a Tiled JSON map against the supported subset and the content rules: size, layers, tile numbers, zones
+ * Checks a Tiled JSON map against the supported subset and the content rules: size, tilesets, layers, tile numbers, zones
  * inside the map with unique names, spawns on walkable cells, and the zone coverage rules.
  */
 export function parseGameMap(raw: unknown): Result<GameMap> {
@@ -278,12 +343,17 @@ export function parseGameMap(raw: unknown): Result<GameMap> {
   const tiled = parsed.data
   const problems: string[] = []
   const spawns = readSpawns(tiled, problems)
+  const tilesets = tiled.tilesets
+    .map(({ firstgid, name }) => ({ firstgid, name }))
+    .sort((a, b) => a.firstgid - b.firstgid)
+  problems.push(...tilesetProblems(tilesets))
   const map: GameMap = {
     width: tiled.width,
     height: tiled.height,
-    floor: tileLayer(tiled, "floor", problems, true),
-    walls: tileLayer(tiled, "walls", problems, true),
-    decor: tileLayer(tiled, "decor", problems, false),
+    tilesets,
+    floor: tileLayer(tiled, tilesets, "floor", problems, true),
+    walls: tileLayer(tiled, tilesets, "walls", problems, true),
+    decor: tileLayer(tiled, tilesets, "decor", problems, false),
     zones: readZones(tiled, problems),
     partySpawns: spawns.party,
     creatureSpawns: spawns.creatures,

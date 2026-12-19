@@ -1,4 +1,4 @@
-import { TILE_COUNT } from "@taleweaver/core"
+import { TILESETS } from "@taleweaver/core"
 import { render, screen } from "@testing-library/react"
 import { expect, it } from "vitest"
 import { PartyCard } from "../src/components/PartyCard"
@@ -19,7 +19,7 @@ it("returns only tiles that lie on the sheet", () => {
   for (const tile of spriteTiles) {
     expect(Number.isInteger(tile)).toBe(true)
     expect(tile).toBeGreaterThanOrEqual(0)
-    expect(tile).toBeLessThan(TILE_COUNT)
+    expect(tile).toBeLessThan(TILESETS["tiny-dungeon"].columns * TILESETS["tiny-dungeon"].rows)
   }
 })
 

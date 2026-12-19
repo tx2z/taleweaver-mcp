@@ -115,7 +115,14 @@
           "width": 128,
           "height": 208,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Vestíbulo"
+            }
+          ]
         },
         {
           "id": 2,
@@ -126,7 +133,14 @@
           "width": 144,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Biblioteca"
+            }
+          ]
         },
         {
           "id": 3,
@@ -137,7 +151,14 @@
           "width": 144,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Laboratorio de Experimentos"
+            }
+          ]
         },
         {
           "id": 4,
@@ -148,7 +169,14 @@
           "width": 176,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Observatorio"
+            }
+          ]
         },
         {
           "id": 5,
@@ -159,7 +187,14 @@
           "width": 128,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Archivo del Mago"
+            }
+          ]
         },
         {
           "id": 6,
@@ -170,7 +205,14 @@
           "width": 112,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Sala del Portal"
+            }
+          ]
         }
       ]
     },

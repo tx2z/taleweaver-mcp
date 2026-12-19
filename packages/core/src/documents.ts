@@ -42,6 +42,22 @@ export function toCharacterRecord(id: string, doc: CharacterDoc): CharacterRecor
 
 const characterRef = { characterId: z.string().min(1), characterName: z.string().min(1) }
 
+/** Damage dealt to a creature token, with its Hit Points afterwards. */
+const mapHitSchema = z.object({
+  label: z.string(),
+  amount: z.int().min(0),
+  current: z.int().min(0),
+  max: z.int().min(1),
+  breakdown: diceBreakdownSchema.optional(),
+})
+export type MapHit = z.infer<typeof mapHitSchema>
+
+/** Limits of the `ask` event: the DM sends 2 or 3 options and the table screen adds "something else". */
+export const ASK_QUESTION_MAX = 200
+export const ASK_OPTION_MAX = 80
+export const ASK_OPTIONS_MIN = 2
+export const ASK_OPTIONS_MAX = 3
+
 export const eventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("campaign"),
@@ -51,7 +67,12 @@ export const eventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("roll"),
     createdAt: timestamp,
-    payload: z.object({ reason: z.string().optional(), breakdown: diceBreakdownSchema }),
+    payload: z.object({
+      reason: z.string().optional(),
+      breakdown: diceBreakdownSchema,
+      /** Set when the player's own die values were used. */
+      physical: z.literal(true).optional(),
+    }),
   }),
   z.object({
     type: z.literal("check"),
@@ -63,6 +84,8 @@ export const eventSchema = z.discriminatedUnion("type", [
       /** Absent when the character automatically fails and no die is rolled. */
       breakdown: d20BreakdownSchema.optional(),
       autoFail: z.string().optional(),
+      /** Set when the player's own die values were used. */
+      physical: z.literal(true).optional(),
     }),
   }),
   z.object({
@@ -82,8 +105,26 @@ export const eventSchema = z.discriminatedUnion("type", [
       hintNumber: z.int().min(1).optional(),
     }),
   }),
+  z.object({
+    type: z.literal("ask"),
+    createdAt: timestamp,
+    payload: z.object({
+      ...characterRef,
+      question: z.string().min(1).max(ASK_QUESTION_MAX),
+      options: z.array(z.string().min(1).max(ASK_OPTION_MAX)).min(ASK_OPTIONS_MIN).max(ASK_OPTIONS_MAX),
+    }),
+  }),
   z.object({ type: z.literal("recap"), createdAt: timestamp, payload: z.object({ n: z.int().min(1) }) }),
-  z.object({ type: z.literal("map"), createdAt: timestamp, payload: z.object({ text: z.string() }) }),
+  z.object({
+    type: z.literal("map"),
+    createdAt: timestamp,
+    payload: z.object({
+      text: z.string(),
+      /** Names of the zones this call revealed. */
+      revealed: z.array(z.string()).optional(),
+      hits: z.array(mapHitSchema).optional(),
+    }),
+  }),
 ])
 export type EventData = z.infer<typeof eventSchema>
 export type EventRecord = EventData & { id: string }
@@ -115,6 +156,10 @@ export const mapTokenSchema = z.object({
   characterId: z.string().min(1).optional(),
   label: z.string().min(1),
   sprite: idSchema.optional(),
+  /** Creature tokens only: the side, Hit Points and Armor Class shown on the table. */
+  side: z.enum(["foe", "ally", "neutral"]).optional(),
+  hp: z.object({ current: z.int().min(0), max: z.int().min(1) }).optional(),
+  ac: z.int().optional(),
   x: z.int().min(0),
   y: z.int().min(0),
 })
@@ -126,6 +171,8 @@ export const mapDocSchema = z.object({
   mapId: idSchema,
   tokens: z.array(mapTokenSchema),
   revealedZones: z.array(z.string().min(1)),
+  /** Present while a combat runs: `order` holds token ids and `turn` indexes into it. */
+  combat: z.object({ round: z.int().min(1), order: z.array(z.string().min(1)), turn: z.int().min(0) }).optional(),
   updatedAt: timestamp,
 })
 export type MapDoc = z.infer<typeof mapDocSchema>

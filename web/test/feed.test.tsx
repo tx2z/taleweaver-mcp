@@ -7,9 +7,11 @@ import type { EventRecord } from "../src/lib/data"
 import { D20Die } from "../src/components/D20Die"
 import { dieFace, eventSummary, readableEventText } from "../src/lib/feed"
 import { checkLabel, stringsFor } from "../src/lib/i18n"
-import { ROLL_DURATION_MS, OUTCOME_DELAY_MS, EventStrip } from "../src/components/EventFeed"
+import { NoticeColumn } from "../src/components/NoticeColumn"
+import { useEvents } from "../src/lib/hooks"
+import { ROLL_DURATION_MS, OUTCOME_DELAY_MS, OUTCOME_HOLD_MS, useReveal } from "../src/lib/reveal"
 
-vi.mock("../src/lib/data", () => ({ watchEvents: vi.fn(), loadOlderEvents: vi.fn() }))
+vi.mock("../src/lib/data", () => ({ watchEvents: vi.fn(), watchMap: vi.fn(), loadOlderEvents: vi.fn() }))
 
 const stamp = (n: number) => new Date(Date.UTC(2026, 11, 1, 10, 0, n)).toISOString()
 
@@ -42,6 +44,10 @@ let total = 0
 let publish: (events: EventRecord[]) => void = () => undefined
 
 beforeEach(() => {
+  vi.mocked(data.watchMap).mockImplementation((_id, onData) => {
+    onData(undefined)
+    return () => undefined
+  })
   vi.mocked(data.watchEvents).mockImplementation((_id, count, onData) => {
     onData(newestFirst(total, count))
     publish = (events) => {
@@ -270,6 +276,11 @@ const damage = (n: number): EventRecord => ({
   },
 })
 
+function Column({ campaignId }: { campaignId: string }) {
+  const reveal = useReveal(useEvents(campaignId, 20))
+  return <NoticeColumn reveal={reveal} map="none" />
+}
+
 /** Renders `ui` with a feed that starts at `check(1)` and returns the function that publishes newer events. */
 function renderLive(ui: React.ReactElement) {
   vi.useFakeTimers()
@@ -290,44 +301,46 @@ function renderLive(ui: React.ReactElement) {
 }
 
 const latest = () => screen.getByRole("region", { name: "Latest event" })
+const revealing = () => screen.getByRole("listitem", { name: "Latest event" })
 
-it("reveals a live roll on the table strip in stages and shows an old one at once", () => {
-  const push = renderLive(<EventStrip campaignId="c1" />)
-  expect(latest()).toHaveTextContent("vs difficulty 10")
-  expect(latest()).toHaveTextContent("4 ✗")
+it("reveals a live roll in the notice column in stages and shows an old one at once", () => {
+  const push = renderLive(<Column campaignId="c1" />)
+  expect(screen.getByText("Lyra · Check 1 · 4 ✗")).toHaveClass("text-red-400")
   push([check(5), check(1)])
   expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
-  expect(latest()).not.toHaveTextContent("8")
+  expect(revealing()).toHaveTextContent("Lyra, Check 5...")
   act(() => {
     vi.advanceTimersByTime(ROLL_DURATION_MS)
   })
   expect(screen.getByRole("img", { name: "d20 showing 5" })).toBeInTheDocument()
-  expect(latest()).toHaveTextContent("= 8 vs difficulty 10")
-  expect(latest()).toHaveTextContent("8")
-  expect(latest()).not.toHaveTextContent("✗")
+  expect(revealing()).toHaveTextContent("Lyra, Check 5 · 8")
+  expect(revealing()).not.toHaveTextContent("✗")
   act(() => {
     vi.advanceTimersByTime(OUTCOME_DELAY_MS)
   })
-  expect(latest()).toHaveTextContent("8 ✗")
+  expect(screen.getByText("Lyra · Check 5 · 8 ✗")).toHaveClass("text-red-400")
   vi.useRealTimers()
 })
 
-it("holds an event that arrives during a reveal until the outcome shows", () => {
-  const push = renderLive(<EventStrip campaignId="c1" />)
+it("holds an event that arrives during a reveal until the outcome has been held", () => {
+  const push = renderLive(<Column campaignId="c1" />)
   push([check(5), check(1)])
   push([damage(6), check(5), check(1)])
   expect(screen.getByRole("img", { name: "d20 rolling" })).toBeInTheDocument()
-  expect(latest()).not.toHaveTextContent("took 4 damage")
-  expect(screen.getByRole("list", { name: "Previous events" })).not.toHaveTextContent("Check 5")
+  expect(screen.queryByText(/took 4 damage/)).not.toBeInTheDocument()
   act(() => {
     vi.advanceTimersByTime(ROLL_DURATION_MS)
   })
-  expect(latest()).not.toHaveTextContent("took 4 damage")
+  expect(screen.queryByText(/took 4 damage/)).not.toBeInTheDocument()
   act(() => {
     vi.advanceTimersByTime(OUTCOME_DELAY_MS)
   })
-  expect(latest()).toHaveTextContent("took 4 damage")
-  expect(screen.getByRole("list", { name: "Previous events" })).toHaveTextContent("Lyra · Check 5 · 8 ✗")
+  expect(screen.queryByText(/took 4 damage/)).not.toBeInTheDocument()
+  act(() => {
+    vi.advanceTimersByTime(OUTCOME_HOLD_MS)
+  })
+  expect(screen.getByText(/took 4 damage/)).toBeInTheDocument()
+  expect(screen.getByText("Lyra · Check 5 · 8 ✗")).toBeInTheDocument()
   vi.useRealTimers()
 })
 
@@ -341,15 +354,4 @@ it("reveals a live roll in stages on the roll feed too", () => {
   })
   expect(screen.getByRole("img", { name: "d20 showing 5" })).toBeInTheDocument()
   vi.useRealTimers()
-})
-
-it("keeps the total and outcome outside the clamped text of the latest event", () => {
-  vi.mocked(data.watchEvents).mockImplementation((_id, _count, onData) => {
-    onData([check(5)])
-    return () => undefined
-  })
-  render(<EventStrip campaignId="c1" />)
-  const badge = within(latest()).getByText("8 ✗")
-  expect(badge.closest(".line-clamp-2")).toBeNull()
-  expect(latest().querySelector(":scope > div")).not.toHaveTextContent("✗")
 })

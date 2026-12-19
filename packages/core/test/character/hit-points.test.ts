@@ -47,7 +47,7 @@ describe("damage", () => {
   it("lowers Hit Points and describes the result", () => {
     const { sheet, applied } = run(fighter, [{ type: "damage", amount: 5, damageType: "slashing" }])
     expect(sheet.hp).toEqual({ current: 8, temp: 0 })
-    expect(applied).toEqual([{ type: "damage", text: "Brunhild: 5 slashing damage: HP 8/13" }])
+    expect(applied).toEqual([{ type: "damage", amount: -5, text: "Brunhild: 5 slashing damage: HP 8/13" }])
   })
 
   it("halves damage the character resists, rounding down", () => {

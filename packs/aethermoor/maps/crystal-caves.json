@@ -125,7 +125,14 @@
           "width": 128,
           "height": 144,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Boca de la Cueva"
+            }
+          ]
         },
         {
           "id": 2,
@@ -136,7 +143,14 @@
           "width": 176,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cámara del Eco"
+            }
+          ]
         },
         {
           "id": 3,
@@ -147,7 +161,14 @@
           "width": 176,
           "height": 96,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Nido de Arañas"
+            }
+          ]
         },
         {
           "id": 4,
@@ -158,7 +179,14 @@
           "width": 208,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Jardín de Cristal"
+            }
+          ]
         },
         {
           "id": 5,
@@ -169,7 +197,14 @@
           "width": 240,
           "height": 160,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Lago Subterráneo"
+            }
+          ]
         },
         {
           "id": 6,
@@ -180,7 +215,14 @@
           "width": 112,
           "height": 256,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Túnel Derrumbado"
+            }
+          ]
         }
       ]
     },

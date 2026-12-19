@@ -2,6 +2,7 @@
 id: crystal-caves
 type: location
 name: The Crystal Caves
+names: { es: "Las Cuevas de Cristal" }
 tags: [caves, underground]
 related: [crystal-spiders, glowstone-lantern, translator-lens, crystal-caves-scenes]
 ---

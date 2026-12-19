@@ -43,6 +43,29 @@ describe("real content", () => {
     for (const image of images) expect(readFileSync(join(packsDir, image), "utf8")).not.toMatch(active)
   })
 
+  it("loads the Aethermoor maps with their zones and Spanish names", () => {
+    const loaded = loadPack("aethermoor", readTree(join(repoRoot, "packs/aethermoor")), loadRealRules())
+    if (!loaded.ok) throw new Error(loaded.error.message)
+    const zones = (mapId: string) => loaded.value.maps.get(mapId)?.zones.map((zone) => zone.name)
+    expect(zones("aethermoor-world")).toHaveLength(10)
+    expect(zones("whispering-woods")).toEqual([
+      "Standing Stones",
+      "Goblin Camp",
+      "Mossy Trail",
+      "Fairy Clearing",
+      "Forest Road",
+    ])
+    expect(zones("millbrook")).toEqual(["Mill and Pond", "Houses", "Farm", "Village Square"])
+    for (const mapId of ["aethermoor-world", "whispering-woods", "millbrook"]) {
+      const map = loaded.value.maps.get(mapId)
+      expect(map?.tilesets.map((tileset) => tileset.name)).toEqual(["tiny-town", "tiny-farm", "tiny-battle"])
+    }
+    for (const map of loaded.value.maps.values()) {
+      for (const zone of map.zones) expect(zone.names["es"], zone.name).toBeTruthy()
+    }
+    expect(loaded.value.byId.get("millbrook-village")?.meta.names).toEqual({ es: "Aldea de Millbrook" })
+  })
+
   it("every pack cover is a file in the pack folder", () => {
     const packsDir = join(repoRoot, "packs")
     for (const entry of readdirSync(packsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {

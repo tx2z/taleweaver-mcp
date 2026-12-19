@@ -2,6 +2,7 @@
 id: whispering-woods
 type: location
 name: The Whispering Woods
+names: { es: "El Bosque de los Susurros" }
 tags: [forest]
 related: [moss-the-hermit, goblin-scouts, corrupted-treants, rope-of-returning, whispering-woods-scenes, missing-pig, millbrook-village]
 ---

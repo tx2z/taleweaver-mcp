@@ -1,6 +1,7 @@
 import { z } from "zod"
 import type { Rng } from "../rng.js"
 import { err, ok, zodIssuesMessage, type Result } from "../result.js"
+import { changeDetail } from "./change-detail.js"
 import { changeSchema, changeTypes, type ChangeOf, type ParsedChange } from "./change-schema.js"
 import {
   reject,
@@ -32,6 +33,10 @@ export const changeSummarySchema = z.object({
   text: z.string(),
   /** Present when the change makes the next level available. */
   levelUpAvailable: z.literal(true).optional(),
+  /** Signed Hit Points, XP or gold the change moved (negative for damage), or the new Exhaustion level, character level or spell slot level. */
+  amount: z.int().optional(),
+  /** What changed: a condition, item or feature id, or the outcome of a death save. */
+  ref: z.string().optional(),
 })
 export type ChangeSummary = z.infer<typeof changeSummarySchema>
 
@@ -177,11 +182,13 @@ export function applyChanges(
     if (!next.ok) {
       return failed(`the result is not a valid character: ${next.error.message}`)
     }
+    const detail = changeDetail(change, current, result.value.sheet)
     current = result.value.sheet
     derived = next.value
     applied.push({
       type: change.type,
       text: `${current.name}: ${result.value.text}`,
+      ...detail,
       ...(result.value.levelUpAvailable === undefined ? {} : { levelUpAvailable: true as const }),
     })
   }

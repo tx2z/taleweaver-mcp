@@ -148,7 +148,14 @@
           "width": 160,
           "height": 160,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Círculo Druídico"
+            }
+          ]
         },
         {
           "id": 2,
@@ -159,7 +166,14 @@
           "width": 224,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Claro de las Hadas"
+            }
+          ]
         },
         {
           "id": 3,
@@ -170,7 +184,14 @@
           "width": 128,
           "height": 192,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Cavidad del Treant"
+            }
+          ]
         },
         {
           "id": 4,
@@ -181,7 +202,14 @@
           "width": 144,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Guarida de Lobos"
+            }
+          ]
         },
         {
           "id": 5,
@@ -192,7 +220,14 @@
           "width": 224,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Santuario Hundido"
+            }
+          ]
         }
       ]
     },

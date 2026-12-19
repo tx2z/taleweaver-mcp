@@ -2,6 +2,7 @@
 id: dragons-rest-mountains
 type: location
 name: Dragon's Rest Mountains
+names: { es: "Montañas del Reposo del Dragón" }
 tags: [mountains, dragons]
 related: [sky-serpents, dragon-scale, ancient-map, rope-of-returning, dragons-rest-scenes, last-dragon]
 ---

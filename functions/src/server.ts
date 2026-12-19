@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { registerAskTools } from "./tools/ask.js"
 import { registerCampaignTools } from "./tools/campaigns.js"
 import { registerCharacterTools } from "./tools/characters.js"
 import type { ToolContext } from "./tools/context.js"
@@ -10,6 +11,7 @@ import { registerRecapTools } from "./tools/recap.js"
 
 export function createMcpServer(ctx: ToolContext): McpServer {
   const server = new McpServer({ name: "taleweaver", version: "0.1.0" })
+  registerAskTools(server, ctx)
   registerCampaignTools(server, ctx)
   registerCharacterTools(server, ctx)
   registerDiceTools(server, ctx)

@@ -2,6 +2,7 @@
 id: fort-ironhold
 type: location
 name: Fort Ironhold
+names: { es: "Fuerte Ironhold" }
 tags: [fort, military]
 related: [captain-thorne, sir-reginald, swift-boots, mirror-shield, mistmoors, fort-ironhold-scenes]
 ---

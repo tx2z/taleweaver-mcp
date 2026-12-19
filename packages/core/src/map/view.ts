@@ -7,14 +7,29 @@ const range = (from: number, to: number): number[] => Array.from({ length: to - 
 /** One line per token: its symbol, label, id, kind, cell, the zones it stands in and whether they are revealed. */
 export function renderTokenLegend(map: GameMap, state: MapState): string[] {
   const visible = revealedMask(map, state.revealedZones)
-  return state.tokens.map((token) => {
+  const lines = state.tokens.map((token) => {
     const zones = zonesAt(map, token.x, token.y)
       .map((zone) => zone.name)
       .join(" / ")
     const where = zones === "" ? "" : `, in ${zones}`
     const hidden = visible[cellIndex(map, token.x, token.y)] === true ? "" : ", not revealed"
-    return `${tokenSymbol(token)} = ${token.label} (${token.id}, ${token.kind}, ${String(token.x)},${String(token.y)}${where}${hidden})`
+    const stats = [
+      token.side,
+      token.hp === undefined ? undefined : `HP ${String(token.hp.current)}/${String(token.hp.max)}`,
+      token.ac === undefined ? undefined : `AC ${String(token.ac)}`,
+      token.hp?.current === 0 ? "defeated" : undefined,
+    ].filter((part) => part !== undefined)
+    const statsText = stats.length === 0 ? "" : `: ${stats.join(", ")}`
+    return `${tokenSymbol(token)} = ${token.label} (${token.id}, ${token.kind}, ${String(token.x)},${String(token.y)}${where}${hidden})${statsText}`
   })
+  const { combat } = state
+  const turn = state.tokens.find((token) => token.id === combat?.order[combat.turn])
+  return combat === undefined
+    ? lines
+    : [
+        ...lines,
+        `Combat: round ${String(combat.round)}, ${turn?.label ?? "nobody"}'s turn. Order: ${combat.order.map((id) => state.tokens.find((token) => token.id === id)?.label ?? id).join(", ")}.`,
+      ]
 }
 
 /**

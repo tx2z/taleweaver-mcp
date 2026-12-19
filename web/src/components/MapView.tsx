@@ -1,6 +1,7 @@
 import {
   NO_TILE,
   cellIndex,
+  resolveTile,
   revealedMask,
   revealedWindow,
   type CharacterRecord,
@@ -14,17 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/c
 import { StatusLine } from "@/components/StatusLine"
 import { useStrings } from "@/lib/i18n"
 import { useCampaignMap } from "@/lib/campaign-map"
-import { creatureToken, portrait } from "@/lib/sprites"
-import { tileStyle } from "@/lib/tiles"
+import { sideRing, tokenSprite } from "@/lib/sprites"
+import { dungeonTile, tileStyle } from "@/lib/tiles"
 
 /** How unrevealed zones look: `hidden` (table view and players) is black, `dim` (the owner) is darkened but visible. */
 export type MapFog = "hidden" | "dim"
-
-function tokenSprite(token: MapToken, characters: readonly CharacterRecord[]): number {
-  if (token.kind === "creature") return creatureToken(token.sprite)
-  const sheet = characters.find((character) => character.id === token.characterId)?.sheet
-  return portrait(sheet?.species.id ?? "", sheet?.class ?? "")
-}
 
 /** The map of the campaign in a card; renders nothing until a map is loaded. */
 export function MapPanel({
@@ -42,21 +37,24 @@ export function MapPanel({
 }
 
 /**
- * The table screen's map: only the revealed part of the map, scaled to fit its `container-type: size` parent with a
+ * The table screen's map: only the revealed part of the map (or `focus`), scaled to fit its `container-type: size` parent with a
  * whole number of pixels per cell. `loaded` is the result of `useCampaignMap`; nothing is drawn until a map is loaded.
  */
 export function MapScreen({
   loaded,
   characters,
+  focus,
 }: {
   loaded: ReturnType<typeof useCampaignMap>
   characters: readonly CharacterRecord[]
+  /** The part of the map to show instead of the revealed part. */
+  focus?: MapWindow
 }) {
   const t = useStrings()
   if (loaded === "error") return <StatusLine status="error" subject={t.subjects.map} />
   if (typeof loaded === "string") return null
   const { map, state } = loaded
-  const window = revealedWindow(map, revealedMask(map, state.revealedZones))
+  const window = focus ?? revealedWindow(map, revealedMask(map, state.revealedZones))
   return (
     <div
       style={{
@@ -127,6 +125,7 @@ function MapGrid({
   fog: MapFog
   window: MapWindow
 }) {
+  const t = useStrings()
   const revealed = revealedMask(map, state.revealedZones)
   const isRevealed = (x: number, y: number) => revealed[cellIndex(map, x, y)] === true
   const tokens = visibleTokens(map, state, fog)
@@ -136,7 +135,7 @@ function MapGrid({
     <div className="relative w-full">
       <div
         role="img"
-        aria-label="Map grid"
+        aria-label={t.mapGrid}
         className="grid w-full"
         style={{ gridTemplateColumns: `repeat(${String(win.width)}, minmax(0, 1fr))` }}
       >
@@ -157,7 +156,7 @@ function MapGrid({
               data-fog={shown}
               data-tiles={tiles.join(",")}
               className={`aspect-square bg-black [image-rendering:pixelated] ${shown === "dim" ? "brightness-[0.35]" : ""}`}
-              style={tiles.length === 0 ? undefined : tileStyle(tiles)}
+              style={tiles.length === 0 ? undefined : tileStyle(tiles.map((tile) => resolveTile(map, tile)))}
             />
           )
         })}
@@ -170,9 +169,10 @@ function MapGrid({
           title={token.label}
           data-slot="map-token"
           data-tile={tokenSprite(token, characters)}
-          className={`absolute aspect-square [image-rendering:pixelated] ${isRevealed(token.x, token.y) ? "" : "opacity-40"}`}
+          data-side={token.side}
+          className={`absolute aspect-square [image-rendering:pixelated] ${isRevealed(token.x, token.y) ? "" : "opacity-40"} ${token.side === undefined ? "" : `ring-2 ring-inset ${sideRing[token.side]}`}`}
           style={{
-            ...tileStyle([tokenSprite(token, characters)]),
+            ...tileStyle([dungeonTile(tokenSprite(token, characters))]),
             left: `${String(((token.x - win.x) / win.width) * 100)}%`,
             top: `${String(((token.y - win.y) / win.height) * 100)}%`,
             width: `${String(100 / win.width)}%`,

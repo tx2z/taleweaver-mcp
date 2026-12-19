@@ -8,7 +8,7 @@ export const MAX_CHANGES = 50
 
 const amount = (meaning: string) => z.int().min(1, "amount must be at least 1").describe(meaning)
 /** Hit Points as a fixed `amount` or a rolled `dice` expression, exactly one of them. */
-const amountOrDice = (meaning: string) => ({
+export const amountOrDice = (meaning: string) => ({
   amount: amount(`${meaning} Send either amount or dice.`).optional(),
   dice: rollInputSchema.shape.expression
     .optional()
@@ -17,11 +17,11 @@ const amountOrDice = (meaning: string) => ({
     "Physical dice of the dice expression, every die in order (twice the dice on a critical damage hit). Omit only after the player agreed to an app roll; monster damage is the DM's roll.",
   ),
 })
-const exactlyOneAmount = (change: { amount?: number | undefined; dice?: string | undefined }) =>
+export const exactlyOneAmount = (change: { amount?: number | undefined; dice?: string | undefined }) =>
   (change.amount === undefined) !== (change.dice === undefined)
-const diceForValues = (change: { dice?: string | undefined; dieValues?: number[] | undefined }) =>
+export const diceForValues = (change: { dice?: string | undefined; dieValues?: number[] | undefined }) =>
   change.dieValues === undefined || change.dice !== undefined
-const amountMessage =
+export const amountMessage =
   "send either amount (a fixed number) or dice (an expression such as 2d4+2), not both and not neither"
 const itemId = (meaning: string) => ({ id: idSchema.describe(meaning) })
 const coinDelta = (name: string) =>

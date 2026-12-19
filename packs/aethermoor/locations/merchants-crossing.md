@@ -2,6 +2,7 @@
 id: merchants-crossing
 type: location
 name: Merchant's Crossing
+names: { es: "El Cruce de los Mercaderes" }
 tags: [town, market]
 related: [pip-the-merchant, merchants-crossing-scenes, honest-thief]
 ---

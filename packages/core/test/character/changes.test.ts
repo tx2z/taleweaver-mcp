@@ -225,6 +225,7 @@ describe("xp", () => {
     expect(small.sheet.xp).toBe(100)
     expect(small.applied[0]).toEqual({
       type: "xp",
+      amount: 100,
       text: "Brunhild: +100 XP (total 100); level 2 needs 300 XP (200 more)",
     })
     const down = run(fighter, [{ type: "damage", amount: 13 }]).sheet
@@ -520,5 +521,54 @@ describe("cleric sanity", () => {
       featureUses: { "channel-divinity": 2 },
     }
     expect(run(level2, [{ type: "short_rest", hitDice: 0 }]).sheet.featureUses).toEqual({ "channel-divinity": 1 })
+  })
+})
+
+describe("applyChanges: structured detail", () => {
+  const detail = (sheet: typeof fighter, change: Record<string, unknown>) => {
+    const [summary] = run(sheet, [change]).applied
+    return { amount: summary?.amount, ref: summary?.ref }
+  }
+
+  it("reports the signed Hit Points of damage, healing and temporary Hit Points", () => {
+    expect(detail(fighter, { type: "damage", amount: 5 })).toEqual({ amount: -5, ref: undefined })
+    expect(detail(withHp(fighter, { current: 4 }), { type: "heal", amount: 3 })).toEqual({ amount: 3, ref: undefined })
+    expect(detail(fighter, { type: "temp_hp", amount: 6 })).toEqual({ amount: 6, ref: undefined })
+  })
+
+  it("reports XP and gold as amounts", () => {
+    expect(detail(fighter, { type: "xp", amount: 100 }).amount).toBe(100)
+    expect(detail(fighter, { type: "coins", gp: 12 }).amount).toBe(12)
+    expect(detail(fighter, { type: "coins", sp: 5 }).amount).toBeUndefined()
+  })
+
+  it("names the condition, Exhaustion level, item and feature of a change", () => {
+    expect(detail(fighter, { type: "condition_add", id: "poisoned" }).ref).toBe("poisoned")
+    const poisoned = run(fighter, [{ type: "condition_add", id: "poisoned" }]).sheet
+    expect(detail(poisoned, { type: "condition_add", id: "poisoned" }).ref).toBeUndefined()
+    expect(detail(poisoned, { type: "condition_remove", id: "poisoned" }).ref).toBe("poisoned")
+    expect(detail(fighter, { type: "exhaustion", delta: 2 }).amount).toBe(2)
+    expect(detail(fighter, { type: "item_add", id: "rope" }).ref).toBe("rope")
+    expect(detail(fighter, { type: "use_feature", key: "second-wind", heal: false }).ref).toBe("second-wind")
+    expect(detail(fighter, { type: "short_rest", hitDice: 0 })).toEqual({ amount: undefined, ref: undefined })
+  })
+
+  it("names the new level of a level up", () => {
+    expect(run(fighter, [{ type: "xp", amount: 300 }]).sheet.level).toBe(1)
+    const ready = run(fighter, [{ type: "xp", amount: 300 }]).sheet
+    expect(detail(ready, { type: "level_up" }).amount).toBe(2)
+  })
+
+  it("gives the level of a spent slot and the outcome of a death save", () => {
+    expect(detail(wizard, { type: "spend_slot", level: 1 }).amount).toBe(1)
+    const down = withHp(fighter, { current: 0 })
+    expect(detail(down, { type: "death_save", result: "success" }).ref).toBe("success")
+    expect(detail(down, { type: "death_save", result: "failure" }).ref).toBe("failure")
+    expect(detail(down, { type: "death_save", dieValues: [20] }).ref).toBe("revived")
+    expect(detail(down, { type: "death_save", dieValues: [1] }).ref).toBe("failure")
+    const dying = { ...down, deathSaves: { successes: 0, failures: 2, stable: false } }
+    expect(detail(dying, { type: "death_save", result: "failure" }).ref).toBe("dead")
+    const nearlyStable = { ...down, deathSaves: { successes: 2, failures: 0, stable: false } }
+    expect(detail(nearlyStable, { type: "death_save", result: "success" }).ref).toBe("stable")
   })
 })

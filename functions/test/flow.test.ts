@@ -579,7 +579,7 @@ describe("start_session summaries", () => {
   it("stays under the size budget for a party of three", async () => {
     await createParty()
     const text = (await ok("start_session", {})).text
-    expect(text.length).toBeLessThan(16_500)
+    expect(text.length).toBeLessThan(17_000)
   })
 })
 
@@ -764,6 +764,44 @@ describe("physical dice and roll modes", () => {
       breakdown: { rolls: [11], die: 11, dc: 12 },
     })
     expect(JSON.stringify(logged?.["payload"])).toContain('{"label":"WIS","value":2}')
+  })
+
+  it("flags check and roll events as physical only when die values came in", async () => {
+    await createParty()
+    await ok("check", { character: "Lyra", kind: "skill", name: "perception", die_values: [11] })
+    harness.rng.script(12)
+    await ok("check", { character: "Lyra", kind: "skill", name: "perception" })
+    await ok("roll", { expression: "1d6", die_values: [4] })
+    harness.rng.script(3)
+    await ok("roll", { expression: "1d6" })
+    const payloads = (await events())
+      .filter((event) => event["type"] === "check" || event["type"] === "roll")
+      .map((event) => (event["payload"] as Record<string, unknown>)["physical"])
+    expect(payloads).toEqual([true, undefined, true, undefined])
+  })
+
+  it("shows a decision: logs an ask event for the named character", async () => {
+    await createParty()
+    const shown = await ok("ask", { character: "lyra", question: "What does Lyra do?", options: ["Run", "Fight"] })
+    expect(shown.text).toBe("Shown.")
+    const logged = (await events()).find((event) => event["type"] === "ask")
+    expect(logged?.["payload"]).toMatchObject({
+      characterName: "Lyra",
+      question: "What does Lyra do?",
+      options: ["Run", "Fight"],
+    })
+  })
+
+  it("rejects an ask with a bad option count, long text or an unknown character", async () => {
+    await createParty()
+    const base = { character: "Lyra", question: "What now?", options: ["Run", "Fight"] }
+    await fails("ask", { ...base, options: ["Run"] })
+    await fails("ask", { ...base, options: ["a", "b", "c", "d"] })
+    await fails("ask", { ...base, options: ["Run", "x".repeat(81)] })
+    await fails("ask", { ...base, question: "x".repeat(201) })
+    await fails("ask", { ...base, question: " " })
+    expect((await fails("ask", { ...base, character: "Nobody" })).text).toContain("No character")
+    expect(await eventTypes()).not.toContain("ask")
   })
 
   it("rolls a physical damage expression from the dice reported in order", async () => {

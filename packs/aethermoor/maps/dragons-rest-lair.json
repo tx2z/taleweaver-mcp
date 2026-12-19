@@ -110,7 +110,14 @@
           "width": 160,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Saliente de Hielo"
+            }
+          ]
         },
         {
           "id": 2,
@@ -121,7 +128,14 @@
           "width": 176,
           "height": 144,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Nidos Abandonados"
+            }
+          ]
         },
         {
           "id": 3,
@@ -132,7 +146,14 @@
           "width": 144,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Paso Aullante"
+            }
+          ]
         },
         {
           "id": 4,
@@ -143,7 +164,14 @@
           "width": 208,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Valle Oculto"
+            }
+          ]
         },
         {
           "id": 5,
@@ -154,7 +182,14 @@
           "width": 176,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Tesoro del Dragón"
+            }
+          ]
         }
       ]
     },

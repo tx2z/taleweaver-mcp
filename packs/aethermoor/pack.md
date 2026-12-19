@@ -2,6 +2,7 @@
 id: pack
 type: pack
 name: Realm of Aethermoor
+names: { es: "Reino de Aethermoor" }
 language: en
 theme: ancient-runes
 cover: cover.svg

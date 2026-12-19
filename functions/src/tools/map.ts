@@ -1,8 +1,21 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import {
   DEFAULT_CREATURE_SPEED,
+  amountMessage,
+  amountOrDice,
+  damageToken,
+  diceForValues,
+  endCombat,
+  exactlyOneAmount,
+  formatBreakdown,
+  healToken,
+  monsterStats,
+  nextTurn,
+  rollDice,
+  startCombat,
   MAX_MAP_HEIGHT,
   MAX_MAP_WIDTH,
+  MAX_TOKENS,
   findToken,
   idSchema,
   monsterWalkSpeed,
@@ -18,6 +31,7 @@ import {
   type CharacterRecord,
   type EventData,
   type GameMap,
+  type MapHit,
   type MapState,
   type MapStep,
   type MapToken,
@@ -72,7 +86,7 @@ const actionSchema = z.discriminatedUnion("type", [
     type: z
       .literal("place_creature")
       .describe(
-        "Put an enemy or other-side token on the map; it blocks the characters' way. Its id can be reused after remove.",
+        "Put an enemy or other-side token on the map; it blocks the way of the hostile side. Its id can be reused after remove.",
       ),
     label: z
       .string()
@@ -83,12 +97,26 @@ const actionSchema = z.discriminatedUnion("type", [
       .describe("Name shown to the players, unique on the map."),
     creature: idSchema
       .optional()
-      .describe("Pack creature id the token looks like (also gives its speed and its spawn cells)."),
+      .describe(
+        "Pack creature id the token looks like (also gives its speed, its Hit Points and Armor Class from its stat block, and its spawn cells).",
+      ),
+    side: z.enum(["foe", "ally", "neutral"]).optional().describe("Side of the token. Default foe."),
+    hp: z
+      .int()
+      .min(1)
+      .optional()
+      .describe(
+        "Hit Points of the token, overriding the stat block; without a stat block and without hp it has no HP bar.",
+      ),
     x: xField.optional(),
     y: yField.optional(),
   }),
   z.strictObject({
-    type: z.literal("move").describe("Move a token; the server finds the path and checks the distance."),
+    type: z
+      .literal("move")
+      .describe(
+        "Move a token; the server finds the path around walls and hostile tokens and checks the distance against its speed: 5 ft per cell (tell the players squares), diagonals included, doubled with dash, crawling when prone costs double; several moves of one token in a call add up.",
+      ),
     token: tokenField,
     x: xField,
     y: yField,
@@ -98,6 +126,32 @@ const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("remove").describe("Take a token off the map (defeated, left, gone)."),
     token: tokenField,
   }),
+  z
+    .strictObject({
+      type: z
+        .literal("damage")
+        .describe(
+          "Hit Points lost by a creature token (not a party character: use update_character). At 0 it is defeated.",
+        ),
+      token: tokenField,
+      ...amountOrDice("Hit Points lost."),
+      critical: z.boolean().optional().describe("True for a Critical Hit: doubles the dice of a dice expression."),
+    })
+    .refine(exactlyOneAmount, amountMessage)
+    .refine(diceForValues, "dieValues needs dice"),
+  z.strictObject({
+    type: z.literal("heal").describe("Hit Points regained by a creature token, up to its maximum."),
+    token: tokenField,
+    amount: z.int().min(1).describe("Hit Points regained."),
+  }),
+  z.strictObject({
+    type: z.literal("start_combat").describe("Start a combat after initiative: round 1, the first token acts."),
+    order: z.array(tokenField).min(1).max(MAX_TOKENS).describe("Tokens in initiative order, highest first."),
+  }),
+  z.strictObject({
+    type: z.literal("next_turn").describe("Pass the turn to the next combatant; defeated creatures are skipped."),
+  }),
+  z.strictObject({ type: z.literal("end_combat").describe("End the combat.") }),
   z.strictObject({
     type: z.literal("reveal").describe("Show a zone to the players (a door opens, a light comes on)."),
     zone: z.string().trim().min(1).max(64).describe("Zone name from the map view."),
@@ -130,15 +184,36 @@ function cellOf(x: number | undefined, y: number | undefined) {
 }
 
 export function registerMapTools(server: McpServer, ctx: ToolContext): void {
+  const statBlockOf = (pack: PackLibrary, creature: string | undefined): string | undefined => {
+    const meta = creature === undefined ? undefined : pack.byId.get(creature)?.meta
+    return meta !== undefined && "srd" in meta && meta.srd !== undefined
+      ? ctx.content.rules.byId.get(meta.srd)?.body
+      : undefined
+  }
+
   const walkSpeed = (pack: PackLibrary, characters: readonly CharacterRecord[], token: MapToken): number => {
     if (token.kind === "character") {
       const member = characters.find((candidate) => candidate.id === token.characterId)
       return member === undefined ? DEFAULT_CREATURE_SPEED : derive(member.sheet).speed.walk
     }
-    const srd = token.sprite === undefined ? undefined : pack.byId.get(token.sprite)?.meta
-    const statBlock =
-      srd !== undefined && "srd" in srd && srd.srd !== undefined ? ctx.content.rules.byId.get(srd.srd) : undefined
-    return (statBlock === undefined ? undefined : monsterWalkSpeed(statBlock.body)) ?? DEFAULT_CREATURE_SPEED
+    const statBlock = statBlockOf(pack, token.sprite)
+    return (statBlock === undefined ? undefined : monsterWalkSpeed(statBlock)) ?? DEFAULT_CREATURE_SPEED
+  }
+
+  /** A creature token placed without Hit Points takes them from its stat block, when it has one. */
+  const withTrackedHp = (pack: PackLibrary, state: MapState, token: MapToken): { state: MapState; token: MapToken } => {
+    const statBlock = token.hp === undefined && token.kind === "creature" ? statBlockOf(pack, token.sprite) : undefined
+    const { hp, ac } = statBlock === undefined ? {} : monsterStats(statBlock)
+    if (hp === undefined) return { state, token }
+    const tracked = {
+      ...token,
+      hp: { current: hp, max: hp },
+      ...(token.ac === undefined && ac !== undefined ? { ac } : {}),
+    }
+    return {
+      state: { ...state, tokens: state.tokens.map((item) => (item.id === token.id ? tracked : item)) },
+      token: tracked,
+    }
   }
 
   function runAction(
@@ -186,11 +261,17 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
           cellOf(action.x, action.y) ??
           (action.creature === undefined ? undefined : creatureSpawnCell(map, current, action.creature))
         if (at === undefined) throw new ToolError("Give x and y: this token has no free spawn cell.")
+        const statBlock = statBlockOf(pack, action.creature)
+        const stats = statBlock === undefined ? {} : monsterStats(statBlock)
+        const hp = action.hp ?? stats.hp
         return unwrap(
           placeToken(map, current, {
             kind: "creature",
             label: action.label,
+            ...(action.side === undefined ? {} : { side: action.side }),
             ...(action.creature === undefined ? {} : { sprite: action.creature }),
+            ...(hp === undefined ? {} : { hp }),
+            ...(stats.ac === undefined ? {} : { ac: stats.ac }),
             ...at,
           }),
         )
@@ -218,6 +299,37 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
       case "remove": {
         const { map, state: current } = requireMap(pack, state)
         return removeToken(map, current, unwrap(findToken(current, action.token)))
+      }
+      case "damage": {
+        const { map, state: tracked } = requireMap(pack, state)
+        const { state: current, token } = withTrackedHp(pack, tracked, unwrap(findToken(tracked, action.token)))
+        if (action.dice === undefined) return unwrap(damageToken(map, current, token, action.amount ?? 0))
+        const rolled = rollDice(
+          { expression: action.dice, critical: action.critical, dieValues: action.dieValues },
+          ctx.rng,
+          "dieValues",
+        )
+        if (!rolled.ok) throw new ToolError(rolled.error.message)
+        const amount = Math.max(0, rolled.value.total)
+        const step = unwrap(damageToken(map, current, token, amount, rolled.value))
+        return { ...step, text: `${formatBreakdown(rolled.value)}: ${step.text}` }
+      }
+      case "heal": {
+        const { map, state: tracked } = requireMap(pack, state)
+        const { state: current, token } = withTrackedHp(pack, tracked, unwrap(findToken(tracked, action.token)))
+        return unwrap(healToken(map, current, token, action.amount))
+      }
+      case "start_combat": {
+        const { map, state: current } = requireMap(pack, state)
+        return unwrap(startCombat(map, current, action.order))
+      }
+      case "next_turn": {
+        const { state: current } = requireMap(pack, state)
+        return unwrap(nextTurn(current))
+      }
+      case "end_combat": {
+        const { state: current } = requireMap(pack, state)
+        return unwrap(endCombat(current))
       }
       case "reveal": {
         const { map, state: current } = requireMap(pack, state)
@@ -255,7 +367,7 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
     name: "map",
     title: "Show and change the grid map",
     description:
-      "The grid map shown to the players on the web. With no actions it returns the current map as text for you only: a grid (# wall, . revealed floor, , unrevealed floor, one symbol per token), the token legend (with each token's zone) and the zones with their cell ranges. Actions run in order and are all-or-nothing: load a map (puts the party on its start cells and reveals the start zone), place_character, place_creature (an enemy or other-side token that blocks the characters; its id can be reused after remove), move a token (the server finds the path around walls and enemy tokens; the distance must be within the token's speed, 5 ft per cell (tell the players squares), diagonals included, doubled with dash, halved by crawling when prone; the feet of several moves of one token in a call add up), remove a token, reveal a zone. A character moving into a zone reveals it. Players see only revealed zones. The reply lists the steps and the token legend, plus the full grid after a load, a reveal and when a zone is revealed.",
+      "The grid map shown to the players on the web. With no actions it returns the current map as text for you only (grid, token legend, zones). Actions run in order and are all-or-nothing: load, place_character, place_creature, move, remove, reveal, damage, heal, start_combat, next_turn, end_combat. Players see only revealed zones. The reply lists the steps and the token legend, plus the full grid after a load or a reveal.",
     input: {
       campaign_id: campaignIdField,
       actions: z
@@ -279,14 +391,16 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
         const lines: string[] = []
         const feed: string[] = []
         const spent = new Map<string, number>()
-        let revealed = false
+        const revealedZones: string[] = []
+        const hits: MapHit[] = []
         for (const [index, action] of actions.entries()) {
           try {
             const step = runAction(pack, characters, state, action, spent)
             state = step.state
             lines.push(`- ${step.text}`)
             if (step.feed !== undefined) feed.push(step.feed)
-            if (step.revealed.length > 0) revealed = true
+            if (step.hit !== undefined) hits.push(step.hit)
+            for (const zone of step.revealed) if (!revealedZones.includes(zone)) revealedZones.push(zone)
             if (step.feet !== undefined && action.type === "move") {
               const id = unwrap(findToken(state, action.token)).id
               spent.set(id, (spent.get(id) ?? 0) + step.feet)
@@ -303,8 +417,20 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
         if (state === undefined) throw new Error("A map action produced no state.")
         const next = { ...state, updatedAt: now }
         const events: EventData[] =
-          feed.length === 0 ? [] : [{ type: "map", createdAt: now, payload: { text: feed.join("; ") } }]
-        return { next, events, value: { state, lines, revealed } }
+          feed.length === 0
+            ? []
+            : [
+                {
+                  type: "map",
+                  createdAt: now,
+                  payload: {
+                    text: feed.join("; "),
+                    ...(revealedZones.length === 0 ? {} : { revealed: revealedZones }),
+                    ...(hits.length === 0 ? {} : { hits }),
+                  },
+                },
+              ]
+        return { next, events, value: { state, lines, revealed: revealedZones.length > 0 } }
       })
       const { map } = requireMap(pack, state)
       const after = revealed ? view(pack, state) : gameData(renderTokenLegend(map, state).join("\n"))

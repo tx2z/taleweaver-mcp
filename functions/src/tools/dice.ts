@@ -61,7 +61,12 @@ export async function performCheck(
   await ctx.store.addEvent(campaignId, {
     type: "check",
     createdAt: ctx.now(),
-    payload: { ...subject, ...(reason === undefined ? {} : { reason }), breakdown },
+    payload: {
+      ...subject,
+      ...(reason === undefined ? {} : { reason }),
+      breakdown,
+      ...(request.dieValues === undefined ? {} : { physical: true as const }),
+    },
   })
   const sources = [
     ...(advantageSources.length > 0 ? [`Advantage from: ${advantageSources.join(", ")}.`] : []),
@@ -100,7 +105,11 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
       await ctx.store.addEvent(campaign.id, {
         type: "roll",
         createdAt: ctx.now(),
-        payload: { ...(args.reason === undefined ? {} : { reason: args.reason }), breakdown },
+        payload: {
+          ...(args.reason === undefined ? {} : { reason: args.reason }),
+          breakdown,
+          ...(args.die_values === undefined ? {} : { physical: true as const }),
+        },
       })
       return `${args.reason === undefined ? "" : `${args.reason}: `}${formatBreakdown(breakdown)}\nNext: narrate the result; apply any damage or healing with update_character.`
     },

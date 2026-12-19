@@ -2,6 +2,7 @@
 id: sunken-temple
 type: location
 name: The Sunken Temple
+names: { es: "El Templo Sumergido" }
 tags: [temple, ruins, water]
 related: [riddling-sphinx, vault-of-echoes-riddle, stone-guardians, memory-pearl, compass-of-truth, crystal-key, sunken-temple-scenes, crystal-key-quest]
 ---

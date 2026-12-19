@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { NO_TILE, isWalkable, parseGameMap, revealedMask, revealedWindow, zonesAt } from "../../src/map/index.js"
+import {
+  NO_TILE,
+  isWalkable,
+  parseGameMap,
+  resolveTile,
+  revealedMask,
+  revealedWindow,
+  zonesAt,
+} from "../../src/map/index.js"
 import { corridor, gameMap, rooms, tiled, type MapSpec } from "./fixtures.js"
 
 function problemOf(raw: unknown): string {
@@ -33,7 +41,7 @@ describe("parseGameMap", () => {
     expect(map.floor[10]).toBe(0)
     expect(map.walls[0]).toBe(40)
     expect(map.walls[10]).toBe(NO_TILE)
-    expect(map.zones[1]).toEqual({ name: "East", x: 4, y: 0, width: 5, height: 5 })
+    expect(map.zones[1]).toEqual({ name: "East", names: {}, x: 4, y: 0, width: 5, height: 5 })
     expect(map.partySpawns).toEqual([
       { x: 1, y: 1 },
       { x: 2, y: 1 },
@@ -59,6 +67,80 @@ describe("parseGameMap", () => {
     expect(parsed.ok && parsed.value.decor.every((tile) => tile === NO_TILE)).toBe(true)
   })
 
+  it("reads tilesets, resolves tiles to a sheet and accepts a map with only the dungeon sheet", () => {
+    const legacy = gameMap(rooms)
+    expect(legacy.tilesets).toEqual([{ firstgid: 1, name: "tiny-dungeon" }])
+    expect(resolveTile(legacy, 40)).toEqual({ sheet: "tiny-dungeon", index: 40 })
+
+    const json = structuredClone(tiled(rooms)) as Record<string, unknown> & { layers: Record<string, unknown>[] }
+    json["tilesets"] = [
+      { firstgid: 133, name: "tiny-farm" },
+      { firstgid: 1, name: "tiny-town" },
+      { firstgid: 265, name: "tiny-battle" },
+    ]
+    const data = layer(json, "decor")["data"] as number[]
+    data[0] = 133
+    data[1] = 264
+    data[2] = 265 + 197
+    const parsed = parseGameMap(json)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.value.tilesets.map((tileset) => tileset.name)).toEqual(["tiny-town", "tiny-farm", "tiny-battle"])
+    expect(resolveTile(parsed.value, 0)).toEqual({ sheet: "tiny-town", index: 0 })
+    expect(resolveTile(parsed.value, 131)).toEqual({ sheet: "tiny-town", index: 131 })
+    expect(resolveTile(parsed.value, 132)).toEqual({ sheet: "tiny-farm", index: 0 })
+    expect(resolveTile(parsed.value, 263)).toEqual({ sheet: "tiny-farm", index: 131 })
+    expect(resolveTile(parsed.value, 264)).toEqual({ sheet: "tiny-battle", index: 0 })
+  })
+
+  it("rejects an unknown sheet, overlapping or repeated sheets and a gid outside every sheet", () => {
+    expect(broken((json) => (json["tilesets"] = [{ firstgid: 1, name: "tiny-ocean" }]))).toContain("tilesets")
+    expect(broken((json) => (json["tilesets"] = []))).toContain("tilesets")
+    expect(
+      broken(
+        (json) =>
+          (json["tilesets"] = [
+            { firstgid: 1, name: "tiny-dungeon" },
+            { firstgid: 100, name: "tiny-town" },
+          ]),
+      ),
+    ).toContain("overlaps")
+    expect(
+      broken(
+        (json) =>
+          (json["tilesets"] = [
+            { firstgid: 1, name: "tiny-dungeon" },
+            { firstgid: 133, name: "tiny-dungeon" },
+          ]),
+      ),
+    ).toContain("more than once")
+    expect(broken((json) => ((layer(json, "floor")["data"] as number[])[0] = 133))).toContain("outside every tileset")
+    expect(
+      broken((json) => {
+        json["tilesets"] = [
+          { firstgid: 1, name: "tiny-dungeon" },
+          { firstgid: 200, name: "tiny-town" },
+        ]
+        ;(layer(json, "floor")["data"] as number[])[0] = 150
+      }),
+    ).toContain("outside every tileset")
+  })
+
+  it("reads the display names of a zone from its name_<language> properties", () => {
+    const json = structuredClone(tiled(rooms)) as Record<string, unknown> & { layers: Record<string, unknown>[] }
+    patch(json, "zones", 0, {
+      properties: [
+        { name: "name_es", type: "string", value: "Oeste" },
+        { name: "other", value: 1 },
+      ],
+    })
+    const parsed = parseGameMap(json)
+    expect(parsed.ok && parsed.value.zones[0]?.names).toEqual({ es: "Oeste" })
+    expect(broken((other) => patch(other, "zones", 0, { properties: [{ name: "name_es", value: "" }] }))).toContain(
+      "name_<language>",
+    )
+  })
+
   it("rejects anything outside the supported Tiled subset", () => {
     expect(problemOf("not a map")).not.toBe("")
     expect(broken((json) => (json["orientation"] = "isometric"))).toContain("orientation")
@@ -67,7 +149,7 @@ describe("parseGameMap", () => {
     expect(broken((json) => (json["infinite"] = true))).toContain("infinite")
     expect(broken((json) => (json["width"] = 41))).toContain("width")
     expect(broken((json) => (json["height"] = 31))).toContain("height")
-    expect(broken((json) => (layer(json, "floor")["data"] = [1, 2, 9999]))).toContain("data")
+    expect(broken((json) => (layer(json, "floor")["data"] = [1, 2, -1]))).toContain("data")
     expect(broken((json) => (layer(json, "floor")["name"] = "ceiling"))).toContain("name")
   })
 

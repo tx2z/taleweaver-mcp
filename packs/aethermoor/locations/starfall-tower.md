@@ -2,6 +2,7 @@
 id: starfall-tower
 type: location
 name: Starfall Tower
+names: { es: "Torre de la Estrella Caída" }
 tags: [tower, ruins]
 related: [starfall-tower-scenes, towers-call, star-lock]
 ---

@@ -118,7 +118,14 @@
           "width": 256,
           "height": 176,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Campo de Entrenamiento"
+            }
+          ]
         },
         {
           "id": 2,
@@ -129,7 +136,14 @@
           "width": 128,
           "height": 96,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Caseta de Entrada"
+            }
+          ]
         },
         {
           "id": 3,
@@ -140,7 +154,14 @@
           "width": 112,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Armería"
+            }
+          ]
         },
         {
           "id": 4,
@@ -151,7 +172,14 @@
           "width": 192,
           "height": 96,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Salón del Comandante"
+            }
+          ]
         },
         {
           "id": 5,
@@ -162,7 +190,14 @@
           "width": 112,
           "height": 112,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Torre de Vigilancia"
+            }
+          ]
         },
         {
           "id": 6,
@@ -173,7 +208,14 @@
           "width": 112,
           "height": 128,
           "rotation": 0,
-          "visible": true
+          "visible": true,
+          "properties": [
+            {
+              "name": "name_es",
+              "type": "string",
+              "value": "Establos"
+            }
+          ]
         }
       ]
     },

@@ -3,12 +3,16 @@ import type { AbilityId } from "@taleweaver/core"
 
 /** Texts of the table screen in one language; the English dictionary is the fallback for any other language. */
 export interface Strings {
+  /** Language code of the dictionary, for names that live outside it (items, places). */
+  language: string
   loading: (subject: string) => string
   loadFailed: (subject: string) => string
   subjects: { party: string; feed: string; map: string }
   noCharacters: string
   noEvents: string
   sheetUnavailable: string
+  noScene: string
+  mapGrid: string
   latestEvent: string
   previousEvents: string
   hitPoints: string
@@ -46,6 +50,68 @@ export interface Strings {
   puzzle: (id: string) => string
   puzzleActions: Record<"attempt_correct" | "attempt_incorrect" | "hint_revealed" | "hint_withheld", string>
   hintNumber: (n: number) => string
+  levelShort: (level: number) => string
+  initiativeShort: string
+  speedSquares: (squares: number) => string
+  canUse: string
+  spellsLevel: (level: number) => string
+  carries: string
+  storyItem: string
+  moreItems: (count: number) => string
+  gold: (amount: number) => string
+  noticesLabel: string
+  /** `name`'s turn to decide on the table screen. */
+  turnOf: (name: string) => string
+  somethingElse: string
+  /** Texts of the combat screen. */
+  combat: {
+    banner: string
+    round: (n: number) => string
+    orderLabel: string
+    foesLabel: string
+    neutralsLabel: string
+    heroesLabel: string
+    lastActionLabel: string
+    damage: (amount: number) => string
+  }
+  /** Texts of the full-screen roll. */
+  rollOverlay: {
+    needs: (target: number) => string
+    verdict: Record<"success" | "failure" | "close" | "critical", string>
+  }
+  /** Notice texts of the table screen's column. */
+  notice: {
+    roll: string
+    damage: (name: string, amount: number) => string
+    heal: (name: string, amount: number) => string
+    tempHp: (name: string, amount: number) => string
+    xp: (name: string, amount: number) => string
+    partyXp: (amount: number) => string
+    coinsGained: (name: string, amount: number) => string
+    coinsSpent: (name: string, amount: number) => string
+    conditionAdded: (name: string, condition: string) => string
+    conditionRemoved: (name: string, condition: string) => string
+    exhaustion: (name: string, level: number) => string
+    itemAdded: (name: string, item: string) => string
+    itemRemoved: (name: string, item: string) => string
+    itemEquipped: (name: string, item: string) => string
+    itemUnequipped: (name: string, item: string) => string
+    levelUp: (name: string, level: number) => string
+    shortRest: string
+    longRest: string
+    created: (name: string) => string
+    featureUsed: (name: string, feature: string) => string
+    featureRestored: (name: string, feature: string) => string
+    slotSpent: (name: string, level: number) => string
+    arcaneRecovery: (name: string) => string
+    spellsUpdated: (name: string) => string
+    itemAttuned: (name: string, item: string) => string
+    itemUnattuned: (name: string, item: string) => string
+    stabilized: (name: string) => string
+    /** A death save by its outcome: `revived` is a natural 20. */
+    deathSave: Record<"success" | "failure" | "stable" | "dead" | "revived", (name: string) => string>
+    newZones: (zones: string) => string
+  }
   checkLabels: {
     initiative: string
     save: (ability: string) => string
@@ -57,12 +123,15 @@ export interface Strings {
 }
 
 const en: Strings = {
+  language: "en",
   loading: (subject) => `Loading ${subject}...`,
   loadFailed: (subject) => `${subject.charAt(0).toUpperCase() + subject.slice(1)} could not be loaded.`,
   subjects: { party: "the party", feed: "the feed", map: "the map" },
   noCharacters: "No characters yet.",
   noEvents: "Nothing has happened yet.",
   sheetUnavailable: "This sheet cannot be shown.",
+  noScene: "No scene saved yet.",
+  mapGrid: "Map grid",
   latestEvent: "Latest event",
   previousEvents: "Previous events",
   hitPoints: "Hit points",
@@ -110,6 +179,69 @@ const en: Strings = {
     hint_withheld: "hint withheld",
   },
   hintNumber: (n) => `hint ${String(n)}`,
+  levelShort: (level) => `Lvl ${String(level)}`,
+  initiativeShort: "Init.",
+  speedSquares: (squares) => `${String(squares)} squares`,
+  canUse: "CAN USE",
+  spellsLevel: (level) => `Spells lvl ${String(level)}`,
+  carries: "CARRIES",
+  storyItem: "Story item",
+  moreItems: (count) => `+${String(count)} more`,
+  gold: (amount) => `${String(amount)} gold`,
+  noticesLabel: "Notices",
+  turnOf: (name) => `${name}'s turn`,
+  somethingElse: "Something else: whatever you think of!",
+  combat: {
+    banner: "⚔ FIGHT!",
+    round: (n) => `ROUND ${String(n)}`,
+    orderLabel: "Turn order",
+    foesLabel: "Enemies",
+    neutralsLabel: "Bystanders",
+    heroesLabel: "Heroes",
+    lastActionLabel: "Last action",
+    damage: (amount) => `${String(amount)} damage`,
+  },
+  rollOverlay: {
+    needs: (target) => `Needs ${String(target)}`,
+    verdict: { success: "Success!", failure: "Not this time", close: "Just barely!", critical: "Natural 20!" },
+  },
+  notice: {
+    roll: "Roll",
+    damage: (name, amount) => `${name} -${String(amount)} HP`,
+    heal: (name, amount) => `${name} +${String(amount)} HP`,
+    tempHp: (name, amount) => `${name} +${String(amount)} temporary HP`,
+    xp: (name, amount) => `${name} gains +${String(amount)} XP`,
+    partyXp: (amount) => `The party gains +${String(amount)} XP`,
+    coinsGained: (name, amount) => `${name} gains ${String(amount)} gold`,
+    coinsSpent: (name, amount) => `${name} spends ${String(amount)} gold`,
+    conditionAdded: (name, condition) => `${name} is ${condition}`,
+    conditionRemoved: (name, condition) => `${name} is no longer ${condition}`,
+    exhaustion: (name, level) => `${name}: exhaustion ${String(level)}`,
+    itemAdded: (name, item) => `${name} receives ${item}`,
+    itemRemoved: (name, item) => `${name} loses ${item}`,
+    itemEquipped: (name, item) => `${name} equips ${item}`,
+    itemUnequipped: (name, item) => `${name} puts away ${item}`,
+    levelUp: (name, level) => `${name} reaches level ${String(level)}!`,
+    shortRest: "Short rest",
+    longRest: "Long rest",
+    created: (name) => `${name} joins the party`,
+    featureUsed: (name, feature) => `${name} uses ${feature}`,
+    featureRestored: (name, feature) => `${name} recovers ${feature}`,
+    slotSpent: (name, level) => `${name} spends a level ${String(level)} spell slot`,
+    arcaneRecovery: (name) => `${name} recovers spell slots`,
+    spellsUpdated: (name) => `${name} changes their spells`,
+    itemAttuned: (name, item) => `${name} attunes to ${item}`,
+    itemUnattuned: (name, item) => `${name} ends the attunement to ${item}`,
+    stabilized: (name) => `${name} is stable`,
+    deathSave: {
+      success: (name) => `${name} succeeds a death save`,
+      failure: (name) => `${name} fails a death save`,
+      stable: (name) => `${name} is stable`,
+      dead: (name) => `${name} dies`,
+      revived: (name) => `${name} rolls a natural 20 and is back on their feet`,
+    },
+    newZones: (zones) => `New zone: ${zones}`,
+  },
   checkLabels: {
     initiative: "Initiative",
     save: (ability) => `${ability} saving throw`,
@@ -121,12 +253,15 @@ const en: Strings = {
 }
 
 const es: Strings = {
+  language: "es",
   loading: (subject) => `Cargando ${subject}...`,
   loadFailed: (subject) => `No se pudo cargar ${subject}.`,
   subjects: { party: "el grupo", feed: "el registro", map: "el mapa" },
   noCharacters: "Todavía no hay personajes.",
   noEvents: "Todavía no ha pasado nada.",
   sheetUnavailable: "No se puede mostrar esta ficha.",
+  noScene: "Todavía no hay escena guardada.",
+  mapGrid: "Cuadrícula del mapa",
   latestEvent: "Último suceso",
   previousEvents: "Sucesos anteriores",
   hitPoints: "Puntos de golpe",
@@ -209,6 +344,69 @@ const es: Strings = {
     hint_withheld: "pista guardada",
   },
   hintNumber: (n) => `pista ${String(n)}`,
+  levelShort: (level) => `niv. ${String(level)}`,
+  initiativeShort: "Inic.",
+  speedSquares: (squares) => `${String(squares)} casillas`,
+  canUse: "PUEDE USAR",
+  spellsLevel: (level) => `Hechizos niv. ${String(level)}`,
+  carries: "LLEVA",
+  storyItem: "Objeto de la historia",
+  moreItems: (count) => `+${String(count)} más`,
+  gold: (amount) => `${String(amount)} monedas de oro`,
+  noticesLabel: "Avisos",
+  turnOf: (name) => `Le toca a ${name}`,
+  somethingElse: "Otra cosa: ¡lo que se os ocurra!",
+  combat: {
+    banner: "⚔ ¡COMBATE!",
+    round: (n) => `RONDA ${String(n)}`,
+    orderLabel: "Orden de turnos",
+    foesLabel: "Enemigos",
+    neutralsLabel: "Neutrales",
+    heroesLabel: "Héroes",
+    lastActionLabel: "Última acción",
+    damage: (amount) => `${String(amount)} de daño`,
+  },
+  rollOverlay: {
+    needs: (target) => `Necesita ${String(target)}`,
+    verdict: { success: "¡Lo consigue!", failure: "No esta vez", close: "¡Por los pelos!", critical: "¡20 natural!" },
+  },
+  notice: {
+    roll: "Tirada",
+    damage: (name, amount) => `${name} -${String(amount)} PG`,
+    heal: (name, amount) => `${name} +${String(amount)} PG`,
+    tempHp: (name, amount) => `${name} +${String(amount)} PG temporales`,
+    xp: (name, amount) => `${name} gana +${String(amount)} XP`,
+    partyXp: (amount) => `El grupo gana +${String(amount)} XP`,
+    coinsGained: (name, amount) => `${name} gana ${String(amount)} monedas de oro`,
+    coinsSpent: (name, amount) => `${name} gasta ${String(amount)} monedas de oro`,
+    conditionAdded: (name, condition) => `${name} sufre ${condition.toLowerCase()}`,
+    conditionRemoved: (name, condition) => `${name} deja de sufrir ${condition.toLowerCase()}`,
+    exhaustion: (name, level) => `${name}: agotamiento ${String(level)}`,
+    itemAdded: (name, item) => `${name} recibe ${item}`,
+    itemRemoved: (name, item) => `${name} pierde ${item}`,
+    itemEquipped: (name, item) => `${name} se equipa ${item}`,
+    itemUnequipped: (name, item) => `${name} guarda ${item}`,
+    levelUp: (name, level) => `¡${name} sube a nivel ${String(level)}!`,
+    shortRest: "Descanso corto",
+    longRest: "Descanso largo",
+    created: (name) => `${name} se une al grupo`,
+    featureUsed: (name, feature) => `${name} usa ${feature}`,
+    featureRestored: (name, feature) => `${name} recupera ${feature}`,
+    slotSpent: (name, level) => `${name} gasta un espacio de conjuro de nivel ${String(level)}`,
+    arcaneRecovery: (name) => `${name} recupera espacios de conjuro`,
+    spellsUpdated: (name) => `${name} cambia sus conjuros`,
+    itemAttuned: (name, item) => `${name} se sintoniza con ${item}`,
+    itemUnattuned: (name, item) => `${name} deja de estar sintonizado con ${item}`,
+    stabilized: (name) => `${name} está estable`,
+    deathSave: {
+      success: (name) => `${name} supera una salvación contra la muerte`,
+      failure: (name) => `${name} falla una salvación contra la muerte`,
+      stable: (name) => `${name} está estable`,
+      dead: (name) => `${name} muere`,
+      revived: (name) => `${name} saca un 20 natural y se levanta`,
+    },
+    newZones: (zones) => `Nueva zona: ${zones}`,
+  },
   checkLabels: {
     initiative: "Iniciativa",
     save: (ability) => `Salvación de ${ability}`,

@@ -22,6 +22,7 @@ export {
   type DiceTermResult,
 } from "./dice.js"
 export { attackText, formatBreakdown, hitPointsText, signed, type Breakdown } from "./format.js"
+export { localizedName, type Named } from "./names.js"
 export { err, ok, type DomainError, type Result } from "./result.js"
 export type { Rng } from "./rng.js"
 export * from "./srd/index.js"
@@ -52,15 +53,30 @@ export {
   type CharacterSheetInput,
   type InventoryEntry,
 } from "./character/sheet.js"
-export { MAX_CHANGES, changeSchema, changeTypes, changesSchema, type Change } from "./character/change-schema.js"
+export {
+  MAX_CHANGES,
+  amountMessage,
+  amountOrDice,
+  changeSchema,
+  changeTypes,
+  changesSchema,
+  diceForValues,
+  exactlyOneAmount,
+  type Change,
+} from "./character/change-schema.js"
 export { applyChanges, changeSummarySchema, type AppliedChanges, type ChangeSummary } from "./character/changes.js"
 export { createCharacter, createCharacterInputSchema, type CreateCharacterInput } from "./character/creation.js"
-export { notableItems } from "./character/notable-items.js"
+export { srdItemName } from "./character/lookup.js"
+export { isStoryItem, notableItems } from "./character/notable-items.js"
 export { isDead } from "./character/change-support.js"
 export { isDying, partyLevel } from "./character/party.js"
 export * from "./content/index.js"
 export * from "./map/index.js"
 export {
+  ASK_OPTIONS_MAX,
+  ASK_OPTIONS_MIN,
+  ASK_OPTION_MAX,
+  ASK_QUESTION_MAX,
   campaignSchema,
   characterDocSchema,
   eventSchema,
@@ -78,6 +94,7 @@ export {
   type EventRecord,
   type InviteDoc,
   type MapDoc,
+  type MapHit,
   type MapState,
   type MapToken,
   type PlayerDoc,

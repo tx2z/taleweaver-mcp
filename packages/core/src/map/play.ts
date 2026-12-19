@@ -1,4 +1,5 @@
-import type { MapState, MapToken } from "../documents.js"
+import type { DiceBreakdown } from "../dice.js"
+import type { MapHit, MapState, MapToken } from "../documents.js"
 import { err, ok, type Result } from "../result.js"
 import {
   DIRECTIONS,
@@ -36,11 +37,24 @@ export interface MapStep {
   revealed: readonly string[]
   /** Feet a move cost. */
   feet?: number
+  /** Damage a step dealt to a creature, for the feed event. */
+  hit?: MapHit
 }
 
 export type MapActionResult = Result<MapStep, "invalid_map_action">
 
 const fail = (message: string) => err("invalid_map_action", message)
+
+type Team = "party" | "foe" | undefined
+
+/** Characters and allies form the party, foes the other team; neutral tokens belong to no team. */
+const teamOf = (token: MapToken): Team =>
+  token.kind === "character" || token.side === "ally" ? "party" : token.side === "neutral" ? undefined : "foe"
+
+const areHostile = (a: MapToken, b: MapToken): boolean => {
+  const [teamA, teamB] = [teamOf(a), teamOf(b)]
+  return teamA !== undefined && teamB !== undefined && teamA !== teamB
+}
 
 const at = (x: number, y: number): string => `${String(x)},${String(y)}`
 
@@ -51,6 +65,13 @@ export const tokenAt = (state: MapState, x: number, y: number): MapToken | undef
 export function monsterWalkSpeed(statBlock: string): number | undefined {
   const feet = /\*\*Speed\*\*\s+(\d+)\s*ft/.exec(statBlock)?.[1]
   return feet === undefined ? undefined : Number(feet)
+}
+
+/** Armor Class and Hit Points from the `**AC** 15` and `**HP** 10 (3d6)` lines of a monster stat block. */
+export function monsterStats(statBlock: string): { ac?: number; hp?: number } {
+  const ac = /\*\*AC\*\*\s+(\d+)/.exec(statBlock)?.[1]
+  const hp = /\*\*HP\*\*\s+(\d+)/.exec(statBlock)?.[1]
+  return { ...(ac === undefined ? {} : { ac: Number(ac) }), ...(hp === undefined ? {} : { hp: Number(hp) }) }
 }
 
 /** The token with this id, else the one with this label (case-insensitive); an unknown one lists the tokens. */
@@ -123,6 +144,9 @@ export interface NewToken {
   label: string
   characterId?: string
   sprite?: string
+  side?: MapToken["side"]
+  hp?: number
+  ac?: number
   x: number
   y: number
 }
@@ -152,6 +176,13 @@ export function placeToken(map: GameMap, state: MapState, input: NewToken): MapA
     y,
     ...(input.characterId === undefined ? {} : { characterId: input.characterId }),
     ...(input.sprite === undefined ? {} : { sprite: input.sprite }),
+    ...(input.kind === "creature"
+      ? { side: input.side ?? "foe" }
+      : input.side === undefined
+        ? {}
+        : { side: input.side }),
+    ...(input.hp === undefined ? {} : { hp: { current: input.hp, max: input.hp } }),
+    ...(input.ac === undefined ? {} : { ac: input.ac }),
   }
   const placed = { ...state, tokens: [...state.tokens, token] }
   const { state: next, revealed } = withRevealed(map, placed, input.kind === "character" ? [{ x, y }] : [])
@@ -219,7 +250,7 @@ export interface MoveOptions {
 }
 
 /**
- * Moves a token along the shortest path that avoids walls and tokens of the other kind (allies can be passed through).
+ * Moves a token along the shortest path that avoids walls and hostile tokens (party characters and allies against foes; other creatures can be passed through).
  * The destination must be free and the cost, with the feet already spent, at most the speed (doubled by a dash). The
  * zones along the path are revealed when a character moves.
  */
@@ -239,7 +270,7 @@ export function moveToken(
   if (occupant !== undefined) return fail(`${at(to.x, to.y)} is occupied by ${occupant.label}.`)
   const path = findPath(map, token, to, (x, y) => {
     const other = tokenAt(state, x, y)
-    return other !== undefined && other.kind !== token.kind
+    return other !== undefined && areHostile(token, other)
   })
   if (path === undefined) {
     return fail(`${token.label} has no path to ${at(to.x, to.y)}: walls or enemies block the way.`)
@@ -268,14 +299,155 @@ export function moveToken(
   return ok({ state: next, text, feed, revealed, feet: cost })
 }
 
+const isDefeated = (token: MapToken): boolean => token.hp?.current === 0
+
+type Combat = NonNullable<MapState["combat"]>
+
+/**
+ * The combat with the turn on the first combatant at or after position `first` (wrapping, the round increasing at
+ * each wrap) that is not a defeated creature; `undefined` when every combatant is defeated.
+ */
+function activeTurn(tokens: readonly MapToken[], combat: Combat, first: number): Combat | undefined {
+  const length = combat.order.length
+  for (let step = 0; step < length; step++) {
+    const position = first + step
+    const token = tokens.find((item) => item.id === combat.order[position % length])
+    if (token !== undefined && !isDefeated(token)) {
+      return { round: combat.round + Math.floor(position / length), order: combat.order, turn: position % length }
+    }
+  }
+  return undefined
+}
+
+/** Takes a token off the map and out of the combat order, keeping the turn on the same combatant. */
 export function removeToken(map: GameMap, state: MapState, token: MapToken): MapStep {
   const text = `${token.label} removed`
-  return {
-    state: { ...state, tokens: state.tokens.filter((item) => item.id !== token.id) },
-    text,
-    feed: isShown(map, state, token.x, token.y) ? text : undefined,
-    revealed: [],
+  const { combat, ...rest } = state
+  const tokens = state.tokens.filter((item) => item.id !== token.id)
+  const index = combat?.order.indexOf(token.id) ?? -1
+  let next: MapState = { ...rest, tokens }
+  if (combat !== undefined) {
+    const order = combat.order.filter((id) => id !== token.id)
+    if (order.length > 0) {
+      const wrapped = index === combat.turn && combat.turn >= order.length
+      const turn = wrapped ? 0 : index >= 0 && index < combat.turn ? combat.turn - 1 : combat.turn
+      const moved = { round: combat.round + (wrapped ? 1 : 0), order, turn }
+      next = { ...next, combat: (index === combat.turn ? activeTurn(tokens, moved, moved.turn) : undefined) ?? moved }
+    }
   }
+  return { state: next, text, feed: isShown(map, state, token.x, token.y) ? text : undefined, revealed: [] }
+}
+
+function creatureWithHp(token: MapToken): Result<MapToken & { hp: NonNullable<MapToken["hp"]> }, "invalid_map_action"> {
+  if (token.kind !== "creature") {
+    return fail(`${token.label} is a party character: use update_character for its Hit Points.`)
+  }
+  return token.hp === undefined
+    ? fail(`${token.label} has no Hit Points tracked: place it again with hp or a creature that has a stat block.`)
+    : ok({ ...token, hp: token.hp })
+}
+
+function withHp(state: MapState, token: MapToken, current: number): MapState {
+  return {
+    ...state,
+    tokens: state.tokens.map((item) =>
+      item.id === token.id && item.hp !== undefined ? { ...item, hp: { ...item.hp, current } } : item,
+    ),
+  }
+}
+
+/** Takes Hit Points off a creature token; at 0 it is defeated but stays on the map and in the combat order. */
+export function damageToken(
+  map: GameMap,
+  state: MapState,
+  token: MapToken,
+  amount: number,
+  breakdown?: DiceBreakdown,
+): MapActionResult {
+  const creature = creatureWithHp(token)
+  if (!creature.ok) return creature
+  const { current, max } = creature.value.hp
+  const remaining = Math.max(0, current - amount)
+  const defeated = remaining === 0 && current > 0
+  const text = `${token.label} takes ${String(amount)} damage (HP ${String(remaining)}/${String(max)})${defeated ? `; ${token.label} defeated` : ""}`
+  const shown = isShown(map, state, token.x, token.y)
+  return ok({
+    state: withHp(state, token, remaining),
+    text,
+    feed: shown ? (defeated ? `${token.label} defeated` : `${token.label} takes ${String(amount)} damage`) : undefined,
+    revealed: [],
+    ...(shown
+      ? {
+          hit: {
+            label: token.label,
+            amount,
+            current: remaining,
+            max,
+            ...(breakdown === undefined ? {} : { breakdown }),
+          },
+        }
+      : {}),
+  })
+}
+
+/** Gives Hit Points back to a creature token, up to its maximum. */
+export function healToken(map: GameMap, state: MapState, token: MapToken, amount: number): MapActionResult {
+  const creature = creatureWithHp(token)
+  if (!creature.ok) return creature
+  const { current, max } = creature.value.hp
+  const healed = Math.min(max, current + amount)
+  const text = `${token.label} regains ${String(healed - current)} HP (HP ${String(healed)}/${String(max)})`
+  return ok({
+    state: withHp(state, token, healed),
+    text,
+    feed: isShown(map, state, token.x, token.y) ? `${token.label} regains ${String(healed - current)} HP` : undefined,
+    revealed: [],
+  })
+}
+
+/** Starts a combat: round 1, the first combatant that is not defeated to act. */
+export function startCombat(map: GameMap, state: MapState, references: readonly string[]): MapActionResult {
+  if (state.combat !== undefined) return fail("A combat is running: call end_combat first.")
+  const order: MapToken[] = []
+  for (const reference of references) {
+    const found = findToken(state, reference)
+    if (!found.ok) return found
+    if (order.some((token) => token.id === found.value.id)) return fail(`${found.value.label} is twice in the order.`)
+    order.push(found.value)
+  }
+  const combat = activeTurn(order, { round: 1, order: order.map((token) => token.id), turn: 0 }, 0)
+  if (combat === undefined) return fail("Every combatant is defeated: choose others.")
+  const names = (tokens: readonly MapToken[]): string => `Combat: ${tokens.map((token) => token.label).join(", ")}`
+  const visible = order.filter((token) => isShown(map, state, token.x, token.y))
+  return ok({
+    state: { ...state, combat },
+    text: names(order),
+    feed: visible.length === 0 ? undefined : names(visible),
+    revealed: [],
+  })
+}
+
+/** Moves to the next combatant that is not a defeated creature; the round increases when the order wraps. */
+export function nextTurn(state: MapState): MapActionResult {
+  const { combat } = state
+  if (combat === undefined) return fail("No combat is running: call start_combat first.")
+  const next = activeTurn(state.tokens, combat, combat.turn + 1)
+  if (next === undefined) return fail("Every combatant is defeated: call end_combat.")
+  const token = state.tokens.find((item) => item.id === next.order[next.turn])
+  return ok({
+    state: { ...state, combat: next },
+    text: `Round ${String(next.round)}: ${token?.label ?? "?"}'s turn`,
+    feed: undefined,
+    revealed: [],
+  })
+}
+
+/** Ends the combat. */
+export function endCombat(state: MapState): MapActionResult {
+  if (state.combat === undefined) return fail("No combat is running.")
+  const rest = { ...state }
+  delete rest.combat
+  return ok({ state: rest, text: "Combat ended", feed: undefined, revealed: [] })
 }
 
 /** Reveals a zone to the players by name (case-insensitive); an unknown name lists the zones. */
