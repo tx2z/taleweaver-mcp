@@ -81,9 +81,11 @@ type Exchange = { tokens: OAuthTokens } | { reusedFamilyId: string }
 
 /** OAuth 2.1 authorization server backed by Firestore and Google sign-in through Firebase Auth. */
 export class FirebaseOAuthProvider implements OAuthServerProvider {
+  private readonly deps: OAuthProviderDeps
   private readonly resourceUrl: URL
 
-  constructor(private readonly deps: OAuthProviderDeps) {
+  constructor(deps: OAuthProviderDeps) {
+    this.deps = deps
     this.resourceUrl = mcpResourceUrl(deps.issuerUrl)
   }
 

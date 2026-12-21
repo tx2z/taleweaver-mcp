@@ -61,6 +61,7 @@ const failureText = "The server failed to run this tool. Try again; if it keeps 
 /** Registers a tool whose handler receives the authenticated uid and reports `ToolError`s as tool errors. */
 export function registerTool<S extends z.ZodRawShape>(server: McpServer, spec: ToolSpec<S>): void {
   const shape: z.ZodRawShape = spec.input
+  const inputSchema = z.object(spec.input)
   server.registerTool(
     spec.name,
     {
@@ -77,8 +78,7 @@ export function registerTool<S extends z.ZodRawShape>(server: McpServer, spec: T
     async (args, extra): Promise<CallToolResult> => {
       try {
         const uid = uidSchema.parse(extra.authInfo?.extra?.["uid"])
-        // The SDK already validated `args` against `spec.input`; its callback type only knows a generic record.
-        const text = await spec.run(args as z.output<z.ZodObject<S>>, uid)
+        const text = await spec.run(inputSchema.parse(args), uid)
         return { content: [{ type: "text", text }] }
       } catch (error) {
         if (error instanceof ToolError) {

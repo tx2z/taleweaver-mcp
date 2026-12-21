@@ -866,7 +866,7 @@ describe("physical dice and roll modes", () => {
     await ok("roll", { expression: "1d6" })
     const payloads = (await events())
       .filter((event) => event["type"] === "check" || event["type"] === "roll")
-      .map((event) => (event["payload"] as Record<string, unknown>)["physical"])
+      .map((event) => z.record(z.string(), z.unknown()).parse(event["payload"])["physical"])
     expect(payloads).toEqual([true, undefined, true, undefined])
   })
 
@@ -1028,7 +1028,8 @@ describe("character changes", () => {
     await createParty()
     await ok("update_character", { character: "Brunhild", changes: [{ type: "damage", amount: 1 }] })
     const logged = (await events()).filter((event) => event["type"] === "character_change")
-    expect(logged.map((event) => (event["payload"] as { changes: { type: string }[] }).changes[0]?.type)).toEqual([
+    const changesPayload = z.object({ changes: z.array(z.object({ type: z.string() })) })
+    expect(logged.map((event) => changesPayload.parse(event["payload"]).changes[0]?.type)).toEqual([
       "create",
       "create",
       "create",

@@ -1,4 +1,5 @@
 import { eventSchema } from "@taleweaver/core"
+import { z } from "zod"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { fighter, rogue, wizard } from "./fixtures.js"
 import { idFrom, startHarness, type Harness, type McpSession } from "./harness.js"
@@ -132,7 +133,9 @@ describe("map", () => {
     expect(revealed.text).toContain("Spider 1 (t4, creature, 4,2, in Spider Nest)")
     expect((await mapEvents()).at(-1)).toBe("Spider Nest revealed")
     expect((await lastMapPayload())?.revealed).toEqual(["Spider Nest"])
-    const tokens = (await mapDoc())?.["tokens"] as { label: string; sprite?: string }[]
+    const tokens = z
+      .array(z.object({ label: z.string(), sprite: z.string().optional() }))
+      .parse((await mapDoc())?.["tokens"])
     expect(tokens.find((token) => token.label === "Spider 1")?.sprite).toBe("crystal-spiders")
     const removed = await mapOk([{ type: "remove", token: "spider 1" }])
     expect(removed.text).toContain("- Spider 1 removed")
@@ -216,16 +219,20 @@ describe("map", () => {
   })
 })
 
+const tokenListSchema = z.array(
+  z.looseObject({
+    label: z.string(),
+    side: z.string().optional(),
+    hp: z.object({ current: z.number(), max: z.number() }).optional(),
+    ac: z.number().optional(),
+  }),
+)
+
 describe("map combat", () => {
   const spider = { type: "place_creature", creature: "crystal-spiders", label: "Spider", x: 5, y: 17 }
 
   async function tokens() {
-    return (await mapDoc())?.["tokens"] as {
-      label: string
-      side?: string
-      hp?: { current: number; max: number }
-      ac?: number
-    }[]
+    return tokenListSchema.parse((await mapDoc())?.["tokens"])
   }
 
   beforeEach(async () => {

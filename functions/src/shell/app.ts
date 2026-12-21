@@ -140,13 +140,14 @@ export function createApp(deps: AppDeps): Express {
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" })
   })
-  // Express recognises an error handler by its four parameters, so `_next` must stay.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  // Express recognises an error handler by its four parameters.
+  app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
     console.error(`Request failed: ${describeError(error)}`)
-    if (!res.headersSent) {
-      res.status(500).json(jsonRpcError("Internal server error."))
+    if (res.headersSent) {
+      next(error)
+      return
     }
+    res.status(500).json(jsonRpcError("Internal server error."))
   })
   return app
 }

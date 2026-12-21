@@ -68,7 +68,11 @@ export interface Update<S, T> {
  * goes through the owner check.
  */
 export class Store {
-  constructor(private readonly firestore: Firestore) {}
+  private readonly firestore: Firestore
+
+  constructor(firestore: Firestore) {
+    this.firestore = firestore
+  }
 
   private get campaigns(): CollectionReference<Campaign> {
     return this.firestore.collection("campaigns").withConverter(converter(campaignSchema))

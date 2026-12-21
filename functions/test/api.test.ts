@@ -46,11 +46,8 @@ async function api(method: string, path: string, options: ApiOptions = {}): Prom
     body: options.rawBody ?? (options.body === undefined ? null : JSON.stringify(options.body)),
   })
   const text = await response.text()
-  return {
-    status: response.status,
-    headers: response.headers,
-    body: text === "" ? undefined : (JSON.parse(text) as unknown),
-  }
+  const body: unknown = text === "" ? undefined : JSON.parse(text)
+  return { status: response.status, headers: response.headers, body }
 }
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex")
@@ -215,7 +212,8 @@ describe("joining with an invite", () => {
     expect(result.status).toBe(200)
     expect(joinedSchema.parse(result.body).campaignId).toBe(campaignId)
     const membership = await harness.firestore.doc(`campaigns/${campaignId}/players/${uid}`).get()
-    expect(membership.data()).toEqual({ joinedAt: expect.any(String) as unknown })
+    const anyString: unknown = expect.any(String)
+    expect(membership.data()).toEqual({ joinedAt: anyString })
   })
 
   it("refuses new players beyond the cap but lets members join again", async () => {
@@ -293,8 +291,8 @@ describe("picking a character", () => {
     }
     const pick = (player: { token: string }, characterId: string) =>
       api("POST", `/api/campaigns/${campaignId}/character`, { token: player.token, body: { characterId } })
-    const chosen = async (uid: string) =>
-      (await harness.firestore.doc(`campaigns/${campaignId}/players/${uid}`).get()).get("characterId") as unknown
+    const chosen = async (uid: string): Promise<unknown> =>
+      (await harness.firestore.doc(`campaigns/${campaignId}/players/${uid}`).get()).get("characterId")
     return { campaignId, join, pick, chosen }
   }
 

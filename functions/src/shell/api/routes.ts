@@ -169,9 +169,12 @@ export function apiRouter(deps: ApiDeps): Router {
   router.use((_req, res) => {
     fail(res, 404, "not_found", "Unknown API route.")
   })
-  // Express recognises an error handler by its four parameters, so `_next` must stay.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  // Express recognises an error handler by its four parameters.
+  router.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(error)
+      return
+    }
     const status = clientErrorStatus(error)
     if (status !== undefined) {
       fail(res, status, "invalid_request", "The request body is not valid.")
