@@ -9,7 +9,7 @@ import {
   randomPortrait,
   type CharacterRecord,
 } from "@taleweaver/core"
-import { ToolError } from "../errors.js"
+import { ToolError } from "../../core/errors.js"
 import {
   campaignIdField,
   characterField,
@@ -20,7 +20,8 @@ import {
   type ToolContext,
 } from "./context.js"
 import { z } from "zod"
-import { carryLine, gameData, partyLine, sheetSectionSchema, sheetText } from "./format.js"
+import { gameData, sheetSectionSchema } from "../../core/tools/format.js"
+import { carryLine, partyLine, sheetText } from "./format.js"
 
 /** Free portrait numbers listed when a taken one is rejected. */
 const FREE_PORTRAITS_SHOWN = 5

@@ -2,7 +2,7 @@ import { chooseCharacterBodySchema, idPattern, joinBodySchema, type CampaignReco
 import { randomBytes } from "node:crypto"
 import { rateLimit } from "express-rate-limit"
 import express, { Router, type NextFunction, type Request, type RequestHandler, type Response } from "express"
-import { describeError } from "../errors.js"
+import { describeError } from "../../core/errors.js"
 import { hashSecret } from "../oauth/secrets.js"
 import { MAX_PLAYERS, type Store } from "../store/store.js"
 import type { Session, SessionKind, SessionVerifier } from "./sessions.js"

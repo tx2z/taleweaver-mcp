@@ -9,7 +9,7 @@ import {
   type DerivedSpell,
   type InventoryEntry,
 } from "@taleweaver/core"
-import { z } from "zod"
+import { sheetSections, type SheetSection } from "../../core/tools/format.js"
 
 const abilityOrder = abilityIdSchema.options
 
@@ -38,14 +38,6 @@ export function partyLine(id: string, derived: DerivedSheet): string {
   ].join(" | ")
 }
 
-/**
- * Wraps text written by users (campaign name, recap, scene, character names) so the AI treats it as game data.
- * The delimiter tags inside the text are dropped so it cannot close its own block.
- */
-export function gameData(text: string): string {
-  return `<game-data>${text.replaceAll(/<\/?game-data>/gi, "")}</game-data>`
-}
-
 function spellText(spell: DerivedSpell): string {
   const details = [
     `id ${spell.id}`,
@@ -55,19 +47,6 @@ function spellText(spell: DerivedSpell): string {
   ]
   return `${spell.name} (${details.join(", ")})`
 }
-
-/** Parts of the character sheet `get_character` can return; leaving them out returns all of them. */
-export const sheetSections = [
-  "summary",
-  "abilities",
-  "attacks",
-  "spells",
-  "features",
-  "inventory",
-  "conditions",
-] as const
-export const sheetSectionSchema = z.enum(sheetSections)
-export type SheetSection = z.infer<typeof sheetSectionSchema>
 
 interface SheetParts {
   id: string
@@ -219,10 +198,4 @@ export function carryLine(
   const slots = (derived.spellcasting?.slots ?? []).map(slotLabel)
   const uses = derived.featureUses.filter((use) => use.max > 0).map(useText)
   return `${derived.name} carries: ${items.join(", ") || "no notable items"} | coins: ${coinText(sheet).join(", ") || "none"} | left: ${[...slots, ...uses].join(", ") || "none"}`
-}
-
-/** Display name of a language code, e.g. `English (en)`. */
-export function languageLabel(code: string): string {
-  const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code)
-  return name === undefined || name === code ? code : `${name} (${code})`
 }

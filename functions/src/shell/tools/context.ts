@@ -11,7 +11,7 @@ import {
 } from "@taleweaver/core"
 import { z } from "zod"
 import type { Content } from "../content.js"
-import { ToolError, describeError } from "../errors.js"
+import { ToolError, describeError } from "../../core/errors.js"
 import type { Store } from "../store/store.js"
 
 export interface ToolContext {

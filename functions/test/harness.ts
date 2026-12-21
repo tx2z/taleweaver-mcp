@@ -8,12 +8,12 @@ import { deleteApp, initializeApp, type App } from "firebase-admin/app"
 import { getAuth, type Auth } from "firebase-admin/auth"
 import { getFirestore, type Firestore } from "firebase-admin/firestore"
 import { z } from "zod"
-import { createApp, type AppDeps } from "../src/app.js"
-import { firebaseSessions } from "../src/api/sessions.js"
-import { loadContent, type Content } from "../src/content.js"
-import { googleIdentity } from "../src/oauth/identity.js"
-import { FirebaseOAuthProvider } from "../src/oauth/provider.js"
-import { mcpResourceUrl } from "../src/oauth/resource.js"
+import { createApp, type AppDeps } from "../src/shell/app.js"
+import { firebaseSessions } from "../src/shell/api/sessions.js"
+import { loadContent, type Content } from "../src/shell/content.js"
+import { googleIdentity } from "../src/shell/oauth/identity.js"
+import { FirebaseOAuthProvider } from "../src/shell/oauth/provider.js"
+import { mcpResourceUrl } from "../src/shell/oauth/resource.js"
 
 const toolResultSchema = z.object({
   content: z.array(z.object({ type: z.literal("text"), text: z.string() })),

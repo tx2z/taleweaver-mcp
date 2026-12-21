@@ -21,7 +21,7 @@ export interface Content {
 /** Folder that holds `packs/`, `rules/` and `dm-guide.md`: next to the bundle when deployed, the repository root from source. */
 export const defaultContentRoot = existsSync(join(import.meta.dirname, "dm-guide.md"))
   ? import.meta.dirname
-  : resolve(import.meta.dirname, "../..")
+  : resolve(import.meta.dirname, "../../..")
 
 /** Reads the markdown files and the `maps/*.json` files under a folder, with paths relative to it. */
 function readTree(root: string): ContentFile[] {

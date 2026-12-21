@@ -19,7 +19,7 @@ import { z } from "zod"
 import { converter } from "../store/converter.js"
 import { timestampConverter } from "./converter.js"
 import type { Identity } from "./identity.js"
-import { loginPageCsp, renderLoginPage, type FirebaseWebConfig } from "./loginPage.js"
+import { loginPageCsp, renderLoginPage, type FirebaseWebConfig } from "../../core/oauth/loginPage.js"
 import { mcpResourceUrl, normalizeResource } from "./resource.js"
 import {
   codeDocSchema,
@@ -28,7 +28,7 @@ import {
   type CodeDoc,
   type PendingDoc,
   type TokenDoc,
-} from "./schemas.js"
+} from "../../core/oauth/schemas.js"
 import { hashSecret, newSecret } from "./secrets.js"
 
 /** How long an access token is valid. */
@@ -170,7 +170,11 @@ export class FirebaseOAuthProvider implements OAuthServerProvider {
         maxAge: PENDING_AUTH_TTL_SECONDS * 1000,
       })
       .set({
-        "content-security-policy": loginPageCsp(cspNonce, this.deps.firebase.authDomain, this.deps.authEmulatorUrl),
+        "content-security-policy": loginPageCsp(
+          cspNonce,
+          this.deps.firebase.authDomain,
+          this.deps.authEmulatorUrl === undefined ? undefined : new URL(this.deps.authEmulatorUrl).origin,
+        ),
         "x-content-type-options": "nosniff",
         "referrer-policy": "no-referrer",
       })

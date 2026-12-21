@@ -1,5 +1,5 @@
 import type { Auth } from "firebase-admin/auth"
-import { describeError } from "../errors.js"
+import { describeError } from "../../core/errors.js"
 
 /** The Firebase Auth operations the OAuth flow depends on. */
 export interface Identity {

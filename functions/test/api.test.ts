@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { inviteCreatedSchema } from "@taleweaver/core"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
-import { MAX_PLAYERS } from "../src/store/store.js"
+import { MAX_PLAYERS } from "../src/shell/store/store.js"
 import { anonymousIdToken, googleIdToken, passwordIdToken, startHarness, type Harness } from "./harness.js"
 
 let harness: Harness

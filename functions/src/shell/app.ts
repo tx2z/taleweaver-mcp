@@ -17,10 +17,10 @@ import { apiRouter } from "./api/routes.js"
 import type { SessionVerifier } from "./api/sessions.js"
 import { createMcpServer } from "./server.js"
 import { Store } from "./store/store.js"
-import { describeError } from "./errors.js"
+import { describeError } from "../core/errors.js"
 import { cookieValue, LOGIN_CALLBACK_PATH, NONCE_COOKIE, type FirebaseOAuthProvider } from "./oauth/provider.js"
 import { mcpResourceUrl, MCP_PATH } from "./oauth/resource.js"
-import { loginCallbackBodySchema } from "./oauth/schemas.js"
+import { loginCallbackBodySchema } from "../core/oauth/schemas.js"
 import type { ToolContext } from "./tools/context.js"
 
 export interface AppDeps {

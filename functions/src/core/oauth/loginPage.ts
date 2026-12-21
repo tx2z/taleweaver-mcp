@@ -39,8 +39,8 @@ const jsonForScript = (value: unknown): string =>
   )
 
 /** The Content-Security-Policy of the login page: its own nonce-marked code, the pinned Firebase SDK and Google sign-in. */
-export const loginPageCsp = (cspNonce: string, authDomain: string, authEmulatorUrl: string | undefined): string => {
-  const emulator = authEmulatorUrl === undefined ? [] : [new URL(authEmulatorUrl).origin]
+export const loginPageCsp = (cspNonce: string, authDomain: string, authEmulatorOrigin: string | undefined): string => {
+  const emulator = authEmulatorOrigin === undefined ? [] : [authEmulatorOrigin]
   return [
     "default-src 'none'",
     `script-src 'nonce-${cspNonce}' ${FIREBASE_CDN}/ https://apis.google.com`,

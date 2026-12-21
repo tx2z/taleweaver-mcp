@@ -1,11 +1,11 @@
 import { createHash, randomBytes } from "node:crypto"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
-import { hashSecret } from "../src/oauth/secrets.js"
+import { hashSecret } from "../src/shell/oauth/secrets.js"
 import { initializeApp } from "firebase-admin/app"
 import { getAuth } from "firebase-admin/auth"
 import { Timestamp } from "firebase-admin/firestore"
-import { googleIdentity } from "../src/oauth/identity.js"
+import { googleIdentity } from "../src/shell/oauth/identity.js"
 import { anonymousIdToken, googleIdToken, startHarness, type Harness } from "./harness.js"
 
 let harness: Harness

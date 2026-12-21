@@ -11,7 +11,7 @@ import {
   type PuzzleDoc,
 } from "@taleweaver/core"
 import { z } from "zod"
-import { ToolError } from "../errors.js"
+import { ToolError } from "../../core/errors.js"
 import {
   campaignIdField,
   characterField,
@@ -23,7 +23,7 @@ import {
 } from "./context.js"
 import type { PuzzleDecision } from "../store/store.js"
 import { performCheck } from "./dice.js"
-import { languageLabel } from "./format.js"
+import { languageLabel } from "../../core/tools/format.js"
 
 const puzzleIdField = z
   .string()

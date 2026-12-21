@@ -10,7 +10,7 @@ import {
   type CheckRequest,
   type D20Breakdown,
 } from "@taleweaver/core"
-import { ToolError } from "../errors.js"
+import { ToolError } from "../../core/errors.js"
 import {
   campaignIdField,
   characterField,

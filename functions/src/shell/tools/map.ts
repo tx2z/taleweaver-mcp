@@ -39,7 +39,7 @@ import {
   type Result,
 } from "@taleweaver/core"
 import { z } from "zod"
-import { ToolError } from "../errors.js"
+import { ToolError } from "../../core/errors.js"
 import {
   campaignIdField,
   characterField,
@@ -50,7 +50,7 @@ import {
   resolveCharacter,
   type ToolContext,
 } from "./context.js"
-import { gameData } from "./format.js"
+import { gameData } from "../../core/tools/format.js"
 
 const MAX_ACTIONS = 20
 
