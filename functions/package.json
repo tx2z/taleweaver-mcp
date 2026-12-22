@@ -5,6 +5,11 @@
   "engines": {
     "node": "24"
   },
+  "deployAssets": [
+    "rules",
+    "packs",
+    "dm-guide.md"
+  ],
   "scripts": {
     "build": "node build.js",
     "typecheck": "tsc --noEmit",

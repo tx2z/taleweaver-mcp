@@ -1,6 +1,6 @@
 import { build } from "esbuild"
 import { cpSync, mkdirSync, symlinkSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 const functionsDir = import.meta.dirname
 const repoRoot = join(functionsDir, "..")
@@ -8,7 +8,7 @@ const outDir = join(functionsDir, "dist")
 
 // Packages the Firebase deploy installs itself; everything else is bundled into index.js.
 const external = ["firebase-admin", "firebase-functions"]
-const { dependencies, engines } = JSON.parse(readFileSync(join(functionsDir, "package.json"), "utf8"))
+const { dependencies, engines, deployAssets } = JSON.parse(readFileSync(join(functionsDir, "package.json"), "utf8"))
 
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir)
@@ -41,8 +41,9 @@ writeFileSync(
   ) + "\n",
 )
 
-for (const content of ["rules", "packs", "dm-guide.md"]) {
-  cpSync(join(repoRoot, content), join(outDir, content), { recursive: true })
+// Files the function reads at runtime, listed in package.json as paths relative to the repository root.
+for (const asset of deployAssets) {
+  cpSync(join(repoRoot, asset), join(outDir, basename(asset)), { recursive: true })
 }
 // Per-project parameter files (`.env.<projectId>`) are read by the Firebase CLI from the functions source.
 for (const name of readdirSync(functionsDir).filter((entry) => entry.startsWith(".env."))) {
