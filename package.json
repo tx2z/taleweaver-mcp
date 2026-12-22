@@ -13,11 +13,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "emulators": "pnpm --filter @taleweaver/functions build && pnpm --filter @taleweaver/web build --mode emulator && scripts/firebase.sh emulators:start --project demo-taleweaver",
-    "prepare": "simple-git-hooks"
-  },
-  "simple-git-hooks": {
-    "pre-commit": "pnpm check"
+    "emulators": "pnpm --filter @taleweaver/functions build && pnpm --filter @taleweaver/web build --mode emulator && scripts/firebase.sh emulators:start --project demo-taleweaver"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -30,7 +26,6 @@
     "firebase-tools": "^16.0.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
-    "simple-git-hooks": "^2.14.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"

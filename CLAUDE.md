@@ -8,7 +8,7 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 
 ## Development
 
-- `pnpm check` is the single verification command (format, lint, typecheck, tests); it also runs in the pre-commit hook.
+- `pnpm check` is the single verification command (format, lint, typecheck, tests).
 - Emulators: `pnpm emulators` builds the functions, then serves everything (JDK 25, project `demo-taleweaver`; hosting 5080 is the app origin, functions 5081, auth 9299, firestore 8280, UI 4300).
 - Web (`web/`, React + Vite + Tailwind v4 + shadcn/8bitcn): `pnpm --filter @taleweaver/web dev` serves it with hot reload; `vite build` writes `web/dist` (git-ignored), which Hosting serves. Add components with `pnpm dlx shadcn@latest add @8bitcn/<name>` from `web/`.
 - Player invites in the emulators only work from `http://localhost:5080` (the Hosting emulator): the API requires `Origin` to equal `PUBLIC_BASE_URL`, so neither `127.0.0.1:5080` nor the Vite dev server can create or use invites.

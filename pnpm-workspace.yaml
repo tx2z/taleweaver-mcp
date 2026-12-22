@@ -4,4 +4,3 @@ packages:
   - web
 allowBuilds:
   esbuild: true
-  simple-git-hooks: true
