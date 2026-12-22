@@ -74,7 +74,7 @@ packages/core/     dominio puro: tipos y esquemas zod, motor de reglas, dados, f
                    parser y validador de packs, comprobación de acertijos. Sin dependencias de Firebase.
 functions/         adaptadores: herramientas MCP, OAuth, repositorios Firestore. Usa core.
 web/               web de apoyo (a partir de fase 2). Usa core.
-firebase.json, firestore.rules
+firebase.json      (firestore.rules y firestore.indexes.json viven en functions/)
 ```
 
 `packages/core` existe porque la web y las funciones necesitan los mismos tipos y el mismo cálculo de la ficha derivada (la web lee Firestore directamente y calcula CA, modificadores, etc.). Es una sola fuente de verdad para ambos.

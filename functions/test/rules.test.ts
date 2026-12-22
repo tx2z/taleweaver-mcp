@@ -39,7 +39,7 @@ function firestoreOf(context: RulesTestContext): Firestore {
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: "demo-taleweaver",
-    firestore: { rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8") },
+    firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8") },
   })
 })
 
