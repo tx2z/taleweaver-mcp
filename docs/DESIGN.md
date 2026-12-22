@@ -56,7 +56,7 @@ Cloud Function "oauth" (endpoints OAuth + página de login con Firebase Auth)
 
 ### Stack
 
-- TypeScript en todo, Node 22, ESM, **pnpm workspaces**.
+- TypeScript en todo, Node 24, ESM, **pnpm workspaces**.
 - `@modelcontextprotocol/sdk` (servidor MCP, transporte Streamable HTTP y utilidades de auth).
 - `firebase-functions` v2, `firebase-admin`.
 - **Zod** para validar en todas las fronteras.
