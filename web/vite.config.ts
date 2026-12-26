@@ -1,30 +1,34 @@
-import tailwindcss from "@tailwindcss/vite"
-import react from "@vitejs/plugin-react"
-import { readdirSync, readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { parse } from "yaml"
-import type { Rollup } from "vite"
-import { defineConfig, type Plugin } from "vitest/config"
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parse } from "yaml";
+import type { Rollup } from "vite";
+import { defineConfig, type Plugin } from "vitest/config";
 
-const packsDir = fileURLToPath(new URL("../packs", import.meta.url))
-const LOOKS_VIRTUAL_ID = "virtual:pack-looks"
-const MAPS_VIRTUAL_ID = "virtual:pack-maps"
+const packsDir = fileURLToPath(new URL("../packs", import.meta.url));
+const LOOKS_VIRTUAL_ID = "virtual:pack-looks";
+const MAPS_VIRTUAL_ID = "virtual:pack-maps";
 
 /** Names of the pack folders under `packs/`. */
 const packDirs = (): string[] =>
   readdirSync(packsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
+    .map((entry) => entry.name);
 
 /** A virtual module `id` whose source `source` builds on load. */
-function virtualModule(name: string, id: string, source: (context: Rollup.PluginContext) => string): Plugin {
+function virtualModule(
+  name: string,
+  id: string,
+  source: (context: Rollup.PluginContext) => string,
+): Plugin {
   return {
     name,
     resolveId: (requested) => (requested === id ? `\0${id}` : undefined),
     load(requested) {
-      return requested === `\0${id}` ? source(this) : undefined
+      return requested === `\0${id}` ? source(this) : undefined;
     },
-  }
+  };
 }
 
 /**
@@ -33,23 +37,26 @@ function virtualModule(name: string, id: string, source: (context: Rollup.Plugin
  */
 const packLooks = (): Plugin =>
   virtualModule("pack-looks", LOOKS_VIRTUAL_ID, (context) => {
-    const imports: string[] = []
-    const entries: string[] = []
+    const imports: string[] = [];
+    const entries: string[] = [];
     for (const dir of packDirs()) {
-      const manifest = `${packsDir}/${dir}/pack.md`
-      context.addWatchFile(manifest)
-      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(manifest, "utf8"))?.[1] ?? ""
-      const { theme, cover } = parse(frontmatter) as { theme?: string; cover?: string }
-      const fields: string[] = []
-      if (theme !== undefined) fields.push(`theme: ${JSON.stringify(theme)}`)
+      const manifest = `${packsDir}/${dir}/pack.md`;
+      context.addWatchFile(manifest);
+      const frontmatter =
+        /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(manifest, "utf8"))?.[1] ?? "";
+      const { theme, cover } = parse(frontmatter) as { theme?: string; cover?: string };
+      const fields: string[] = [];
+      if (theme !== undefined) fields.push(`theme: ${JSON.stringify(theme)}`);
       if (cover !== undefined) {
-        imports.push(`import cover${String(imports.length)} from ${JSON.stringify(`${packsDir}/${dir}/${cover}`)}`)
-        fields.push(`cover: cover${String(imports.length - 1)}`)
+        imports.push(
+          `import cover${String(imports.length)} from ${JSON.stringify(`${packsDir}/${dir}/${cover}`)}`,
+        );
+        fields.push(`cover: cover${String(imports.length - 1)}`);
       }
-      entries.push(`${JSON.stringify(dir)}: { ${fields.join(", ")} }`)
+      entries.push(`${JSON.stringify(dir)}: { ${fields.join(", ")} }`);
     }
-    return `${imports.join("\n")}\nexport default { ${entries.join(", ")} }`
-  })
+    return `${imports.join("\n")}\nexport default { ${entries.join(", ")} }`;
+  });
 
 /**
  * Module `virtual:pack-maps`: the parsed JSON of every `.json` file of every pack by pack id and path inside the pack.
@@ -58,18 +65,20 @@ const packLooks = (): Plugin =>
  */
 const packJson = (): Plugin =>
   virtualModule("pack-json", MAPS_VIRTUAL_ID, (context) => {
-    const packs: Record<string, Record<string, unknown>> = {}
+    const packs: Record<string, Record<string, unknown>> = {};
     for (const dir of packDirs()) {
-      const files: Record<string, unknown> = {}
+      const files: Record<string, unknown> = {};
       for (const path of readdirSync(`${packsDir}/${dir}`, { recursive: true, encoding: "utf8" })) {
-        if (!path.endsWith(".json")) continue
-        context.addWatchFile(`${packsDir}/${dir}/${path}`)
-        files[path.split("\\").join("/")] = JSON.parse(readFileSync(`${packsDir}/${dir}/${path}`, "utf8"))
+        if (!path.endsWith(".json")) continue;
+        context.addWatchFile(`${packsDir}/${dir}/${path}`);
+        files[path.split("\\").join("/")] = JSON.parse(
+          readFileSync(`${packsDir}/${dir}/${path}`, "utf8"),
+        );
       }
-      packs[dir] = files
+      packs[dir] = files;
     }
-    return `export default ${JSON.stringify(packs)}`
-  })
+    return `export default ${JSON.stringify(packs)}`;
+  });
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), packLooks(), packJson()],
@@ -79,4 +88,4 @@ export default defineConfig({
     include: ["test/**/*.test.tsx"],
     setupFiles: ["test/setup.ts"],
   },
-})
+});

@@ -2,32 +2,26 @@
   "name": "taleweaver-mcp",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319",
   "engines": {
     "node": "24"
   },
   "scripts": {
-    "typecheck": "pnpm -r typecheck",
-    "lint": "eslint . --max-warnings 0",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "pnpm -r test",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "emulators": "pnpm --filter @taleweaver/functions build && pnpm --filter @taleweaver/web build --mode emulator && scripts/firebase.sh emulators:start --project demo-taleweaver"
+    "format": "prettier --write core web"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.12",
-    "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
-    "firebase-tools": "^16.0.1",
-    "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "firebase-tools": "catalog:",
+    "globals": "17.15.0",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
   }
 }

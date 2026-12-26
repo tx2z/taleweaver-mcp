@@ -1,6 +1,39 @@
 packages:
-  - packages/*
-  - functions
-  - web
+  - "*"
+  - "!scratchpad"
+
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+strictDepBuilds: true
+catalogMode: strict
+savePrefix: ""
+verifyDepsBeforeRun: error
+
+catalog:
+  "@eslint/js": 10.0.1
+  "@types/node": 24.19.4
+  eslint: 10.16.0
+  firebase-tools: 16.0.1
+  prettier: 3.10.2
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  vitest: 5.1.2
+  wrangler: 4.171.0
+  zod: 4.6.7
+
+trustPolicyExclude:
+  # forja baseline
+  - chromium-bidi@157.0.8090-0
+  # forja baseline
+  - chokidar@4.0.3
+
 allowBuilds:
+  # forja baseline
+  "@firebase/util": true
+  # forja baseline
   esbuild: true
+  # forja baseline
+  re2: false
+  # forja baseline
+  protobufjs: false

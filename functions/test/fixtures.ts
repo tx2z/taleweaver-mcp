@@ -1,9 +1,16 @@
-import type { CreateCharacterInput } from "@taleweaver/core"
+import type { CreateCharacterInput } from "@taleweaver/core";
 
-const standard = (str: number, dex: number, con: number, int: number, wis: number, cha: number) => ({
+const standard = (
+  str: number,
+  dex: number,
+  con: number,
+  int: number,
+  wis: number,
+  cha: number,
+) => ({
   method: "standard-array" as const,
   scores: { str, dex, con, int, wis, cha },
-})
+});
 
 /** Level 1 Dwarf Soldier Fighter with the Defense style. */
 export const fighter: CreateCharacterInput = {
@@ -17,7 +24,7 @@ export const fighter: CreateCharacterInput = {
   skills: ["perception", "survival"],
   featureChoices: { "fighting-style": ["defense"] },
   weaponMasteries: ["greatsword", "flail", "javelin"],
-}
+};
 
 /** Level 1 Wood Elf Criminal Rogue. */
 export const rogue: CreateCharacterInput = {
@@ -31,14 +38,17 @@ export const rogue: CreateCharacterInput = {
   skills: ["acrobatics", "perception", "investigation", "deception"],
   featureChoices: { expertise: ["stealth", "perception"] },
   weaponMasteries: ["dagger", "shortsword"],
-}
+};
 
 /** Level 1 Forest Gnome Sage Wizard. */
 export const wizard: CreateCharacterInput = {
   name: "Pip",
   portrait: 11,
   playerName: "Mia",
-  abilityScores: { method: "point-buy", scores: { str: 8, dex: 14, con: 13, int: 15, wis: 10, cha: 8 } },
+  abilityScores: {
+    method: "point-buy",
+    scores: { str: 8, dex: 14, con: 13, int: 15, wis: 10, cha: 8 },
+  },
   species: { id: "gnome", lineage: "forest-gnome", spellcastingAbility: "int" },
   background: {
     id: "sage",
@@ -52,7 +62,7 @@ export const wizard: CreateCharacterInput = {
     prepared: ["magic-missile", "shield", "mage-armor", "sleep"],
     spellbook: ["magic-missile", "shield", "mage-armor", "sleep", "thunderwave", "detect-magic"],
   },
-}
+};
 
 /** Level 1 Human Acolyte Cleric with the Protector order and the Skilled feat. */
 export const cleric: CreateCharacterInput = {
@@ -78,7 +88,7 @@ export const cleric: CreateCharacterInput = {
     cantrips: ["sacred-flame", "guidance", "thaumaturgy"],
     prepared: ["healing-word", "guiding-bolt", "shield-of-faith", "command"],
   },
-}
+};
 
 /** A Halfling Fighter: Halfling Luck rerolls natural 1s. */
 export const halfling: CreateCharacterInput = {
@@ -86,4 +96,4 @@ export const halfling: CreateCharacterInput = {
   name: "Fen",
   playerName: "Sam",
   species: { id: "halfling" },
-}
+};

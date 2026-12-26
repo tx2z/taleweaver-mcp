@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-taleweaver-api",
+    "prod": "taleweaver-mcp"
+  }
+}

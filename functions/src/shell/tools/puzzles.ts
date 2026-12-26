@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   applyPuzzleAttempt,
   checkRequestSchema,
@@ -9,9 +9,9 @@ import {
   type HintReveal,
   type PackLibrary,
   type PuzzleDoc,
-} from "@taleweaver/core"
-import { z } from "zod"
-import { ToolError } from "../../core/errors.js"
+} from "@taleweaver/core";
+import { z } from "zod";
+import { ToolError } from "../../core/errors.js";
 import {
   campaignIdField,
   characterField,
@@ -20,27 +20,32 @@ import {
   requirePack,
   resolveCharacter,
   type ToolContext,
-} from "./context.js"
-import type { PuzzleDecision } from "../store/store.js"
-import { performCheck } from "./dice.js"
-import { languageLabel } from "../../core/tools/format.js"
+} from "./context.js";
+import type { PuzzleDecision } from "../store/store.js";
+import { performCheck } from "./dice.js";
+import { languageLabel } from "../../core/tools/format.js";
 
 const puzzleIdField = z
   .string()
-  .regex(idPattern, "puzzle_id must be 1 to 64 letters, digits, '-' or '_': use the id from the pack.")
-  .describe("Puzzle id from the pack (see lookup on the adventure or scene).")
+  .regex(
+    idPattern,
+    "puzzle_id must be 1 to 64 letters, digits, '-' or '_': use the id from the pack.",
+  )
+  .describe("Puzzle id from the pack (see lookup on the adventure or scene).");
 
 function requirePuzzle(pack: PackLibrary, puzzleId: string): PuzzleDoc {
-  const puzzle = getPuzzle(pack, puzzleId)
+  const puzzle = getPuzzle(pack, puzzleId);
   if (puzzle === undefined) {
-    const ids = listByType(pack, "puzzle").map((doc) => doc.id)
-    throw new ToolError(`Unknown puzzle "${puzzleId}". Puzzles in this pack: ${ids.join(", ") || "none"}.`)
+    const ids = listByType(pack, "puzzle").map((doc) => doc.id);
+    throw new ToolError(
+      `Unknown puzzle "${puzzleId}". Puzzles in this pack: ${ids.join(", ") || "none"}.`,
+    );
   }
-  return puzzle
+  return puzzle;
 }
 
 const noMoreHints =
-  "There are no more hints. Keep the story moving without giving the solution: use the puzzle details from lookup (puzzle id) for ways forward."
+  "There are no more hints. Keep the story moving without giving the solution: use the puzzle details from lookup (puzzle id) for ways forward.";
 
 export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
   registerTool(server, {
@@ -59,44 +64,49 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
         .describe("The players' answer, in the pack's language."),
     },
     run: async (args, uid) => {
-      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
-      const pack = requirePack(ctx, campaign)
-      const puzzle = requirePuzzle(pack, args.puzzle_id)
-      const { state, attempt } = await ctx.store.updatePuzzleState(campaign.id, args.puzzle_id, (current) => {
-        const result = applyPuzzleAttempt(current, puzzle, args.answer, ctx.now())
-        if (!result.ok) {
-          throw new ToolError(result.error.message)
-        }
-        const { attempt: decided } = result.value
-        return {
-          value: result.value,
-          ...(decided.kind === "already_solved"
-            ? {}
-            : {
-                write: {
-                  next: result.value.state,
-                  event: {
-                    type: "puzzle",
-                    createdAt: ctx.now(),
-                    payload: {
-                      puzzleId: args.puzzle_id,
-                      action: decided.kind === "correct" ? "attempt_correct" : "attempt_incorrect",
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id);
+      const pack = requirePack(ctx, campaign);
+      const puzzle = requirePuzzle(pack, args.puzzle_id);
+      const { state, attempt } = await ctx.store.updatePuzzleState(
+        campaign.id,
+        args.puzzle_id,
+        (current) => {
+          const result = applyPuzzleAttempt(current, puzzle, args.answer, ctx.now());
+          if (!result.ok) {
+            throw new ToolError(result.error.message);
+          }
+          const { attempt: decided } = result.value;
+          return {
+            value: result.value,
+            ...(decided.kind === "already_solved"
+              ? {}
+              : {
+                  write: {
+                    next: result.value.state,
+                    event: {
+                      type: "puzzle",
+                      createdAt: ctx.now(),
+                      payload: {
+                        puzzleId: args.puzzle_id,
+                        action:
+                          decided.kind === "correct" ? "attempt_correct" : "attempt_incorrect",
+                      },
                     },
                   },
-                },
-              }),
-        }
-      })
+                }),
+          };
+        },
+      );
       switch (attempt.kind) {
         case "already_solved":
-          return `This puzzle is already solved. Resolution:\n${attempt.resolution}\nNext: continue the story.`
+          return `This puzzle is already solved. Resolution:\n${attempt.resolution}\nNext: continue the story.`;
         case "correct":
-          return `Correct! Read this to the players:\n${attempt.resolution}\nNext: narrate the consequences and continue the story.`
+          return `Correct! Read this to the players:\n${attempt.resolution}\nNext: narrate the consequences and continue the story.`;
         case "incorrect":
-          return `Not correct (attempt ${String(state.attempts)}). ${campaign.language === pack.language ? "" : `Answers are compared in ${languageLabel(pack.language)} after translating: check your translation. `}The players may try again. If they are stuck, call puzzle_hint. Never reveal or hint at the answer beyond what the tools return.`
+          return `Not correct (attempt ${String(state.attempts)}). ${campaign.language === pack.language ? "" : `Answers are compared in ${languageLabel(pack.language)} after translating: check your translation. `}The players may try again. If they are stuck, call puzzle_hint. Never reveal or hint at the answer beyond what the tools return.`;
       }
     },
-  })
+  });
 
   registerTool(server, {
     name: "puzzle_hint",
@@ -108,46 +118,58 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
       puzzle_id: puzzleIdField,
       character: characterField
         .optional()
-        .describe("Character who makes the required check; needed only when the hint requires one."),
+        .describe(
+          "Character who makes the required check; needed only when the hint requires one.",
+        ),
       die_values: checkRequestSchema.shape.dieValues,
       advantage: checkRequestSchema.shape.advantage,
     },
     run: async (args, uid) => {
-      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
-      const puzzle = requirePuzzle(requirePack(ctx, campaign), args.puzzle_id)
-      const preview = revealHint(await ctx.store.getPuzzleState(campaign.id, args.puzzle_id), puzzle).hint
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id);
+      const puzzle = requirePuzzle(requirePack(ctx, campaign), args.puzzle_id);
+      const preview = revealHint(
+        await ctx.store.getPuzzleState(campaign.id, args.puzzle_id),
+        puzzle,
+      ).hint;
       if (preview.kind === "solved") {
-        return "This puzzle is already solved; no hint is needed. Continue the story."
+        return "This puzzle is already solved; no hint is needed. Continue the story.";
       }
       if (preview.kind === "none") {
-        return noMoreHints
+        return noMoreHints;
       }
 
-      let checkText = ""
-      let checkSucceeded: true | undefined
+      let checkText = "";
+      let checkSucceeded: true | undefined;
       if (preview.kind === "needs_check") {
-        const { kind, name, dc } = preview.requires
+        const { kind, name, dc } = preview.requires;
         if (args.character === undefined) {
-          return `The next hint (${String(preview.number)} of ${String(preview.total)}) requires a ${kind} check: ${name} DC ${String(dc)}. Ask which character searches and stop: wait for the player to give the dice values (physical dice) or say yes to the app roll, then call puzzle_hint again with that character (and die_values for physical dice). Do not call check yourself.`
+          return `The next hint (${String(preview.number)} of ${String(preview.total)}) requires a ${kind} check: ${name} DC ${String(dc)}. Ask which character searches and stop: wait for the player to give the dice values (physical dice) or say yes to the app roll, then call puzzle_hint again with that character (and die_values for physical dice). Do not call check yourself.`;
         }
-        const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character)
+        const member = resolveCharacter(
+          await ctx.store.listCharacters(campaign.id),
+          args.character,
+        );
         const outcome = await performCheck(
           ctx,
           campaign.id,
           member,
           { kind, name, dc, advantage: args.advantage, dieValues: args.die_values },
           `hint for puzzle ${args.puzzle_id}`,
-        )
-        checkText = `${outcome.text}\n`
+        );
+        checkText = `${outcome.text}\n`;
         if (outcome.succeeded !== true) {
           await ctx.store.addEvent(campaign.id, {
             type: "puzzle",
             createdAt: ctx.now(),
-            payload: { puzzleId: args.puzzle_id, action: "hint_withheld", hintNumber: preview.number },
-          })
-          return `${checkText}The check failed, so the hint stays hidden. Narrate the failed search; the players may try again with a new approach when you decide.`
+            payload: {
+              puzzleId: args.puzzle_id,
+              action: "hint_withheld",
+              hintNumber: preview.number,
+            },
+          });
+          return `${checkText}The check failed, so the hint stays hidden. Narrate the failed search; the players may try again with a new approach when you decide.`;
         }
-        checkSucceeded = true
+        checkSucceeded = true;
       }
 
       const hint = await ctx.store.updatePuzzleState(
@@ -157,7 +179,7 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
           const decided = revealHint(current, puzzle, {
             ...(checkSucceeded === undefined ? {} : { checkSucceeded }),
             expectedNumber: preview.number,
-          })
+          });
           return {
             value: decided.hint,
             ...(decided.hint.kind === "revealed" && decided.hint.newlyRevealed
@@ -167,25 +189,29 @@ export function registerPuzzleTools(server: McpServer, ctx: ToolContext): void {
                     event: {
                       type: "puzzle",
                       createdAt: ctx.now(),
-                      payload: { puzzleId: args.puzzle_id, action: "hint_revealed", hintNumber: decided.hint.number },
+                      payload: {
+                        puzzleId: args.puzzle_id,
+                        action: "hint_revealed",
+                        hintNumber: decided.hint.number,
+                      },
                     },
                   },
                 }
               : {}),
-          }
+          };
         },
-      )
+      );
       switch (hint.kind) {
         case "revealed":
-          return `${checkText}Hint ${String(hint.number)} of ${String(hint.total)}. Pass it on in your own words, in the campaign language, adding nothing more:\n${hint.text}`
+          return `${checkText}Hint ${String(hint.number)} of ${String(hint.total)}. Pass it on in your own words, in the campaign language, adding nothing more:\n${hint.text}`;
         case "solved":
-          return "This puzzle was solved meanwhile; no hint is needed. Continue the story."
+          return "This puzzle was solved meanwhile; no hint is needed. Continue the story.";
         case "none":
-          return noMoreHints
+          return noMoreHints;
         case "needs_check":
         case "withheld":
-          throw new Error(`Unexpected hint state "${hint.kind}" after a successful check.`)
+          throw new Error(`Unexpected hint state "${hint.kind}" after a successful check.`);
       }
     },
-  })
+  });
 }

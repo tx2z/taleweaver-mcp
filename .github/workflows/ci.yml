@@ -18,5 +18,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - run: make -C site install-hugo
+      - run: make check
+      - run: make functions-verify project-verify

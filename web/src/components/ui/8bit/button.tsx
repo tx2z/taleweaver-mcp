@@ -1,4 +1,4 @@
-import { Button as UiButton } from "@ui-sdk/react/button"
+import { Button as UiButton } from "@ui-sdk/react/button";
 
 /**
  * 8bitcn button. Usage (the install printed it too):
@@ -13,13 +13,18 @@ import { Button as UiButton } from "@ui-sdk/react/button"
  * - asChild (or render={<Link />}) renders your element with the button's look.
  */
 
-import { type VariantProps, cva } from "class-variance-authority"
-import type { ButtonHTMLAttributes, ComponentProps, MouseEvent, Ref } from "react"
+import { type VariantProps, cva } from "class-variance-authority";
+import type {
+  ButtonHTMLAttributes,
+  ComponentProps,
+  MouseEvent,
+  Ref,
+} from "react";
 
-import { asChildProps } from "./lib/compat"
-import { cn } from "@/lib/utils"
+import { asChildProps } from "./lib/compat";
+import { cn } from "@/lib/utils";
 
-import "./styles/retro.css"
+import "./styles/retro.css";
 
 // The base look the Radix version got from shadcn's button, kept inline so the
 // item no longer needs the shadcn `button` registry dependency.
@@ -33,8 +38,10 @@ const baseButtonVariants = cva(
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost:
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -49,7 +56,7 @@ const baseButtonVariants = cva(
       size: "default",
     },
   },
-)
+);
 
 export const buttonVariants = cva("", {
   variants: {
@@ -76,13 +83,16 @@ export const buttonVariants = cva("", {
     variant: "default",
     size: "default",
   },
-})
+});
 
-export interface BitButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
-  asChild?: boolean
-  ref?: Ref<HTMLButtonElement>
+export interface BitButtonProps
+  extends
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   /** UI SDK's `render`: the element to render instead, like `<Link href="…" />`. */
-  render?: ComponentProps<typeof UiButton>["render"]
+  render?: ComponentProps<typeof UiButton>["render"];
 }
 
 // The pixel border is drawn with CSS on the button itself, not with extra
@@ -91,7 +101,7 @@ export interface BitButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>,
 // draw the side bars, so focus rings and shadow-* utilities still compose.
 // `data-pixel-border` names the style, for selectors that need to hide it.
 const pixelBorderBase =
-  "[--pixel-border:var(--foreground)] dark:[--pixel-border:var(--ring)] before:pointer-events-none before:absolute before:border-(--pixel-border) after:pointer-events-none after:absolute after:border-(--pixel-border)"
+  "[--pixel-border:var(--foreground)] dark:[--pixel-border:var(--ring)] before:pointer-events-none before:absolute before:border-(--pixel-border) after:pointer-events-none after:absolute after:border-(--pixel-border)";
 
 const pixelBorderStyles = {
   // Edge bars, corners and the inner top-left and bottom-right shading.
@@ -102,29 +112,33 @@ const pixelBorderStyles = {
     "ring-0 [--tw-ring-offset-shadow:-12px_0_0_-6px_var(--pixel-border),12px_0_0_-6px_var(--pixel-border)] before:inset-x-[6px] before:-top-[6px] before:h-[18px] before:border-t-[6px] before:shadow-[-12px_0_0_-6px_var(--pixel-border),12px_0_0_-6px_var(--pixel-border)] after:inset-x-[6px] after:-bottom-[6px] after:h-[18px] after:border-b-[6px] after:shadow-[-12px_0_0_-6px_var(--pixel-border),12px_0_0_-6px_var(--pixel-border)]",
   // Square icon button: a 5px frame (6px from md) with notched sides.
   icon: "before:inset-0 before:border-y-[5px] md:before:border-y-[6px] after:inset-x-[-4px] after:inset-y-[4px] after:border-x-[5px] md:after:border-x-[6px]",
-} as const
+} as const;
 
-type PixelBorderStyle = keyof typeof pixelBorderStyles
+type PixelBorderStyle = keyof typeof pixelBorderStyles;
 
 function getPixelBorderStyle(
   size: BitButtonProps["size"],
   variant: BitButtonProps["variant"],
 ): PixelBorderStyle | undefined {
   if (size === "icon") {
-    return "icon"
+    return "icon";
   }
   if (variant === "ghost" || variant === "link") {
-    return undefined
+    return undefined;
   }
-  return variant === "outline" ? "outline" : "shaded"
+  return variant === "outline" ? "outline" : "shaded";
 }
 
 /** Drops the keys whose value is undefined, since UI SDK's optional props do not accept an explicit undefined. */
-function withoutUndefined<T extends object>(value: T): { [K in keyof T]?: Exclude<T[K], undefined> } {
+function withoutUndefined<T extends object>(
+  value: T,
+): { [K in keyof T]?: Exclude<T[K], undefined> } {
   // Object.fromEntries loses the key types; the filter above guarantees no value is undefined.
-  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as {
-    [K in keyof T]?: Exclude<T[K], undefined>
-  }
+  return Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as {
+    [K in keyof T]?: Exclude<T[K], undefined>;
+  };
 }
 
 function Button({
@@ -140,8 +154,12 @@ function Button({
   variant,
   ...props
 }: BitButtonProps) {
-  const pixelBorder = getPixelBorderStyle(size, variant)
-  const { render, children: content } = asChildProps(asChild, children, renderProp)
+  const pixelBorder = getPixelBorderStyle(size, variant);
+  const { render, children: content } = asChildProps(
+    asChild,
+    children,
+    renderProp,
+  );
 
   return (
     <UiButton
@@ -150,7 +168,8 @@ function Button({
         ...props,
         style,
         render,
-        onClick: onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined,
+        onClick: onClick as
+          ((event: MouseEvent<HTMLElement>) => void) | undefined,
       })}
       className={cn(
         baseButtonVariants({ variant, size }),
@@ -170,7 +189,7 @@ function Button({
     >
       {content}
     </UiButton>
-  )
+  );
 }
 
-export { Button }
+export { Button };

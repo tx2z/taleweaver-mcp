@@ -1,24 +1,24 @@
-const FIREBASE_JS_VERSION = "11.10.0"
-const FIREBASE_CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}`
+const FIREBASE_JS_VERSION = "11.10.0";
+const FIREBASE_CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_JS_VERSION}`;
 
 /** Public Firebase web app settings the browser needs to sign in; none of these values is a secret. */
 export interface FirebaseWebConfig {
-  apiKey: string
-  authDomain: string
+  apiKey: string;
+  authDomain: string;
 }
 
 export interface LoginPageInput {
-  pendingId: string
+  pendingId: string;
   /** Name the client declared at registration; it is not verified. */
-  clientName: string
+  clientName: string;
   /** Host the user is sent back to after signing in. */
-  redirectHost: string
-  callbackUrl: string
-  firebase: FirebaseWebConfig
+  redirectHost: string;
+  callbackUrl: string;
+  firebase: FirebaseWebConfig;
   /** Base URL of the Auth emulator, set only in local development and tests. */
-  authEmulatorUrl: string | undefined
+  authEmulatorUrl: string | undefined;
   /** Per-response nonce that allows the inline script and style under the page's CSP. */
-  cspNonce: string
+  cspNonce: string;
 }
 
 const HTML_ESCAPES: Readonly<Record<string, string>> = {
@@ -27,33 +27,39 @@ const HTML_ESCAPES: Readonly<Record<string, string>> = {
   ">": "&gt;",
   '"': "&quot;",
   "'": "&#39;",
-}
+};
 
-export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char)
+export const escapeHtml = (text: string): string =>
+  text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
 
 /** JSON that is safe inside a `<script>` element: no character can close the element or start a comment. */
 const jsonForScript = (value: unknown): string =>
   JSON.stringify(value).replace(
     /[<>&\u2028\u2029]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  )
+  );
 
 /** The Content-Security-Policy of the login page: its own nonce-marked code, the pinned Firebase SDK and Google sign-in. */
-export const loginPageCsp = (cspNonce: string, authDomain: string, authEmulatorOrigin: string | undefined): string => {
-  const emulator = authEmulatorOrigin === undefined ? [] : [authEmulatorOrigin]
+export const loginPageCsp = (
+  cspNonce: string,
+  authDomain: string,
+  authEmulatorOrigin: string | undefined,
+): string => {
+  const emulator = authEmulatorOrigin === undefined ? [] : [authEmulatorOrigin];
   return [
     "default-src 'none'",
     `script-src 'nonce-${cspNonce}' ${FIREBASE_CDN}/ https://apis.google.com`,
     `style-src 'nonce-${cspNonce}'`,
     "style-src-attr 'unsafe-inline'",
-    ["connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com", ...emulator].join(
-      " ",
-    ),
+    [
+      "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+      ...emulator,
+    ].join(" "),
     [`frame-src https://${authDomain}`, ...emulator].join(" "),
     "frame-ancestors 'none'",
     "base-uri 'none'",
-  ].join("; ")
-}
+  ].join("; ");
+};
 
 const pageScript = `
 import { initializeApp } from "${FIREBASE_CDN}/firebase-app.js"
@@ -99,7 +105,7 @@ button.addEventListener("click", async () => {
     button.disabled = false
   }
 })
-`
+`;
 
 /** The page that signs the user in with Google (Firebase JS SDK from the CDN) and posts the ID token to the callback. */
 export function renderLoginPage(input: LoginPageInput): string {
@@ -108,7 +114,7 @@ export function renderLoginPage(input: LoginPageInput): string {
     authEmulatorUrl: input.authEmulatorUrl,
     callbackUrl: input.callbackUrl,
     pendingId: input.pendingId,
-  }
+  };
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -131,5 +137,5 @@ button { font-size: 1rem; padding: 0.6rem 1.2rem; }
 <script type="module" nonce="${input.cspNonce}">${pageScript}</script>
 </body>
 </html>
-`
+`;
 }

@@ -1,4 +1,4 @@
-import { type VariantProps, cva } from "class-variance-authority"
+import { type VariantProps, cva } from "class-variance-authority";
 
 /**
  * 8bitcn card.
@@ -14,7 +14,7 @@ import { type VariantProps, cva } from "class-variance-authority"
  * font="retro" turns the pixel font on for a part and everything inside it; only CardTitle is pixel by default.
  */
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 import {
   Card as ShadcnCard,
@@ -22,9 +22,9 @@ import {
   CardDescription as ShadcnCardDescription,
   CardHeader as ShadcnCardHeader,
   CardTitle as ShadcnCardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 
-import "./styles/retro.css"
+import "./styles/retro.css";
 
 export const cardVariants = cva("", {
   variants: {
@@ -36,10 +36,11 @@ export const cardVariants = cva("", {
   defaultVariants: {
     font: "retro",
   },
-})
+});
 
-export interface BitCardProps extends React.ComponentProps<"div">, VariantProps<typeof cardVariants> {
-  asChild?: boolean
+export interface BitCardProps
+  extends React.ComponentProps<"div">, VariantProps<typeof cardVariants> {
+  asChild?: boolean;
 }
 
 function Card({ className, font, ...props }: BitCardProps) {
@@ -60,28 +61,50 @@ function Card({ className, font, ...props }: BitCardProps) {
       />
 
       <div
-        className={cn("absolute inset-0 border-x-6 -mx-1.5 border-inherit pointer-events-none")}
+        className={cn(
+          "absolute inset-0 border-x-6 -mx-1.5 border-inherit pointer-events-none",
+        )}
         aria-hidden="true"
       />
     </div>
-  )
+  );
 }
 
 /** Parts use the readable body font unless `font="retro"`; the title is the exception and defaults to the pixel font. */
 function CardHeader({ className, font, ...props }: BitCardProps) {
-  return <ShadcnCardHeader {...props} className={cn(font === "retro" && "retro", className)} />
+  return (
+    <ShadcnCardHeader
+      {...props}
+      className={cn(font === "retro" && "retro", className)}
+    />
+  );
 }
 
 function CardTitle({ className, font, ...props }: BitCardProps) {
-  return <ShadcnCardTitle {...props} className={cn(font !== "normal" && "retro", className)} />
+  return (
+    <ShadcnCardTitle
+      {...props}
+      className={cn(font !== "normal" && "retro", className)}
+    />
+  );
 }
 
 function CardDescription({ className, font, ...props }: BitCardProps) {
-  return <ShadcnCardDescription {...props} className={cn(font === "retro" && "retro", className)} />
+  return (
+    <ShadcnCardDescription
+      {...props}
+      className={cn(font === "retro" && "retro", className)}
+    />
+  );
 }
 
 function CardContent({ className, font, ...props }: BitCardProps) {
-  return <ShadcnCardContent {...props} className={cn("flex-1", font === "retro" && "retro", className)} />
+  return (
+    <ShadcnCardContent
+      {...props}
+      className={cn("flex-1", font === "retro" && "retro", className)}
+    />
+  );
 }
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent }
+export { Card, CardHeader, CardTitle, CardDescription, CardContent };

@@ -1,0 +1,4 @@
+dist/
+.secret.local
+!/.env.demo-taleweaver-api
+!/.env.taleweaver-mcp

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 /**
  * 8bitcn dialog: a modal with a title, a description and its own close button and backdrop. Esc closes it.
@@ -20,13 +20,13 @@ import {
   DialogContent as UiDialogContent,
   DialogDescription as UiDialogDescription,
   DialogTitle as UiDialogTitle,
-} from "@ui-sdk/react/dialog"
-import { type VariantProps, cva } from "class-variance-authority"
-import type * as React from "react"
+} from "@ui-sdk/react/dialog";
+import { type VariantProps, cva } from "class-variance-authority";
+import type * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-import "./styles/retro.css"
+import "./styles/retro.css";
 
 /** The pixel X of the close button: one 14px square per point. */
 const CLOSE_SQUARES = [
@@ -48,7 +48,7 @@ const CLOSE_SQUARES = [
   [72, 72],
   [72, 200],
   [104, 104],
-] as const
+] as const;
 
 export const dialogContentVariants = cva("", {
   variants: {
@@ -60,24 +60,30 @@ export const dialogContentVariants = cva("", {
   defaultVariants: {
     font: "retro",
   },
-})
+});
 
 /** `open`, `defaultOpen`, `onOpenChange(open)` and `modal` work as with Radix. */
 function Dialog(props: React.ComponentProps<typeof UiDialog>) {
-  return <UiDialog {...props} />
+  return <UiDialog {...props} />;
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)}
+      className={cn(
+        "flex flex-col space-y-1.5 text-center sm:text-left",
+        className,
+      )}
       data-slot="dialog-header"
       {...props}
     />
-  )
+  );
 }
 
-export interface BitDialogProps extends React.ComponentProps<"div">, VariantProps<typeof dialogContentVariants> {}
+export interface BitDialogProps
+  extends
+    React.ComponentProps<"div">,
+    VariantProps<typeof dialogContentVariants> {}
 
 function DialogTitle({
   className,
@@ -87,30 +93,46 @@ function DialogTitle({
   VariantProps<typeof dialogContentVariants> & { className?: string }) {
   return (
     <UiDialogTitle
-      className={cn("text-lg font-semibold leading-none tracking-tight", font !== "normal" && "retro", className)}
+      className={cn(
+        "text-lg font-semibold leading-none tracking-tight",
+        font !== "normal" && "retro",
+        className,
+      )}
       {...props}
     />
-  )
+  );
 }
 
 function DialogDescription({
   className,
   ...props
 }: Omit<React.ComponentProps<typeof UiDialogDescription>, "className"> & {
-  className?: string
+  className?: string;
 }) {
-  return <UiDialogDescription className={cn("text-sm text-muted-foreground", className)} {...props} />
+  return (
+    <UiDialogDescription
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  );
 }
 
-type UiContentProps = React.ComponentProps<typeof UiDialogContent>
+type UiContentProps = React.ComponentProps<typeof UiDialogContent>;
 
 export interface BitDialogContentProps
-  extends Omit<UiContentProps, "className" | "children">, VariantProps<typeof dialogContentVariants> {
-  children?: React.ReactNode
-  className?: string
+  extends
+    Omit<UiContentProps, "className" | "children">,
+    VariantProps<typeof dialogContentVariants> {
+  children?: React.ReactNode;
+  className?: string;
 }
 
-function DialogContent({ className, children, font, ...props }: BitDialogContentProps) {
+function DialogContent({
+  className,
+  children,
+  font,
+  ...props
+}: BitDialogContentProps) {
   return (
     <>
       <DialogBackdrop className="fixed inset-0 z-50 bg-black/80 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -164,7 +186,7 @@ function DialogContent({ className, children, font, ...props }: BitDialogContent
         />
       </UiDialogContent>
     </>
-  )
+  );
 }
 
-export { Dialog, DialogHeader, DialogDescription, DialogTitle, DialogContent }
+export { Dialog, DialogHeader, DialogDescription, DialogTitle, DialogContent };
