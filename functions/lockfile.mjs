@@ -1,120 +1,173 @@
-import { execFileSync } from "node:child_process";
-
-// The `name@version` key -> `resolution` value of every entry of the packages: section of a pnpm-lock.yaml (peer
-// suffixes are not part of a package key).
-function lockedEntries(text) {
-  const entries = new Map();
-  let inPackages = false;
-  let current;
+// The top-level sections of a pnpm-lock.yaml: name -> its lines, header first.
+function sectionsOf(text) {
+  const sections = new Map();
+  let lines;
   for (const line of text.split("\n")) {
-    if (/^\S/.test(line)) {
-      inPackages = line === "packages:";
+    const name = /^(\S[^:]*):/.exec(line)?.[1];
+    if (name !== undefined) {
+      lines = [];
+      sections.set(name, lines);
     }
-    if (!inPackages) {
-      continue;
-    }
-    const key = /^ {2}'?([^'\s].*?)'?:$/.exec(line)?.[1];
+    lines?.push(line);
+  }
+  return sections;
+}
+
+// The entries of a section: key -> its lines without blank ones, header first.
+function entriesOf(sections, name) {
+  const lines = sections.get(name);
+  if (lines === undefined) {
+    throw new Error(`pnpm-lock.yaml has no ${name} section`);
+  }
+  const entries = new Map();
+  let entry;
+  for (const line of lines.slice(1)) {
+    const key = /^ {2}(\S.*?):(?: \{\})?$/.exec(line)?.[1];
     if (key !== undefined) {
-      current = key;
-      entries.set(key, "");
-    } else if (current !== undefined) {
-      const resolution = /^ {4}resolution: (.*)$/.exec(line)?.[1];
-      if (resolution !== undefined) {
-        entries.set(current, resolution);
-      }
+      entry = [];
+      entries.set(unquoted(key), entry);
+    }
+    if (line !== "") {
+      entry?.push(line);
     }
   }
   return entries;
 }
 
-// The `name@version` keys of the packages: section of a pnpm-lock.yaml.
-export function lockedPackages(text) {
-  return new Set(lockedEntries(text).keys());
+function unquoted(value) {
+  return value.replace(/^'(.*)'$/, "$1");
 }
 
-// The workspace lockfile reduced to the importer `importer` (renamed to "."), still holding every package.
-export function lockOfImporter(text, importer) {
-  const lines = text.split("\n");
-  const start = lines.indexOf("importers:");
-  const end = lines.findIndex(
-    (line, index) => index > start && /^\S/.test(line),
+// The snapshot keys a snapshot entry depends on. An aliased dependency holds the whole key as its version.
+function edgesOf(entry, snapshots) {
+  const edges = [];
+  let group;
+  for (const line of entry.slice(1)) {
+    group = /^ {4}(\S+):/.exec(line)?.[1] ?? group;
+    const dependency = /^ {6}(\S+): (.+)$/.exec(line);
+    if (
+      dependency === null ||
+      (group !== "dependencies" && group !== "optionalDependencies")
+    ) {
+      continue;
+    }
+    const version = unquoted(dependency[2]);
+    const key = `${unquoted(dependency[1])}@${version}`;
+    edges.push({
+      key: snapshots.has(version) ? version : key,
+      optional: group === "optionalDependencies",
+    });
+  }
+  return edges;
+}
+
+// The snapshot keys reachable from `roots` -> whether every path to the key goes through an optional dependency.
+function closureOf(roots, snapshots) {
+  const closure = new Map();
+  const pending = roots.map((key) => ({ key, optional: false }));
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const { key, optional } = next;
+    const known = closure.get(key);
+    if (known === false || known === optional) {
+      continue;
+    }
+    const entry = snapshots.get(key);
+    if (entry === undefined) {
+      throw new Error(`pnpm-lock.yaml has no snapshot of ${key}`);
+    }
+    if (/\(patch_hash=|@(file|link):/.test(key)) {
+      throw new Error(
+        `${key} is patched or local: the deploy install cannot reproduce it`,
+      );
+    }
+    closure.set(key, optional);
+    for (const edge of edgesOf(entry, snapshots)) {
+      pending.push({ key: edge.key, optional: optional || edge.optional });
+    }
+  }
+  return closure;
+}
+
+// The `name@version` keys of the packages: section of a pnpm-lock.yaml.
+export function lockedPackages(text) {
+  return new Set(entriesOf(sectionsOf(text), "packages").keys());
+}
+
+function withOptionalFlag(entry, optional) {
+  const [header, ...body] = entry.filter(
+    (line) => line !== "    optional: true",
   );
-  if (start < 0 || end < 0) {
-    throw new Error("pnpm-lock.yaml has no importers section");
+  if (optional) {
+    return [header.replace(/ \{\}$/, ""), ...body, "    optional: true"];
   }
-  const block = [];
-  let keep = false;
-  for (const line of lines.slice(start + 1, end)) {
-    const header = /^ {2}(\S.*):$/.exec(line);
-    if (header !== null) {
-      keep = header[1] === importer;
-    }
-    if (keep) {
-      block.push(header === null ? line : "  .:");
-    }
-  }
-  if (block.length === 0) {
+  return body.length === 0 && !header.endsWith(" {}")
+    ? [`${header} {}`]
+    : [header, ...body];
+}
+
+// The lockfile of a package that has only `dependencies` (name -> exact version), cut from the workspace lockfile text: the
+// versions its importer `importer` locks and everything they need, optional dependencies included. It reads nothing but
+// the text, so the result is the same on every machine.
+export function deployLockfile(text, importer, dependencies) {
+  const sections = sectionsOf(text);
+  const snapshots = entriesOf(sections, "snapshots");
+  const importerLines = entriesOf(sections, "importers").get(importer);
+  if (importerLines === undefined) {
     throw new Error(
       `pnpm-lock.yaml has no importer ${importer}: run pnpm install`,
     );
   }
+  const importerBlock = ["  .:", "    dependencies:"];
+  const roots = [];
+  for (const [name, pin] of Object.entries(dependencies).sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  )) {
+    const at = importerLines.findIndex(
+      (line) =>
+        /^ {6}\S/.test(line) && unquoted(line.trim().slice(0, -1)) === name,
+    );
+    const version = unquoted(
+      /^ {8}version: (.+)$/.exec(importerLines[at + 2] ?? "")?.[1] ?? "",
+    );
+    if (at < 0 || version.replace(/\(.*$/, "") !== pin) {
+      throw new Error(
+        `pnpm-lock.yaml does not lock ${name}@${pin}: run pnpm install`,
+      );
+    }
+    importerBlock.push(
+      importerLines[at],
+      `        specifier: ${pin}`,
+      importerLines[at + 2],
+    );
+    roots.push(`${name}@${version}`);
+  }
+  const closure = closureOf(roots, snapshots);
+  const packageKeys = new Set(
+    [...closure.keys()].map((key) => key.replace(/\(.*$/, "")),
+  );
+  const packages = [...entriesOf(sections, "packages")].filter(([key]) =>
+    packageKeys.has(key),
+  );
+  if (packages.length !== packageKeys.size) {
+    throw new Error("pnpm-lock.yaml lacks a package its snapshots name");
+  }
   return [
-    ...lines.slice(0, start + 1),
+    ...(sections.get("lockfileVersion") ?? []),
+    ...(sections.get("settings") ?? []),
+    "importers:",
     "",
-    ...block,
+    ...importerBlock,
     "",
-    ...lines.slice(end),
+    "packages:",
+    "",
+    ...packages.flatMap(([, entry]) => [...entry, ""]),
+    "snapshots:",
+    "",
+    ...[...snapshots]
+      .filter(([key]) => closure.has(key))
+      .flatMap(([key, entry]) => [
+        ...withOptionalFlag(entry, closure.get(key)),
+        "",
+      ]),
   ].join("\n");
-}
-
-// Throws unless the deploy lockfile is a non-empty subset of the workspace lockfile with the same resolution per package
-// and holds every deployed package (`dependencies`: name -> exact version) at its pinned version.
-export function assertDeployedLocked(
-  workspaceText,
-  deployedText,
-  dependencies,
-) {
-  const workspace = lockedEntries(workspaceText);
-  const deployed = lockedEntries(deployedText);
-  if (deployed.size === 0) {
-    throw new Error("dist/functions/pnpm-lock.yaml holds no packages");
-  }
-  const absent = Object.entries(dependencies)
-    .map(([name, version]) => `${name}@${version}`)
-    .filter((key) => !deployed.has(key));
-  if (absent.length > 0) {
-    throw new Error(
-      `dist/functions/pnpm-lock.yaml lacks the deployed packages: ${absent.join(", ")}`,
-    );
-  }
-  const missing = [...deployed.keys()].filter((key) => !workspace.has(key));
-  if (missing.length > 0) {
-    throw new Error(
-      `dist/functions/pnpm-lock.yaml holds packages the workspace lockfile does not: ${missing.join(", ")}`,
-    );
-  }
-  const differing = [...deployed].filter(
-    ([key, resolution]) =>
-      resolution === "" || workspace.get(key) !== resolution,
-  );
-  if (differing.length > 0) {
-    throw new Error(
-      `dist/functions/pnpm-lock.yaml resolves packages differently from the workspace lockfile: ${differing.map(([key]) => key).join(", ")}`,
-    );
-  }
-}
-
-// Prunes the lockfile of dir to its package.json closure, offline; the release-age check is off (INVENTORY FN5).
-export function pruneLockfile(dir, env = process.env) {
-  execFileSync(
-    "pnpm",
-    [
-      "install",
-      "--lockfile-only",
-      "--offline",
-      "--ignore-workspace",
-      "--config.minimum-release-age=0", // forja baseline
-    ],
-    { cwd: dir, env, stdio: "pipe", timeout: 60_000, killSignal: "SIGKILL" },
-  );
 }

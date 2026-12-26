@@ -10,8 +10,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as z from "zod/mini";
@@ -29,16 +29,10 @@ const DeployManifest = z.object({
 });
 
 const Lockfile = z.object({
-  pruneLockfile: z.custom<(dir: string, env: NodeJS.ProcessEnv) => void>(
-    (value) => typeof value === "function",
-  ),
-  lockOfImporter: z.custom<(text: string, importer: string) => string>(
-    (value) => typeof value === "function",
-  ),
-  lockedPackages: z.custom<(text: string) => Set<string>>((value) => typeof value === "function"),
-  assertDeployedLocked: z.custom<
-    (workspace: string, deployed: string, dependencies: Record<string, string>) => void
+  deployLockfile: z.custom<
+    (text: string, importer: string, dependencies: Record<string, string>) => string
   >((value) => typeof value === "function"),
+  lockedPackages: z.custom<(text: string) => Set<string>>((value) => typeof value === "function"),
 });
 const lockfile = Lockfile.parse(await import(pathToFileURL(join(root, "lockfile.mjs")).href));
 const lockedPackages = (file: string) => lockfile.lockedPackages(readFileSync(file, "utf8"));
@@ -47,89 +41,112 @@ function versionOf(packages: Set<string>, name: string): string[] {
   return [...packages].filter((key) => key.startsWith(`${name}@`));
 }
 
-function deployedPins(): Record<string, string> {
-  return DeployManifest.parse(JSON.parse(readFileSync(join(outDir, "package.json"), "utf8")))
-    .dependencies;
-}
+// A pnpm workspace lockfile whose importer `kit` has two dependencies, one dev dependency and every shape of edge.
+const WORKSPACE_LOCK = `lockfileVersion: '9.0'
 
-// integrity and dependencies of every package of a pnpm-lock.yaml, by `name@version`.
-function lockDetails(text: string) {
-  const integrity = new Map<string, string>();
-  const dependencies = new Map<string, Record<string, string>>();
-  let section = "";
-  let current = "";
-  let group = "";
-  for (const line of text.split("\n")) {
-    if (/^\S/.test(line)) {
-      section = line.replace(/:$/, "");
-      continue;
-    }
-    const header = /^ {2}'?([^'\s].*?)'?:$/.exec(line)?.[1];
-    if (header !== undefined) {
-      current = section === "snapshots" ? header.replace(/\(.*$/, "") : header;
-      group = "";
-    } else if (section === "packages") {
-      const value = /^ {4}resolution: \{integrity: ([^,}]+)/.exec(line)?.[1];
-      if (value !== undefined) {
-        integrity.set(current, value);
-      }
-    } else if (section === "snapshots") {
-      group = /^ {4}(\w+):$/.exec(line)?.[1] ?? group;
-      const dependency = /^ {6}'?([^':\s]+)'?: (\S+)$/.exec(line);
-      if (
-        dependency?.[1] !== undefined &&
-        dependency[2] !== undefined &&
-        (group === "dependencies" || group === "optionalDependencies")
-      ) {
-        const version = dependency[2].replace(/\(.*$/, "");
-        dependencies.set(current, {
-          ...dependencies.get(current),
-          [dependency[1]]: version.includes("@") ? `npm:${version}` : version,
-        });
-      }
-    }
-  }
-  return { integrity, dependencies };
-}
+settings:
+  autoInstallPeers: true
 
-// Writes the registry metadata pnpm keeps in `<cacheDir>/<kind>/registry.npmjs.org/` for the given packages: the locked
-// version, its dependencies and integrity as the lockfile records them, published now (inside the release-age window).
-function seedMetadata(cacheDir: string, kind: string, lockText: string, keys: string[]) {
-  const { integrity, dependencies } = lockDetails(lockText);
-  const published = new Date().toISOString();
-  const byName = new Map<string, Record<string, unknown>>();
-  for (const key of keys) {
-    const at = key.lastIndexOf("@");
-    const name = key.slice(0, at);
-    const version = key.slice(at + 1);
-    byName.set(name, {
-      ...byName.get(name),
-      [version]: {
-        name,
-        version,
-        dependencies: dependencies.get(key) ?? {},
-        dist: {
-          tarball: `https://registry.npmjs.org/${name}/-/${name.split("/").pop() ?? name}-${version}.tgz`,
-          integrity: integrity.get(key) ?? "",
-        },
-      },
-    });
-  }
-  for (const [name, versions] of byName) {
-    const file = join(cacheDir, kind, "registry.npmjs.org", `${name}.json`);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(
-      file,
-      JSON.stringify({
-        name,
-        "dist-tags": { latest: Object.keys(versions).at(-1) },
-        cachedAt: Date.now(),
-        time: Object.fromEntries(Object.keys(versions).map((version) => [version, published])),
-        versions,
-      }),
-    );
-  }
-}
+catalogs:
+  default:
+    dev:
+      specifier: 1.0.0
+      version: 1.0.0
+
+importers:
+
+  .:
+    dependencies:
+      other:
+        specifier: 1.0.0
+        version: 1.0.0
+
+  kit:
+    dependencies:
+      '@s/app':
+        specifier: 'catalog:'
+        version: 2.0.0(peer@1.0.0)
+      lib:
+        specifier: ^1.0.0
+        version: 1.0.0
+    devDependencies:
+      dev:
+        specifier: 'catalog:'
+        version: 1.0.0
+
+packages:
+
+  '@s/app@2.0.0':
+    resolution: {integrity: sha512-app}
+
+  '@s/quoted@1.0.0':
+    resolution: {integrity: sha512-quoted}
+
+  dev@1.0.0:
+    resolution: {integrity: sha512-dev}
+
+  lib@1.0.0:
+    resolution: {integrity: sha512-lib}
+
+  native-lib@1.0.0:
+    resolution: {integrity: sha512-native-lib}
+
+  native@1.0.0:
+    resolution: {integrity: sha512-native}
+    os: [linux]
+
+  other@1.0.0:
+    resolution: {integrity: sha512-other}
+
+  peer@1.0.0:
+    resolution: {integrity: sha512-peer}
+
+  real@3.0.0:
+    resolution: {integrity: sha512-real}
+
+  shared@1.0.0:
+    resolution: {integrity: sha512-shared}
+
+snapshots:
+
+  '@s/app@2.0.0(peer@1.0.0)':
+    dependencies:
+      alias: real@3.0.0
+      peer: 1.0.0
+    optionalDependencies:
+      native: 1.0.0
+      shared: 1.0.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@s/quoted@1.0.0': {}
+
+  dev@1.0.0:
+    dependencies:
+      native: 1.0.0
+
+  lib@1.0.0:
+    dependencies:
+      shared: 1.0.0
+
+  native-lib@1.0.0: {}
+
+  native@1.0.0:
+    dependencies:
+      native-lib: 1.0.0
+      quoted: '@s/quoted@1.0.0'
+      real: 3.0.0
+
+  other@1.0.0: {}
+
+  peer@1.0.0: {}
+
+  real@3.0.0: {}
+
+  shared@1.0.0:
+    optional: true
+`;
+const KIT_PINS = { lib: "1.0.0", "@s/app": "2.0.0" };
 
 // `make build` writes dist/functions/ before the tests run (the emulator serves it); this suite reads it.
 describe("deploy bundle", () => {
@@ -198,12 +215,13 @@ describe("deploy bundle", () => {
       writeFileSync(join(kit, "src", "index.ts"), "export const api = 1;\n");
       writeFileSync(join(kit, ".firebaserc"), '{ "projects": { "prod": "shop-prod" } }');
       writeFileSync(join(kit, ".env.shop-prod"), "A=project\n");
-      // Longer than the bound of the pnpm call inside the build, so a hung pnpm is killed by the build itself.
+      // An empty PATH: the build calls no package manager, so its lockfile cannot depend on a pnpm cache or store.
       const run = () =>
         spawnSync(process.execPath, ["build.mjs"], {
           cwd: kit,
+          env: { ...process.env, PATH: "" },
           encoding: "utf8",
-          timeout: 90_000,
+          timeout: 60_000,
           killSignal: "SIGKILL",
         });
 
@@ -211,6 +229,9 @@ describe("deploy bundle", () => {
       expect(built.stderr).toBe("");
       expect(built.status).toBe(0);
       expect(readFileSync(join(bundle, ".env.shop-prod"), "utf8")).toBe("A=project\n");
+      expect(readFileSync(join(bundle, "pnpm-lock.yaml"), "utf8")).toBe(
+        readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8"),
+      );
 
       const before = readdirSync(bundle).sort();
       writeFileSync(join(kit, ".env.shop-prdo"), "A=typo\n");
@@ -252,140 +273,93 @@ describe("deploy bundle", () => {
     for (const key of deployed) {
       expect(workspace.has(key)).toBe(true);
     }
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    const deployedText = readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8");
-    expect(() => {
-      lockfile.assertDeployedLocked(workspaceText, deployedText, deployedPins());
-    }).not.toThrow();
     expect(deployed.size).toBeLessThan(workspace.size);
     execFileSync(
       "pnpm",
       ["install", "--frozen-lockfile", "--lockfile-only", "--offline", "--ignore-workspace"],
-      { cwd: outDir, stdio: "pipe" },
+      { cwd: outDir, stdio: "pipe", timeout: 60_000, killSignal: "SIGKILL" },
     );
   });
 
-  it("prunes the unpruned importer lockfile offline, reading the pnpm cache the release-age check ignores", () => {
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    const unpruned = lockfile.lockOfImporter(workspaceText, relative(langRoot, root) || ".");
-    const closure = lockedPackages(join(outDir, "pnpm-lock.yaml"));
-    const workDir = mkdtempSync(join(tmpdir(), "deploy-lock-"));
-    try {
-      const cacheDir = join(workDir, "cache");
-      for (const file of ["package.json", "pnpm-workspace.yaml"]) {
-        copyFileSync(join(outDir, file), join(workDir, file));
-      }
-      writeFileSync(
-        join(workDir, ".npmrc"),
-        `${readFileSync(join(outDir, ".npmrc"), "utf8")}cache-dir=${cacheDir}\nstore-dir=${join(workDir, "store")}\n`,
-      );
-      writeFileSync(join(workDir, "pnpm-lock.yaml"), unpruned);
-      const roots = Object.entries(deployedPins()).map(([name, version]) => `${name}@${version}`);
-      // The store is empty: pnpm resolves a package it finds in the store without reading its metadata.
-      // pnpm reads metadata-ff-v1.3 when the release-age check is off and metadata-v1.3 when it is on. The first holds
-      // the whole deploy closure, the second only the two deployed packages (their dependencies are not cached).
-      seedMetadata(cacheDir, "metadata-ff-v1.3", unpruned, [...closure]);
-      seedMetadata(cacheDir, "metadata-v1.3", unpruned, roots);
-      const home = join(workDir, "home");
-      const env = {
-        ...process.env,
-        HOME: home,
-        XDG_CACHE_HOME: join(home, "cache"),
-        XDG_CONFIG_HOME: join(home, "config"),
-        XDG_DATA_HOME: join(home, "data"),
-        XDG_STATE_HOME: join(home, "state"),
-        COREPACK_HOME:
-          process.env["COREPACK_HOME"] ??
-          join(process.env["XDG_CACHE_HOME"] ?? join(homedir(), ".cache"), "node", "corepack"),
-        COREPACK_ENABLE_NETWORK: "0",
-      };
-
-      const withCheck = (() => {
-        try {
-          execFileSync("pnpm", ["install", "--lockfile-only", "--offline", "--ignore-workspace"], {
-            cwd: workDir,
-            env,
-            stdio: "pipe",
-            timeout: 60_000,
-            killSignal: "SIGKILL",
-          });
-          return "pruned without an error";
-        } catch (error) {
-          const output = z.looseObject({ stdout: z.unknown(), stderr: z.unknown() }).parse(error);
-          return `${String(output.stdout)}${String(output.stderr)}`;
-        }
-      })();
-      expect(withCheck).toContain("ERR_PNPM_NO_OFFLINE_META");
-      expect(withCheck).toContain(join(cacheDir, "metadata-v1.3"));
-      for (const root of roots) {
-        expect(withCheck).not.toContain(`Failed to resolve ${root}`);
-      }
-
-      lockfile.pruneLockfile(workDir, env);
-      const prunedText = readFileSync(join(workDir, "pnpm-lock.yaml"), "utf8");
-      const pruned = lockfile.lockedPackages(prunedText);
-      const input = lockfile.lockedPackages(unpruned);
-      for (const key of pruned) {
-        expect(input.has(key)).toBe(true);
-      }
-      expect(pruned.size).toBeLessThan(input.size);
-      for (const root of roots) {
-        expect(pruned.has(root)).toBe(true);
-      }
-      lockfile.assertDeployedLocked(workspaceText, prunedText, deployedPins());
-    } finally {
-      rmSync(workDir, { recursive: true, force: true });
+  it("ships the optional dependencies the workspace lockfile resolved for firebase-admin", () => {
+    const text = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
+    const snapshot = /\n {2}firebase-admin@\S+:\n(?: {4}.*\n)+/.exec(
+      text.slice(text.indexOf("\nsnapshots:\n")),
+    )?.[0];
+    const optional = /\n {4}optionalDependencies:\n((?: {6}.*\n)+)/.exec(snapshot ?? "")?.[1] ?? "";
+    const names = [...optional.matchAll(/^ {6}'?([^':]+)'?: /gm)].map((match) => match[1] ?? "");
+    expect(names).toContain("@google-cloud/firestore");
+    const deployed = lockedPackages(join(outDir, "pnpm-lock.yaml"));
+    for (const name of names) {
+      expect(versionOf(deployed, name)).not.toEqual([]);
     }
   });
 
-  it("fails the build check when the deploy lockfile holds a package the workspace lockfile lacks", () => {
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    const deployedText = readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8");
-    const name =
-      [...lockedPackages(join(outDir, "pnpm-lock.yaml"))].find((key) =>
-        key.startsWith("firebase-functions@"),
-      ) ?? "";
-    expect(name).not.toBe("");
-    const doctored = workspaceText.replace(`  ${name}:`, "  firebase-functions@0.0.0:");
-    expect(doctored).not.toBe(workspaceText);
-    expect(() => {
-      lockfile.assertDeployedLocked(doctored, deployedText, deployedPins());
-    }).toThrow(name);
-  });
+  it("cuts the workspace lockfile to the deployed packages and everything they need", () => {
+    const text = lockfile.deployLockfile(WORKSPACE_LOCK, "kit", KIT_PINS);
+    const sectionOf = (source: string, name: string) =>
+      source.slice(source.indexOf(`\n${name}:\n`)).split(/\n(?=\S)/)[1] ?? "";
+    expect(text.slice(0, text.indexOf("packages:"))).toBe(`lockfileVersion: '9.0'
 
-  it("fails the build check when the deploy lockfile holds no packages", () => {
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    expect(() => {
-      lockfile.assertDeployedLocked(workspaceText, "lockfileVersion: '9.0'\n", deployedPins());
-    }).toThrow("holds no packages");
-  });
+settings:
+  autoInstallPeers: true
 
-  it("fails the build check when a deployed package is not in the deploy lockfile at its pinned version", () => {
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    const deployedText = readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8");
-    for (const name of Object.keys(deployedPins())) {
-      expect(() => {
-        lockfile.assertDeployedLocked(workspaceText, deployedText, {
-          ...deployedPins(),
-          [name]: "0.0.0",
-        });
-      }).toThrow(`${name}@0.0.0`);
-    }
-  });
+importers:
 
-  it("fails the build check when a deployed package resolves differently from the workspace lockfile", () => {
-    const workspaceText = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-    const deployedText = readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8");
-    const key = `firebase-functions@${deployedPins()["firebase-functions"] ?? ""}`;
-    const doctored = workspaceText.replace(
-      new RegExp(`(\n {2}'?${key}'?:\n {4}resolution: \\{integrity: sha512-)`),
-      "$1X",
+  .:
+    dependencies:
+      '@s/app':
+        specifier: 2.0.0
+        version: 2.0.0(peer@1.0.0)
+      lib:
+        specifier: 1.0.0
+        version: 1.0.0
+
+`);
+    expect([...lockfile.lockedPackages(text)]).toEqual([
+      "@s/app@2.0.0",
+      "@s/quoted@1.0.0",
+      "lib@1.0.0",
+      "native-lib@1.0.0",
+      "native@1.0.0",
+      "peer@1.0.0",
+      "real@3.0.0",
+      "shared@1.0.0",
+    ]);
+    expect(sectionOf(text, "packages")).toContain("sha512-native}\n    os: [linux]\n");
+    // native and what only it needs are optional; shared and real are also reached through a required dependency.
+    expect(sectionOf(text, "snapshots")).toBe(
+      sectionOf(WORKSPACE_LOCK, "snapshots")
+        .replace(/ {2}dev@1\.0\.0:\n(?: {4}.*\n)+\n/, "")
+        .replace("  other@1.0.0: {}\n\n", "")
+        .replace("'@s/quoted@1.0.0': {}", "'@s/quoted@1.0.0':\n    optional: true")
+        .replace("native-lib@1.0.0: {}", "native-lib@1.0.0:\n    optional: true")
+        .replace("      real: 3.0.0\n", "      real: 3.0.0\n    optional: true\n")
+        .replace("shared@1.0.0:\n    optional: true\n", "shared@1.0.0: {}\n"),
     );
-    expect(doctored).not.toBe(workspaceText);
-    expect(() => {
-      lockfile.assertDeployedLocked(doctored, deployedText, deployedPins());
-    }).toThrow(key);
   });
+
+  it.each([
+    ["an importer", "kit:", "gone:", "has no importer kit"],
+    ["a pinned version", "version: 1.0.0\n    devDep", "version: 1.0.1\n    devDep", "lib@1.0.0"],
+    ["a snapshot", "\n  native@1.0.0:\n    dep", "\n  gone@1.0.0:\n    dep", "native"],
+    ["a package", "peer@1.0.0:\n    res", "gone@1.0.0:\n    res", "lacks a package"],
+  ])("fails the build when the workspace lockfile lacks %s", (_, from, to, message) => {
+    const doctored = WORKSPACE_LOCK.replace(from, to);
+    expect(doctored).not.toBe(WORKSPACE_LOCK);
+    expect(() => lockfile.deployLockfile(doctored, "kit", KIT_PINS)).toThrow(message);
+  });
+
+  it.each(["1.0.0(patch_hash=abc)", "file:vendor/lib"])(
+    "fails the build when a deployed package needs a patched or local one (%s)",
+    (version) => {
+      const doctored = WORKSPACE_LOCK.replace(
+        "      peer: 1.0.0\n",
+        `      peer: ${version}\n`,
+      ).replace("\n  peer@1.0.0: {}", `\n  peer@${version}: {}`);
+      expect(() => lockfile.deployLockfile(doctored, "kit", KIT_PINS)).toThrow("patched or local");
+    },
+  );
 
   it("exports the mcp function and bundles zod", async () => {
     const mod = z

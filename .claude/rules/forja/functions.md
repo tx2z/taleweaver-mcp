@@ -103,10 +103,11 @@ The check is `checkEmulatorEnv` in core (a function of the environment record, t
 `firebase-functions` and `firebase-admin` external) and writes `dist/functions/package.json` with `type: module`, `main`,
 `packageManager` (the lang root's, verbatim with its integrity), `engines.node` (the `.nvmrc` major, the only owner of the
 Node version), `engines.pnpm` (the version of that `packageManager`) and only those two packages at the exact versions of
-`package.json`, plus `dist/functions/pnpm-lock.yaml`: the workspace lockfile reduced by pnpm to the closure of those two
-packages, so the deploy installs the versions pnpm resolved and audited (Cloud Run functions runs `pnpm install` when it
-finds a `pnpm-lock.yaml`). Every build throws unless each package of that lockfile is in the workspace lockfile at the same
-version (`lockfile.mjs`). `dist/functions/.npmrc` (`ignore-scripts=true`) and `dist/functions/pnpm-workspace.yaml`
+`package.json`, plus `dist/functions/pnpm-lock.yaml`: the workspace lockfile cut to those two packages and
+everything they need, optional dependencies included (`lockfile.mjs`, from the text alone: no pnpm, cache or network), so the
+deploy installs the versions pnpm resolved and audited (Cloud Run functions runs `pnpm install` when it
+finds a `pnpm-lock.yaml`). The build throws when the workspace lockfile lacks a pinned version or a needed package, and when one of them
+is patched or local (`file:`), which the deploy install cannot reproduce. `dist/functions/.npmrc` (`ignore-scripts=true`) and `dist/functions/pnpm-workspace.yaml`
 (`ignoreScripts: true`) make the deploy install run no dependency install script; the buildpack reads a `.npmrc` in the
 function directory (https://cloud.google.com/docs/buildpacks/nodejs) and pnpm takes non-registry settings from
 `pnpm-workspace.yaml` (https://pnpm.io/settings); that the Cloud Functions build honours either file is not verifiable

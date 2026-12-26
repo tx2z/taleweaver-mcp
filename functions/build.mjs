@@ -3,7 +3,7 @@ import { copyFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { copyAssets, parseDeployAssets } from "./assets.mjs";
 import { esbuildOptions, findLangRoot } from "./bundle.mjs";
-import { assertDeployedLocked, lockOfImporter, pruneLockfile } from "./lockfile.mjs";
+import { deployLockfile } from "./lockfile.mjs";
 import { listParamFiles } from "./params.mjs";
 
 const root = import.meta.dirname;
@@ -45,13 +45,10 @@ writeFileSync(
 writeFileSync(join(outDir, ".npmrc"), "ignore-scripts=true\n");
 writeFileSync(join(outDir, "pnpm-workspace.yaml"), "ignoreScripts: true\n");
 
-// The workspace lockfile reduced to this package's importer, renamed to ".", then pruned by pnpm to the closure of the two
-// deployed packages: the deploy installs the versions pnpm resolved and audited (Cloud Run functions runs pnpm install
-// when it finds a pnpm-lock.yaml).
+// The workspace lockfile cut to the two deployed packages and everything they need: the deploy installs the versions pnpm
+// resolved and audited (Cloud Run functions runs pnpm install when it finds a pnpm-lock.yaml).
 const workspaceLock = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
-writeFileSync(join(outDir, "pnpm-lock.yaml"), lockOfImporter(workspaceLock, relative(langRoot, root) || "."));
-pruneLockfile(outDir);
-assertDeployedLocked(workspaceLock, readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8"), dependencies);
+writeFileSync(join(outDir, "pnpm-lock.yaml"), deployLockfile(workspaceLock, relative(langRoot, root) || ".", dependencies));
 
 for (const name of paramFiles) {
   copyFileSync(join(root, name), join(outDir, name));
