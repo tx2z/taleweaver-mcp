@@ -195,7 +195,7 @@ override TODO_DIRS := content i18n hugo.toml
 override HUGO_VERSION := 0.172.2
 override HUGO_SHA256 := 8f27e562529248dad36756f6f21a9b9564bf0bfa0e6e1c7157c35c8469e32980
 # Git info needs at least one commit: off until the repository has one.
-override GITINFO := $(shell git rev-parse -q --verify HEAD >/dev/null 2>&1 && echo true || echo false)
+override GITINFO = $(shell git rev-parse -q --verify HEAD >/dev/null 2>&1 && echo true || echo false)
 
 .PHONY: dev check verify-phase verify verify-local build install-hugo
 
