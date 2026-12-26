@@ -277,10 +277,11 @@ describe("deploy bundle", () => {
       }
       writeFileSync(
         join(workDir, ".npmrc"),
-        `${readFileSync(join(outDir, ".npmrc"), "utf8")}cache-dir=${cacheDir}\n`,
+        `${readFileSync(join(outDir, ".npmrc"), "utf8")}cache-dir=${cacheDir}\nstore-dir=${join(workDir, "store")}\n`,
       );
       writeFileSync(join(workDir, "pnpm-lock.yaml"), unpruned);
       const roots = Object.entries(deployedPins()).map(([name, version]) => `${name}@${version}`);
+      // The store is empty: pnpm resolves a package it finds in the store without reading its metadata.
       // pnpm reads metadata-ff-v1.3 when the release-age check is off and metadata-v1.3 when it is on. The first holds
       // the whole deploy closure, the second only the two deployed packages (their dependencies are not cached).
       seedMetadata(cacheDir, "metadata-ff-v1.3", unpruned, [...closure]);
