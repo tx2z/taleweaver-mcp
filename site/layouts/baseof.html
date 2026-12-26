@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
+  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  {{ with resources.Get "css/main.css" | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+  {{ end }}
+  {{ partial "seo.html" . }}
+</head>
+<body>
+  <a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>
+  <header>
+    <nav aria-label="{{ i18n "mainNavigation" }}">
+      <a href="{{ site.Home.RelPermalink }}">{{ i18n "home" }}</a>
+      {{ if ne .Kind "404" }}{{ with .Translations }}
+      <ul aria-label="{{ i18n "language" }}">
+        {{ range . }}{{ if not .Params.stub }}<li><a href="{{ .RelPermalink }}" hreflang="{{ .Language.Lang }}" lang="{{ .Language.Lang }}">{{ .Language.Label }}</a></li>{{ end }}{{ end }}
+      </ul>
+      {{ end }}{{ end }}
+    </nav>
+  </header>
+  <main id="main">
+    {{ block "main" . }}{{ end }}
+  </main>
+  <footer>
+    <p>{{ site.Params.ownerName }}</p>
+  </footer>
+</body>
+</html>

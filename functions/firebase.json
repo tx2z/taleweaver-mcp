@@ -1,0 +1,48 @@
+{
+  "functions": [
+    {
+      "source": "dist/functions",
+      "codebase": "taleweaver-api",
+      "ignore": [
+        ".git",
+        ".runtimeconfig.json",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "node_modules",
+        "*.local",
+        ".env",
+        ".env.*"
+      ],
+      "predeploy": ["make -C \"$PROJECT_DIR\" build"]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 1767
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 1768
+    },
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 1769
+    },
+    "hub": {
+      "host": "127.0.0.1",
+      "port": 1765
+    },
+    "logging": {
+      "host": "127.0.0.1",
+      "port": 1766
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
+}

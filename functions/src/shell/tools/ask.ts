@@ -1,6 +1,11 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import { ASK_OPTIONS_MAX, ASK_OPTIONS_MIN, ASK_OPTION_MAX, ASK_QUESTION_MAX } from "@taleweaver/core"
-import { z } from "zod"
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import {
+  ASK_OPTIONS_MAX,
+  ASK_OPTIONS_MIN,
+  ASK_OPTION_MAX,
+  ASK_QUESTION_MAX,
+} from "@taleweaver/core";
+import { z } from "zod";
 import {
   campaignIdField,
   characterField,
@@ -8,7 +13,7 @@ import {
   requireCampaign,
   resolveCharacter,
   type ToolContext,
-} from "./context.js"
+} from "./context.js";
 
 export function registerAskTools(server: McpServer, ctx: ToolContext): void {
   registerTool(server, {
@@ -23,7 +28,10 @@ export function registerAskTools(server: McpServer, ctx: ToolContext): void {
         .string()
         .trim()
         .min(1)
-        .max(ASK_QUESTION_MAX, `question must be at most ${String(ASK_QUESTION_MAX)} characters: shorten it.`)
+        .max(
+          ASK_QUESTION_MAX,
+          `question must be at most ${String(ASK_QUESTION_MAX)} characters: shorten it.`,
+        )
         .describe(`The question for the player, at most ${String(ASK_QUESTION_MAX)} characters.`),
       options: z
         .array(
@@ -31,17 +39,26 @@ export function registerAskTools(server: McpServer, ctx: ToolContext): void {
             .string()
             .trim()
             .min(1)
-            .max(ASK_OPTION_MAX, `each option must be at most ${String(ASK_OPTION_MAX)} characters: shorten it.`),
+            .max(
+              ASK_OPTION_MAX,
+              `each option must be at most ${String(ASK_OPTION_MAX)} characters: shorten it.`,
+            ),
         )
-        .min(ASK_OPTIONS_MIN, `send ${String(ASK_OPTIONS_MIN)} or ${String(ASK_OPTIONS_MAX)} options.`)
-        .max(ASK_OPTIONS_MAX, `send ${String(ASK_OPTIONS_MIN)} or ${String(ASK_OPTIONS_MAX)} options.`)
+        .min(
+          ASK_OPTIONS_MIN,
+          `send ${String(ASK_OPTIONS_MIN)} or ${String(ASK_OPTIONS_MAX)} options.`,
+        )
+        .max(
+          ASK_OPTIONS_MAX,
+          `send ${String(ASK_OPTIONS_MIN)} or ${String(ASK_OPTIONS_MAX)} options.`,
+        )
         .describe(
           `${String(ASK_OPTIONS_MIN)} or ${String(ASK_OPTIONS_MAX)} options, each at most ${String(ASK_OPTION_MAX)} characters; never "something else", the screen adds it.`,
         ),
     },
     run: async (args, uid) => {
-      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
-      const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character)
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id);
+      const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character);
       await ctx.store.addEvent(campaign.id, {
         type: "ask",
         createdAt: ctx.now(),
@@ -51,8 +68,8 @@ export function registerAskTools(server: McpServer, ctx: ToolContext): void {
           question: args.question,
           options: args.options,
         },
-      })
-      return "Shown."
+      });
+      return "Shown.";
     },
-  })
+  });
 }

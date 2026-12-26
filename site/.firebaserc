@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "demo-taleweaver-site",
+    "prod": "taleweaver-mcp"
+  },
+  "targets": {
+    "demo-taleweaver-site": {
+      "hosting": {
+        "taleweaver-site": ["demo-taleweaver-site"]
+      }
+    },
+    "taleweaver-mcp": {
+      "hosting": {
+        "taleweaver-site": ["taleweaver-ai-rpg"]
+      }
+    }
+  }
+}

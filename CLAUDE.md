@@ -5,14 +5,15 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 - Design, decisions, phases and the deferred backlog: `docs/DESIGN.md`. Read it before any work; it is the single source of truth.
 - Project memory: `docs/memory/README.md`.
 - Content packs: `packs/<pack-id>/` (format in DESIGN.md section 6).
+- What the project is, its layout and commands: `docs/IDEA.md`. forja rules: `.claude/rules/forja/`.
 
 ## Development
 
-- `pnpm check` is the single verification command (format, lint, typecheck, tests).
-- Emulators: `pnpm emulators` builds the functions, then serves everything (JDK 25, project `demo-taleweaver`; hosting 5080 is the app origin, functions 5081, auth 9299, firestore 8280, UI 4300).
+- `make check` is the fast gate (typecheck, lint, format; the pre-commit hook runs it); `make verify` is the full gate (adds the tests in the emulators, the site build with Playwright and Lighthouse, and the dependency audit).
+- Emulators: `make dev-stack` builds the web and the functions, writes the git-ignored `firebase.emulators.json` from `web/firebase.json` and `functions/firebase.json`, then serves everything (JDK 25, project `demo-taleweaver-api`; hosting 5080 is the app origin, functions 5081, auth 9299, firestore 8280, UI 4300). `make -C functions dev` runs only the kit emulators, on the kit ports.
 - Web (`web/`, React + Vite + Tailwind v4 + shadcn/8bitcn): `pnpm --filter @taleweaver/web dev` serves it with hot reload; `vite build` writes `web/dist` (git-ignored), which Hosting serves. Add components with `pnpm dlx shadcn@latest add @8bitcn/<name>` from `web/`.
 - Player invites in the emulators only work from `http://localhost:5080` (the Hosting emulator): the API requires `Origin` to equal `PUBLIC_BASE_URL`, so neither `127.0.0.1:5080` nor the Vite dev server can create or use invites.
-- Deploy: `pnpm --filter @taleweaver/functions build` bundles the functions into `functions/dist` (git-ignored); `pnpm exec firebase deploy --project prod --only functions,hosting,firestore` uses it (the CLI is the repo's devDependency, not a global install). Parameters come from `functions/.env.<projectId>` (`.env.demo-taleweaver` is the emulator one):
+- Deploy: `make -C functions build` bundles the functions into `functions/dist` (git-ignored); the operator deploys with `make -C functions deploy` (functions, Firestore), `make -C site deploy` (the Hugo site) and `pnpm exec firebase deploy --project prod --only hosting:web` from `web/` (the companion web). Parameters come from `functions/.env.<projectId>` (`.env.demo-taleweaver-api` is the emulator one):
   - `PUBLIC_BASE_URL`: public origin, the OAuth issuer (`https://<project>.web.app`, no path).
   - `WEB_API_KEY`: public API key of the Firebase web app.
   - `WEB_AUTH_DOMAIN`: auth domain for the login popup; the Hosting domain (`<project>.web.app`), which must be an authorized redirect of the Google OAuth client (see `docs/memory/production-firebase-setup.md`).

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildD20Input,
   checkRequestSchema,
@@ -9,8 +9,8 @@ import {
   type CharacterRecord,
   type CheckRequest,
   type D20Breakdown,
-} from "@taleweaver/core"
-import { ToolError } from "../../core/errors.js"
+} from "@taleweaver/core";
+import { ToolError } from "../../core/errors.js";
 import {
   campaignIdField,
   characterField,
@@ -20,12 +20,12 @@ import {
   requireCampaign,
   resolveCharacter,
   type ToolContext,
-} from "./context.js"
+} from "./context.js";
 
 export interface CheckOutcome {
-  text: string
+  text: string;
   /** Absent when no DC was given. */
-  succeeded: boolean | undefined
+  succeeded: boolean | undefined;
 }
 
 /** Builds the character's check with core, rolls it, logs a `check` event and describes the result. */
@@ -36,28 +36,28 @@ export async function performCheck(
   request: CheckRequest,
   reason: string | undefined,
 ): Promise<CheckOutcome> {
-  const built = buildD20Input(derive(member.sheet), request)
+  const built = buildD20Input(derive(member.sheet), request);
   if (!built.ok) {
-    throw new ToolError(built.error.message)
+    throw new ToolError(built.error.message);
   }
-  const { label, autoFail, advantageSources, disadvantageSources, notes } = built.value
-  const subject = { characterId: member.id, characterName: member.sheet.name, label }
-  const heading = `${member.sheet.name}: ${label}${reason === undefined ? "" : ` (${reason})`}`
+  const { label, autoFail, advantageSources, disadvantageSources, notes } = built.value;
+  const subject = { characterId: member.id, characterName: member.sheet.name, label };
+  const heading = `${member.sheet.name}: ${label}${reason === undefined ? "" : ` (${reason})`}`;
 
   if (autoFail !== undefined) {
     await ctx.store.addEvent(campaignId, {
       type: "check",
       createdAt: ctx.now(),
       payload: { ...subject, ...(reason === undefined ? {} : { reason }), autoFail },
-    })
-    return { text: `${heading}\n${autoFail} No roll is made.`, succeeded: false }
+    });
+    return { text: `${heading}\n${autoFail} No roll is made.`, succeeded: false };
   }
 
-  const rolled = d20Test(built.value.input, ctx.rng)
+  const rolled = d20Test(built.value.input, ctx.rng);
   if (!rolled.ok) {
-    throw new ToolError(rolled.error.message)
+    throw new ToolError(rolled.error.message);
   }
-  const breakdown: D20Breakdown = rolled.value
+  const breakdown: D20Breakdown = rolled.value;
   await ctx.store.addEvent(campaignId, {
     type: "check",
     createdAt: ctx.now(),
@@ -67,16 +67,18 @@ export async function performCheck(
       breakdown,
       ...(request.dieValues === undefined ? {} : { physical: true as const }),
     },
-  })
+  });
   const sources = [
     ...(advantageSources.length > 0 ? [`Advantage from: ${advantageSources.join(", ")}.`] : []),
-    ...(disadvantageSources.length > 0 ? [`Disadvantage from: ${disadvantageSources.join(", ")}.`] : []),
+    ...(disadvantageSources.length > 0
+      ? [`Disadvantage from: ${disadvantageSources.join(", ")}.`]
+      : []),
     ...notes.map((note) => `Note: ${note}`),
-  ]
+  ];
   return {
     text: [heading, formatBreakdown(breakdown), ...sources].join("\n"),
     succeeded: breakdown.outcome === undefined ? undefined : breakdown.outcome === "success",
-  }
+  };
 }
 
 export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
@@ -93,15 +95,15 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
       reason: reasonField,
     },
     run: async (args, uid) => {
-      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id);
       const rolled = rollDice(
         { expression: args.expression, critical: args.critical, dieValues: args.die_values },
         ctx.rng,
-      )
+      );
       if (!rolled.ok) {
-        throw new ToolError(rolled.error.message)
+        throw new ToolError(rolled.error.message);
       }
-      const breakdown = rolled.value
+      const breakdown = rolled.value;
       await ctx.store.addEvent(campaign.id, {
         type: "roll",
         createdAt: ctx.now(),
@@ -110,10 +112,10 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
           breakdown,
           ...(args.die_values === undefined ? {} : { physical: true as const }),
         },
-      })
-      return `${args.reason === undefined ? "" : `${args.reason}: `}${formatBreakdown(breakdown)}\nNext: narrate the result; apply any damage or healing with update_character.`
+      });
+      return `${args.reason === undefined ? "" : `${args.reason}: `}${formatBreakdown(breakdown)}\nNext: narrate the result; apply any damage or healing with update_character.`;
     },
-  })
+  });
 
   registerTool(server, {
     name: "check",
@@ -133,8 +135,8 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
       reason: reasonField,
     },
     run: async (args, uid) => {
-      const campaign = await requireCampaign(ctx, uid, args.campaign_id)
-      const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character)
+      const campaign = await requireCampaign(ctx, uid, args.campaign_id);
+      const member = resolveCharacter(await ctx.store.listCharacters(campaign.id), args.character);
       const outcome = await performCheck(
         ctx,
         campaign.id,
@@ -149,12 +151,12 @@ export function registerDiceTools(server: McpServer, ctx: ToolContext): void {
           tool: args.tool,
         },
         args.reason,
-      )
+      );
       const next =
         args.kind === "attack" && outcome.succeeded === true
           ? "Next: stop and ask the player for the damage roll (physical dice values, or a yes for the app roll; a critical hit doubles the dice), then call roll (critical: true on a critical hit). A party member hit by a monster takes damage dice through update_character instead: that roll is the DM's."
-          : "Next: narrate the outcome and record any change to the character with update_character."
-      return `${outcome.text}\n${next}`
+          : "Next: narrate the outcome and record any change to the character with update_character.";
+      return `${outcome.text}\n${next}`;
     },
-  })
+  });
 }

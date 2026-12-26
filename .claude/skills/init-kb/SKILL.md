@@ -1,0 +1,29 @@
+---
+name: init-kb
+description: Build the knowledge base (docs/kb/) and .claude/kb-meta.json from the code
+argument-hint: "[--dry-run]"
+---
+
+Create `docs/kb/` from the real code. Use it when the KB is missing or badly out of date; day-to-day changes go through `/update-kb`. `--dry-run` lists the pages that would be written and stops. Arguments: $ARGUMENTS.
+
+## Layout
+
+- `docs/kb/README.md`: how the KB is organised plus a table "I need to understand..." / "Read this".
+- `docs/kb/<area>.md`: one page per system, feature, integration or process.
+- `.claude/kb-meta.json`: `lastCommitAnalyzed`, `lastUpdate`, and `mappings` (a list of `{ "glob": "...", "page": "<area>.md" }`) that `/update-kb` uses.
+
+## Rules
+
+- Never commit, push or stage; git is read-only. Do not touch `docs/memory/`, `.claude/skills/` or `openspec/`.
+- Describe the current state only. Every claim cites a file path plus a symbol (function, target, section or heading name) that exists now, never a line number; where code and specs disagree, report it, never guess. Never write secrets or personal data.
+- Pages explain how the parts connect and which file owns what, and link to the owning file instead of restating its content (no copies of `rules.md`, Makefile target tables or the kit contract). Each source path maps to one page.
+- Each page opens with a line naming its source files, gets to the point and stays short (about 120 lines; split above that).
+
+## Steps
+
+1. Discover: `docs/IDEA.md`, `openspec/specs/`, the source tree, build and config files.
+2. Plan: map each area to a page; show the page list and wait for approval.
+3. Write the pages, then the README (every table row matches an existing file).
+4. Write `.claude/kb-meta.json` with `lastCommitAnalyzed` = `git rev-parse HEAD`, today's date, and one mapping per source path pattern, none overlapping.
+5. Check: cited paths exist, README links resolve, every page is in the mappings. If the project builds a site from these files, run the gate through the `verifier` agent.
+6. Report: pages written and any doubt where code and specs disagree.

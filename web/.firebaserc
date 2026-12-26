@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "prod": "taleweaver-mcp"
+  },
+  "targets": {
+    "taleweaver-mcp": {
+      "hosting": {
+        "web": [
+          "taleweaver-mcp"
+        ]
+      }
+    }
+  }
+}

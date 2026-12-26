@@ -8,18 +8,23 @@ import {
   type MapDoc,
   type MapWindow,
   type MapToken,
-} from "@taleweaver/core"
-import { Sprite } from "@/components/Sprite"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/card"
-import { StatusLine } from "@/components/StatusLine"
-import { useStrings } from "@/lib/i18n"
-import { sceneWindow } from "@/lib/screen"
-import { useCampaignMap } from "@/lib/campaign-map"
-import { sideRing, tokenSprite } from "@/lib/sprites"
-import { tileStyle } from "@/lib/tiles"
+} from "@taleweaver/core";
+import { Sprite } from "@/components/Sprite";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/8bit/card";
+import { StatusLine } from "@/components/StatusLine";
+import { useStrings } from "@/lib/i18n";
+import { sceneWindow } from "@/lib/screen";
+import { useCampaignMap } from "@/lib/campaign-map";
+import { sideRing, tokenSprite } from "@/lib/sprites";
+import { tileStyle } from "@/lib/tiles";
 
 /** How unrevealed zones look: `hidden` (table view and players) is black, `dim` (the owner) is darkened but visible. */
-export type MapFog = "hidden" | "dim"
+export type MapFog = "hidden" | "dim";
 
 /** The map of the campaign in a card; renders nothing until a map is loaded. */
 export function MapPanel({
@@ -27,13 +32,20 @@ export function MapPanel({
   characters,
   fog,
 }: {
-  campaignId: string
-  characters: readonly CharacterRecord[]
-  fog: MapFog
+  campaignId: string;
+  characters: readonly CharacterRecord[];
+  fog: MapFog;
 }) {
-  const loaded = useCampaignMap(campaignId)
-  if (typeof loaded === "string") return null
-  return <MapView map={loaded.map} state={loaded.state} characters={characters} fog={fog} />
+  const loaded = useCampaignMap(campaignId);
+  if (typeof loaded === "string") return null;
+  return (
+    <MapView
+      map={loaded.map}
+      state={loaded.state}
+      characters={characters}
+      fog={fog}
+    />
+  );
 }
 
 /**
@@ -45,25 +57,32 @@ export function MapScreen({
   characters,
   focus,
 }: {
-  loaded: ReturnType<typeof useCampaignMap>
-  characters: readonly CharacterRecord[]
+  loaded: ReturnType<typeof useCampaignMap>;
+  characters: readonly CharacterRecord[];
   /** The part of the map to show instead of the one around the party. */
-  focus?: MapWindow
+  focus?: MapWindow;
 }) {
-  const t = useStrings()
-  if (loaded === "error") return <StatusLine status="error" subject={t.subjects.map} />
-  if (typeof loaded === "string") return null
-  const { map, state } = loaded
-  const window = focus ?? sceneWindow(loaded)
+  const t = useStrings();
+  if (loaded === "error")
+    return <StatusLine status="error" subject={t.subjects.map} />;
+  if (typeof loaded === "string") return null;
+  const { map, state } = loaded;
+  const window = focus ?? sceneWindow(loaded);
   return (
     <div
       style={{
         width: `round(down, min(100cqw, 100cqh * ${String(window.width / window.height)}), ${String(window.width)}px)`,
       }}
     >
-      <MapGrid map={map} state={state} characters={characters} fog="hidden" window={window} />
+      <MapGrid
+        map={map}
+        state={state}
+        characters={characters}
+        fog="hidden"
+        window={window}
+      />
     </div>
-  )
+  );
 }
 
 export function MapView({
@@ -72,12 +91,12 @@ export function MapView({
   characters,
   fog,
 }: {
-  map: GameMap
-  state: MapDoc
-  characters: readonly CharacterRecord[]
-  fog: MapFog
+  map: GameMap;
+  state: MapDoc;
+  characters: readonly CharacterRecord[];
+  fog: MapFog;
 }) {
-  const tokens = visibleTokens(map, state, fog)
+  const tokens = visibleTokens(map, state, fog);
   return (
     <Card>
       <CardHeader>
@@ -103,12 +122,15 @@ export function MapView({
         )}
       </CardContent>
     </Card>
-  )
+  );
 }
 
 function visibleTokens(map: GameMap, state: MapDoc, fog: MapFog): MapToken[] {
-  const revealed = revealedMask(map, state.revealedZones)
-  return state.tokens.filter((token) => fog === "dim" || revealed[cellIndex(map, token.x, token.y)] === true)
+  const revealed = revealedMask(map, state.revealedZones);
+  return state.tokens.filter(
+    (token) =>
+      fog === "dim" || revealed[cellIndex(map, token.x, token.y)] === true,
+  );
 }
 
 /** The cells of `window` and the tokens on them; it fills the width of its parent and keeps the window's aspect ratio. */
@@ -119,17 +141,19 @@ function MapGrid({
   fog,
   window: win,
 }: {
-  map: GameMap
-  state: MapDoc
-  characters: readonly CharacterRecord[]
-  fog: MapFog
-  window: MapWindow
+  map: GameMap;
+  state: MapDoc;
+  characters: readonly CharacterRecord[];
+  fog: MapFog;
+  window: MapWindow;
 }) {
-  const t = useStrings()
-  const revealed = revealedMask(map, state.revealedZones)
-  const isRevealed = (x: number, y: number) => revealed[cellIndex(map, x, y)] === true
-  const tokens = visibleTokens(map, state, fog)
-  const cellFog = (index: number) => (revealed[index] === true ? "visible" : fog === "dim" ? "dim" : "hidden")
+  const t = useStrings();
+  const revealed = revealedMask(map, state.revealedZones);
+  const isRevealed = (x: number, y: number) =>
+    revealed[cellIndex(map, x, y)] === true;
+  const tokens = visibleTokens(map, state, fog);
+  const cellFog = (index: number) =>
+    revealed[index] === true ? "visible" : fog === "dim" ? "dim" : "hidden";
 
   return (
     <div className="relative w-full">
@@ -137,28 +161,41 @@ function MapGrid({
         role="img"
         aria-label={t.mapGrid}
         className="grid w-full"
-        style={{ gridTemplateColumns: `repeat(${String(win.width)}, minmax(0, 1fr))` }}
+        style={{
+          gridTemplateColumns: `repeat(${String(win.width)}, minmax(0, 1fr))`,
+        }}
       >
         {map.floor.map((_, index) => {
-          const x = index % map.width
-          const y = Math.floor(index / map.width)
-          if (x < win.x || x >= win.x + win.width || y < win.y || y >= win.y + win.height) return null
-          const shown = cellFog(index)
+          const x = index % map.width;
+          const y = Math.floor(index / map.width);
+          if (
+            x < win.x ||
+            x >= win.x + win.width ||
+            y < win.y ||
+            y >= win.y + win.height
+          )
+            return null;
+          const shown = cellFog(index);
           const tiles =
             shown === "hidden"
               ? []
-              : [map.decor[index], map.walls[index], map.floor[index]].flatMap((tile) =>
-                  tile === undefined || tile === NO_TILE ? [] : [tile],
-                )
+              : [map.decor[index], map.walls[index], map.floor[index]].flatMap(
+                  (tile) =>
+                    tile === undefined || tile === NO_TILE ? [] : [tile],
+                );
           return (
             <div
               key={index}
               data-fog={shown}
               data-tiles={tiles.join(",")}
               className={`aspect-square bg-black [image-rendering:pixelated] ${shown === "dim" ? "brightness-[0.35]" : ""}`}
-              style={tiles.length === 0 ? undefined : tileStyle(tiles.map((tile) => resolveTile(map, tile)))}
+              style={
+                tiles.length === 0
+                  ? undefined
+                  : tileStyle(tiles.map((tile) => resolveTile(map, tile)))
+              }
             />
-          )
+          );
         })}
       </div>
       {tokens.map((token) => (
@@ -180,5 +217,5 @@ function MapGrid({
         />
       ))}
     </div>
-  )
+  );
 }

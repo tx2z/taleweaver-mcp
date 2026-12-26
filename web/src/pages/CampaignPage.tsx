@@ -1,19 +1,29 @@
-import { CampaignLoader } from "@/components/CampaignLoader"
-import { PackCover } from "@/components/PackCover"
-import { CampaignBoard } from "@/components/CampaignBoard"
-import { InviteCard } from "@/components/InviteCard"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/8bit/card"
-import type { CampaignRecord } from "@/lib/data"
-import { useRecap } from "@/lib/hooks"
-import { Link } from "@/lib/router"
-import { usePackTheme } from "@/lib/packs"
+import { CampaignLoader } from "@/components/CampaignLoader";
+import { PackCover } from "@/components/PackCover";
+import { CampaignBoard } from "@/components/CampaignBoard";
+import { InviteCard } from "@/components/InviteCard";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/8bit/card";
+import type { CampaignRecord } from "@/lib/data";
+import { useRecap } from "@/lib/hooks";
+import { Link } from "@/lib/router";
+import { usePackTheme } from "@/lib/packs";
 
 export function CampaignPage({ campaignId }: { campaignId: string }) {
-  return <CampaignLoader campaignId={campaignId}>{(campaign) => <OwnerCampaign campaign={campaign} />}</CampaignLoader>
+  return (
+    <CampaignLoader campaignId={campaignId}>
+      {(campaign) => <OwnerCampaign campaign={campaign} />}
+    </CampaignLoader>
+  );
 }
 
 function OwnerCampaign({ campaign }: { campaign: CampaignRecord }) {
-  usePackTheme(campaign.packId)
+  usePackTheme(campaign.packId);
   return (
     <div className="flex flex-col gap-6">
       <Link to="/" className="text-sm underline">
@@ -34,31 +44,52 @@ function OwnerCampaign({ campaign }: { campaign: CampaignRecord }) {
           </Link>
         </CardContent>
       </Card>
-      <CampaignBoard campaignId={campaign.id} scene={campaign.currentScene} mapFog="dim" />
+      <CampaignBoard
+        campaignId={campaign.id}
+        scene={campaign.currentScene}
+        mapFog="dim"
+      />
       <InviteCard campaignId={campaign.id} />
-      <RecapCard key={campaign.recapCount} campaignId={campaign.id} recapCount={campaign.recapCount} />
+      <RecapCard
+        key={campaign.recapCount}
+        campaignId={campaign.id}
+        recapCount={campaign.recapCount}
+      />
     </div>
-  )
+  );
 }
 
 /** The current recap is `recaps/{recapCount}`; the card is remounted (`key`) when a new one is saved. */
-function RecapCard({ campaignId, recapCount }: { campaignId: string; recapCount: number }) {
+function RecapCard({
+  campaignId,
+  recapCount,
+}: {
+  campaignId: string;
+  recapCount: number;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-[0.7em]">Recap (only you see this)</CardTitle>
+        <CardTitle className="text-[0.7em]">
+          Recap (only you see this)
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {recapCount === 0 ? <p>No recap saved yet.</p> : <SavedRecap campaignId={campaignId} n={recapCount} />}
+        {recapCount === 0 ? (
+          <p>No recap saved yet.</p>
+        ) : (
+          <SavedRecap campaignId={campaignId} n={recapCount} />
+        )}
       </CardContent>
     </Card>
-  )
+  );
 }
 
 function SavedRecap({ campaignId, n }: { campaignId: string; n: number }) {
-  const recap = useRecap(campaignId, n)
-  if (recap.status === "loading") return <p>Loading the recap...</p>
-  if (recap.status === "error" || recap.value === undefined) return <p role="alert">The recap could not be loaded.</p>
+  const recap = useRecap(campaignId, n);
+  if (recap.status === "loading") return <p>Loading the recap...</p>;
+  if (recap.status === "error" || recap.value === undefined)
+    return <p role="alert">The recap could not be loaded.</p>;
   return (
     <>
       <p>{recap.value.summary}</p>
@@ -73,5 +104,5 @@ function SavedRecap({ campaignId, n }: { campaignId: string; n: number }) {
         </>
       )}
     </>
-  )
+  );
 }

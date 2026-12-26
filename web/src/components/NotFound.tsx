@@ -1,4 +1,4 @@
-import { Link } from "@/lib/router"
+import { Link } from "@/lib/router";
 
 export function NotFound({ what }: { what: string }) {
   return (
@@ -8,5 +8,5 @@ export function NotFound({ what }: { what: string }) {
         Back to your campaigns
       </Link>
     </p>
-  )
+  );
 }

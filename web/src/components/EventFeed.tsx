@@ -1,24 +1,38 @@
-import { useState } from "react"
-import { Button } from "@/components/ui/8bit/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/8bit/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/8bit/dialog"
-import { loadOlderEvents, type EventRecord } from "@/lib/data"
-import { StatusLine } from "@/components/StatusLine"
-import { EventIcon } from "@/components/Sprite"
-import { D20Die } from "@/components/D20Die"
-import { dieFace, eventLine, eventSummary, eventText } from "@/lib/feed"
-import { latestEvents, useReveal, type RevealStage } from "@/lib/reveal"
-import { useEvents } from "@/lib/hooks"
-import { useStrings } from "@/lib/i18n"
+import { useState } from "react";
+import { Button } from "@/components/ui/8bit/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/8bit/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/8bit/dialog";
+import { loadOlderEvents, type EventRecord } from "@/lib/data";
+import { StatusLine } from "@/components/StatusLine";
+import { EventIcon } from "@/components/Sprite";
+import { D20Die } from "@/components/D20Die";
+import { dieFace, eventLine, eventSummary, eventText } from "@/lib/feed";
+import { latestEvents, useReveal, type RevealStage } from "@/lib/reveal";
+import { useEvents } from "@/lib/hooks";
+import { useStrings } from "@/lib/i18n";
 
-const PREVIOUS_EVENTS = 4
-const PAGE_SIZE = 30
+const PREVIOUS_EVENTS = 4;
+const PAGE_SIZE = 30;
 
 const time = (event: EventRecord) => (
-  <time className="block text-[0.7em] text-muted-foreground" dateTime={event.createdAt}>
+  <time
+    className="block text-[0.7em] text-muted-foreground"
+    dateTime={event.createdAt}
+  >
     {new Date(event.createdAt).toLocaleTimeString()}
   </time>
-)
+);
 
 /** An event in full: the d20 when it has a roll, then its icon and text. The `stage` of a live roll shows a rolling die, then the die, then the outcome. */
 function LatestEvent({
@@ -28,37 +42,53 @@ function LatestEvent({
   withTime = false,
   className,
 }: {
-  event: EventRecord
-  fresh: boolean
-  stage: RevealStage
-  withTime?: boolean
-  className: string
+  event: EventRecord;
+  fresh: boolean;
+  stage: RevealStage;
+  withTime?: boolean;
+  className: string;
 }) {
-  const t = useStrings()
-  const face = dieFace(event)
-  const { lead, detail } = eventLine(event, t)
-  const joined = (head: string) => `${head === "" ? "" : `${head}: `}${detail}`
-  let text = eventText(event, t)
-  if (stage === "rolling") text = `${lead === "" ? t.rolling : lead}...`
-  else if (stage === "total") text = detail === "" ? lead : joined(lead)
+  const t = useStrings();
+  const face = dieFace(event);
+  const { lead, detail } = eventLine(event, t);
+  const joined = (head: string) => `${head === "" ? "" : `${head}: `}${detail}`;
+  let text = eventText(event, t);
+  if (stage === "rolling") text = `${lead === "" ? t.rolling : lead}...`;
+  else if (stage === "total") text = detail === "" ? lead : joined(lead);
   return (
-    <section aria-label={t.latestEvent} className={`flex min-w-0 items-center ${className}`}>
+    <section
+      aria-label={t.latestEvent}
+      className={`flex min-w-0 items-center ${className}`}
+    >
       {face !== undefined && (
-        <D20Die face={face} animate={fresh && stage !== "rolling"} rolling={stage === "rolling"} />
+        <D20Die
+          face={face}
+          animate={fresh && stage !== "rolling"}
+          rolling={stage === "rolling"}
+        />
       )}
       <div className="min-w-0 flex-1">
         {withTime && time(event)}
         <EventIcon event={event} /> {text}
       </div>
     </section>
-  )
+  );
 }
 
-function PreviousEvents({ events, className }: { events: readonly EventRecord[]; className: string }) {
-  const t = useStrings()
-  if (events.length === 0) return null
+function PreviousEvents({
+  events,
+  className,
+}: {
+  events: readonly EventRecord[];
+  className: string;
+}) {
+  const t = useStrings();
+  if (events.length === 0) return null;
   return (
-    <ol aria-label={t.previousEvents} className={`flex min-w-0 flex-col ${className}`}>
+    <ol
+      aria-label={t.previousEvents}
+      className={`flex min-w-0 flex-col ${className}`}
+    >
       {events.map((event) => (
         <li key={event.id} className="flex items-center gap-2">
           <EventIcon event={event} />
@@ -66,22 +96,24 @@ function PreviousEvents({ events, className }: { events: readonly EventRecord[];
         </li>
       ))}
     </ol>
-  )
+  );
 }
 
 /** The latest event in full, the four before it as one-liners, and a button that opens the whole history. */
 export function EventFeed({ campaignId }: { campaignId: string }) {
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const t = useStrings()
-  const events = useEvents(campaignId, PREVIOUS_EVENTS + 1)
-  const { latest, previous, fresh, stage } = latestEvents(useReveal(events))
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const t = useStrings();
+  const events = useEvents(campaignId, PREVIOUS_EVENTS + 1);
+  const { latest, previous, fresh, stage } = latestEvents(useReveal(events));
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-[0.7em]">Roll feed</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {events.status !== "ready" && <StatusLine status={events.status} subject="the feed" />}
+        {events.status !== "ready" && (
+          <StatusLine status={events.status} subject="the feed" />
+        )}
         {events.status === "ready" && latest === undefined && (
           <StatusLine status="empty" subject="the feed" empty={t.noEvents} />
         )}
@@ -101,7 +133,7 @@ export function EventFeed({ campaignId }: { campaignId: string }) {
             type="button"
             size="sm"
             onClick={() => {
-              setHistoryOpen(true)
+              setHistoryOpen(true);
             }}
           >
             Show all
@@ -121,53 +153,63 @@ export function EventFeed({ campaignId }: { campaignId: string }) {
         </DialogContent>
       </Dialog>
     </Card>
-  )
+  );
 }
 
 const newestFirst = (a: EventRecord, b: EventRecord): number =>
-  b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
+  b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 
-const withEvents = (known: ReadonlyMap<string, EventRecord>, events: readonly EventRecord[]) =>
-  new Map([...known, ...events.map((event): [string, EventRecord] => [event.id, event])])
+const withEvents = (
+  known: ReadonlyMap<string, EventRecord>,
+  events: readonly EventRecord[],
+) =>
+  new Map([
+    ...known,
+    ...events.map((event): [string, EventRecord] => [event.id, event]),
+  ]);
 
 /** Every event seen so far, by id: the live latest page as it moves and the older pages read on demand. */
 function EventHistory({ campaignId }: { campaignId: string }) {
-  const t = useStrings()
-  const live = useEvents(campaignId, PAGE_SIZE)
-  const [seen, setSeen] = useState<ReadonlyMap<string, EventRecord>>(new Map())
-  const [lastLive, setLastLive] = useState(live)
-  const [olderLoaded, setOlderLoaded] = useState(false)
-  const [exhausted, setExhausted] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const t = useStrings();
+  const live = useEvents(campaignId, PAGE_SIZE);
+  const [seen, setSeen] = useState<ReadonlyMap<string, EventRecord>>(new Map());
+  const [lastLive, setLastLive] = useState(live);
+  const [olderLoaded, setOlderLoaded] = useState(false);
+  const [exhausted, setExhausted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   if (live !== lastLive) {
-    setLastLive(live)
-    if (live.status === "ready") setSeen(withEvents(seen, live.value))
+    setLastLive(live);
+    if (live.status === "ready") setSeen(withEvents(seen, live.value));
   }
-  if (live.status !== "ready") return <StatusLine status={live.status} subject="the feed" />
+  if (live.status !== "ready")
+    return <StatusLine status={live.status} subject="the feed" />;
 
-  const events = [...seen.values()].sort(newestFirst)
-  const oldest = events.at(-1)
-  const hasMore = !exhausted && oldest !== undefined && (olderLoaded || live.value.length === PAGE_SIZE)
+  const events = [...seen.values()].sort(newestFirst);
+  const oldest = events.at(-1);
+  const hasMore =
+    !exhausted &&
+    oldest !== undefined &&
+    (olderLoaded || live.value.length === PAGE_SIZE);
 
   const loadMore = () => {
-    if (oldest === undefined) return
-    setLoading(true)
-    setFailed(false)
+    if (oldest === undefined) return;
+    setLoading(true);
+    setFailed(false);
     loadOlderEvents(campaignId, oldest.id, PAGE_SIZE).then(
       (page) => {
-        setSeen((current) => withEvents(current, page))
-        setOlderLoaded(true)
-        setExhausted(page.length < PAGE_SIZE)
-        setLoading(false)
+        setSeen((current) => withEvents(current, page));
+        setOlderLoaded(true);
+        setExhausted(page.length < PAGE_SIZE);
+        setLoading(false);
       },
       () => {
-        setFailed(true)
-        setLoading(false)
+        setFailed(true);
+        setLoading(false);
       },
-    )
-  }
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -186,5 +228,5 @@ function EventHistory({ campaignId }: { campaignId: string }) {
         </Button>
       )}
     </div>
-  )
+  );
 }

@@ -1,0 +1,25 @@
+baseURL = "https://taleweaver-ai-rpg.web.app/"
+title = "[TODO: site title]"
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
+disableKinds = ["taxonomy", "term", "RSS"]
+enableRobotsTXT = true
+disableDefaultLanguageRedirect = true
+
+# Quotes stay on attributes so the built pages keep the exact markup the tests and Lighthouse read.
+[minify.tdewolff.html]
+  keepQuotes = true
+
+[params]
+  ownerName = "[TODO: owner name]"
+  description = "[TODO: site description]"
+
+[languages.en]
+  label = "en"
+  locale = "en"
+  weight = 1
+
+[languages.es]
+  label = "es"
+  locale = "es"
+  weight = 2

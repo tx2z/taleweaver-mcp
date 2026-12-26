@@ -1,8 +1,8 @@
 export interface PromptSpec {
-  name: string
-  title: string
-  description: string
-  text: string
+  name: string;
+  title: string;
+  description: string;
+  text: string;
 }
 
 export const prompts: readonly PromptSpec[] = [
@@ -18,4 +18,4 @@ export const prompts: readonly PromptSpec[] = [
     description: "Continue a saved TaleWeaver game.",
     text: "Continue a TaleWeaver game: call list_campaigns, ask the players which one, then call start_session and follow its next step. Talk to the players in their language.",
   },
-]
+];

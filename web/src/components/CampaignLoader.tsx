@@ -1,6 +1,6 @@
-import { NotFound } from "@/components/NotFound"
-import type { CampaignRecord } from "@/lib/data"
-import { useCampaign } from "@/lib/hooks"
+import { NotFound } from "@/components/NotFound";
+import type { CampaignRecord } from "@/lib/data";
+import { useCampaign } from "@/lib/hooks";
 
 /**
  * Loads the campaign for the owner and player pages and renders `children` once it can be read. The rules deny
@@ -12,13 +12,14 @@ export function CampaignLoader({
   notFound = <NotFound what="Campaign" />,
   children,
 }: {
-  campaignId: string
-  notFound?: React.ReactNode
-  children: (campaign: CampaignRecord) => React.ReactNode
+  campaignId: string;
+  notFound?: React.ReactNode;
+  children: (campaign: CampaignRecord) => React.ReactNode;
 }) {
-  const campaign = useCampaign(campaignId)
+  const campaign = useCampaign(campaignId);
 
-  if (campaign.status === "loading") return <p>Loading the campaign...</p>
-  if (campaign.status === "error" || campaign.value === undefined) return notFound
-  return children(campaign.value)
+  if (campaign.status === "loading") return <p>Loading the campaign...</p>;
+  if (campaign.status === "error" || campaign.value === undefined)
+    return notFound;
+  return children(campaign.value);
 }

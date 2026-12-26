@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs the fast quality gate (make check: format, lint, compile; no tests) from the repository root.
+# A passing run stamps the working-tree hash (staged, unstaged and untracked files) in the git dir, only when the
+# tree did not change during the check; the gate is skipped while the tree still hashes to the stamp.
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+stamp="$(git rev-parse --git-path forja-check-ok)"
+
+idx="$(git rev-parse --git-path "forja-index-$$")"
+trap 'rm -f "$idx" "$idx.lock"' EXIT INT TERM
+
+tree_hash() {
+  rm -f "$idx" "$idx.lock"
+  cp "$(git rev-parse --git-path index)" "$idx" 2>/dev/null
+  GIT_INDEX_FILE="$idx" git add -A >/dev/null 2>&1 && GIT_INDEX_FILE="$idx" git write-tree
+}
+
+before="$(tree_hash)" || before=""
+if [ -n "$before" ] && [ "$before" = "$(cat "$stamp" 2>/dev/null)" ]; then
+  echo "pre-commit: make check skipped, the working tree already passed it."
+  exit 0
+fi
+rm -f "$stamp"
+if ! make check; then
+  echo "pre-commit: make check failed. Fix the reported problems and commit again." >&2
+  exit 1
+fi
+after="$(tree_hash)" || after=""
+[ -n "$after" ] && [ "$after" = "$before" ] && printf '%s\n' "$after" > "$stamp.$$" && mv "$stamp.$$" "$stamp"
+exit 0
