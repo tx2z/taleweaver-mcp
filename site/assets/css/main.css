@@ -89,3 +89,12 @@ a:focus-visible {
   background: var(--bg);
   padding: 0.5rem 1rem;
 }
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
