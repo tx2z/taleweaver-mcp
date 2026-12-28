@@ -11,6 +11,7 @@
     "dm-guide.md"
   ],
   "dependencies": {
+    "@google-cloud/functions-framework": "5.0.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@taleweaver/core": "workspace:*",
     "express": "5.3.0",

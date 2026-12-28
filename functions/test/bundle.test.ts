@@ -155,6 +155,7 @@ describe("deploy bundle", () => {
     const text = readFileSync(join(outDir, "package.json"), "utf8");
     const manifest = DeployManifest.parse(JSON.parse(text));
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
+      "@google-cloud/functions-framework",
       "firebase-admin",
       "firebase-functions",
     ]);
@@ -263,7 +264,12 @@ describe("deploy bundle", () => {
   it("ships a lockfile whose packages are the ones the workspace lockfile resolved", () => {
     const workspace = lockedPackages(join(langRoot, "pnpm-lock.yaml"));
     const deployed = lockedPackages(join(outDir, "pnpm-lock.yaml"));
-    for (const name of ["firebase-admin", "firebase-functions", "google-auth-library"]) {
+    for (const name of [
+      "@google-cloud/functions-framework",
+      "firebase-admin",
+      "firebase-functions",
+      "google-auth-library",
+    ]) {
       const keys = versionOf(deployed, name);
       expect(keys.length).toBeGreaterThan(0);
       for (const key of keys) {
