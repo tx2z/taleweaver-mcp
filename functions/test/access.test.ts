@@ -68,6 +68,23 @@ describe("authentication", () => {
   });
 });
 
+describe("server icons", () => {
+  it("declares the icons on the public origin in the initialize result", async () => {
+    const response = await post({ authorization: "Bearer token-alice" });
+    const body: unknown = JSON.parse(await response.text());
+    expect(body).toMatchObject({
+      result: {
+        serverInfo: {
+          icons: [
+            { src: `${harness.baseUrl}/favicon.svg`, mimeType: "image/svg+xml" },
+            { src: `${harness.baseUrl}/icon-512.png`, mimeType: "image/png" },
+          ],
+        },
+      },
+    });
+  });
+});
+
 describe("origin", () => {
   it("rejects any request that carries an Origin, even with a valid token", async () => {
     const response = await post({
