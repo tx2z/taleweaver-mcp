@@ -66,6 +66,15 @@ function getApp(): Express {
 
 /** The HTTP function that serves the MCP endpoint, the OAuth endpoints and the REST API. */
 export const createMcpFunction = () =>
-  onRequest({ invoker: "public" }, (req, res) => {
-    getApp()(req, res);
-  });
+  onRequest(
+    {
+      invoker: "public",
+      ingressSettings: "ALLOW_ALL",
+      memory: "256MiB",
+      cpu: 1,
+      concurrency: 80,
+    },
+    (req, res) => {
+      getApp()(req, res);
+    },
+  );
