@@ -10,7 +10,14 @@ import { registerPuzzleTools } from "./tools/puzzles.js";
 import { registerRecapTools } from "./tools/recap.js";
 
 export function createMcpServer(ctx: ToolContext): McpServer {
-  const server = new McpServer({ name: "taleweaver", version: "0.1.0" });
+  const server = new McpServer({
+    name: "taleweaver",
+    version: "0.1.0",
+    icons: [
+      { src: `${ctx.publicBaseUrl}/favicon.svg`, mimeType: "image/svg+xml", sizes: ["any"] },
+      { src: `${ctx.publicBaseUrl}/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+    ],
+  });
   registerAskTools(server, ctx);
   registerCampaignTools(server, ctx);
   registerCharacterTools(server, ctx);
