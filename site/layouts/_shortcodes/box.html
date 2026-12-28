@@ -1,0 +1,4 @@
+{{- /* A framed content box; the first argument "half" lets two boxes share a row on wide screens. */ -}}
+<section class="box{{ if eq (.Get 0) "half" }} box-half{{ end }}">
+{{ .Inner | .Page.RenderString (dict "display" "block") }}
+</section>

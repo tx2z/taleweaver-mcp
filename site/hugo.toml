@@ -11,6 +11,7 @@ disableDefaultLanguageRedirect = true
   keepQuotes = true
 
 [params]
+  brand = "TaleWeaver"
   ownerName = "Jesús Pérez"
   description = "Play tabletop role-playing games with your friends in your AI chat. It tells the story, rolls the dice and runs the rules."
 

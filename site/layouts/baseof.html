@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="oklch(0.97 0.012 190)">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="oklch(0.14 0.02 185)">
   <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
   <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
+  <link rel="preload" href="/fonts/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   {{ with resources.Get "css/main.css" | minify | fingerprint }}
   <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
@@ -18,7 +19,7 @@
   <a class="skip-link" href="#main">{{ i18n "skipToContent" }}</a>
   <header>
     <nav aria-label="{{ i18n "mainNavigation" }}">
-      <a href="{{ site.Home.RelPermalink }}">{{ i18n "home" }}</a>
+      <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Params.brand }}</a>
       {{ if ne .Kind "404" }}{{ with .Translations }}
       <ul aria-label="{{ i18n "language" }}">
         {{ range . }}{{ if not .Params.stub }}<li><a href="{{ .RelPermalink }}" hreflang="{{ .Language.Lang }}" lang="{{ .Language.Lang }}">{{ .Language.Label }}</a></li>{{ end }}{{ end }}
