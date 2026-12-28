@@ -7,7 +7,8 @@ import { deployLockfile } from "./lockfile.mjs";
 import { listParamFiles } from "./params.mjs";
 
 const root = import.meta.dirname;
-const external = ["firebase-functions", "firebase-admin"];
+// Cloud Build fails a function with a pnpm-lock.yaml whose own dependencies lack the Functions Framework.
+const external = ["@google-cloud/functions-framework", "firebase-functions", "firebase-admin"];
 
 const langRoot = findLangRoot(root);
 const nodeMajor = readFileSync(join(langRoot, ".nvmrc"), "utf8").trim().split(".")[0];
@@ -45,7 +46,7 @@ writeFileSync(
 writeFileSync(join(outDir, ".npmrc"), "ignore-scripts=true\n");
 writeFileSync(join(outDir, "pnpm-workspace.yaml"), "ignoreScripts: true\n");
 
-// The workspace lockfile cut to the two deployed packages and everything they need: the deploy installs the versions pnpm
+// The workspace lockfile cut to the deployed packages and everything they need: the deploy installs the versions pnpm
 // resolved and audited (Cloud Run functions runs pnpm install when it finds a pnpm-lock.yaml).
 const workspaceLock = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
 writeFileSync(join(outDir, "pnpm-lock.yaml"), deployLockfile(workspaceLock, relative(langRoot, root) || ".", dependencies));

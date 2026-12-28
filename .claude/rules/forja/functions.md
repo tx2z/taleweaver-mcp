@@ -100,13 +100,15 @@ The check is `checkEmulatorEnv` in core (a function of the environment record, t
 ## Bundle and Firebase files
 
 `make build` runs `build.mjs`: esbuild bundles `src/index.ts` into `dist/functions/index.js` (ESM, target from `.nvmrc`,
-`firebase-functions` and `firebase-admin` external) and writes `dist/functions/package.json` with `type: module`, `main`,
+the packages of `external` left out) and writes `dist/functions/package.json` with `type: module`, `main`,
 `packageManager` (the lang root's, verbatim with its integrity), `engines.node` (the `.nvmrc` major, the only owner of the
-Node version), `engines.pnpm` (the version of that `packageManager`) and only those two packages at the exact versions of
-`package.json`, plus `dist/functions/pnpm-lock.yaml`: the workspace lockfile cut to those two packages and
+Node version), `engines.pnpm` (the version of that `packageManager`) and only `firebase-functions`, `firebase-admin` and
+`@google-cloud/functions-framework` at the exact versions of `package.json`, plus `dist/functions/pnpm-lock.yaml`: the workspace lockfile cut to those packages and
 everything they need, optional dependencies included (`lockfile.mjs`, from the text alone: no pnpm, cache or network), so the
 deploy installs the versions pnpm resolved and audited (Cloud Run functions runs `pnpm install` when it
-finds a `pnpm-lock.yaml`). The build throws when the workspace lockfile lacks a pinned version or a needed package, and when one of them
+finds a `pnpm-lock.yaml`). No code imports the Functions Framework, but with a `pnpm-lock.yaml` Cloud Build fails unless
+it is a direct dependency
+(https://github.com/GoogleCloudPlatform/buildpacks/blob/main/cmd/nodejs/functions_framework/lib/lib.go). The build throws when the workspace lockfile lacks a pinned version or a needed package, and when one of them
 is patched or local (`file:`), which the deploy install cannot reproduce. `dist/functions/.npmrc` (`ignore-scripts=true`) and `dist/functions/pnpm-workspace.yaml`
 (`ignoreScripts: true`) make the deploy install run no dependency install script; the buildpack reads a `.npmrc` in the
 function directory (https://cloud.google.com/docs/buildpacks/nodejs) and pnpm takes non-registry settings from
