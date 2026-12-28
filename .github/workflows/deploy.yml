@@ -62,7 +62,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: production
+    # No deployment environment (GitHub Free, private repository; approved 2026-12-28, docs/decisions.md D1): the
+    # Workload Identity provider admits only this workflow on a v* tag push, and the variables are repository-level.
     permissions:
       contents: read
       id-token: write
