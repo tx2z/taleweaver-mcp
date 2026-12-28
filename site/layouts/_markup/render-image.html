@@ -1,0 +1,11 @@
+{{- /* Markdown images from assets/: raster files become WebP at most 1000 px wide; SVG keeps its file and its width and height attributes. */ -}}
+{{- $r := resources.Get (strings.TrimPrefix "/" .Destination) -}}
+{{- if not $r -}}{{- errorf "image %q not found in assets/" .Destination -}}{{- end -}}
+{{- if eq $r.MediaType.SubType "svg" -}}
+{{- $w := index (index (findRESubmatch `width="(\d+)"` $r.Content 1) 0) 1 -}}
+{{- $h := index (index (findRESubmatch `height="(\d+)"` $r.Content 1) 0) 1 -}}
+<img src="{{ $r.RelPermalink }}" alt="{{ .Text }}" width="{{ $w }}" height="{{ $h }}" loading="lazy" decoding="async">
+{{- else -}}
+{{- $img := $r.Process "resize 1000x webp q82" -}}
+<img src="{{ $img.RelPermalink }}" alt="{{ .Text }}" width="{{ $img.Width }}" height="{{ $img.Height }}" loading="lazy" decoding="async">
+{{- end -}}

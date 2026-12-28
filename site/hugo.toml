@@ -7,12 +7,17 @@ enableRobotsTXT = true
 disableDefaultLanguageRedirect = true
 
 # Quotes stay on attributes so the built pages keep the exact markup the tests and Lighthouse read.
+# Fenced code renders as plain <pre><code>: the highlighter writes inline styles, which the CSP blocks.
+[markup.highlight]
+  codeFences = false
+
 [minify.tdewolff.html]
   keepQuotes = true
 
 [params]
   brand = "TaleWeaver"
   ownerName = "Jesús Pérez"
+  contactEmail = "tx2z@caosmental.com"
   description = "Play tabletop role-playing games with your friends in your AI chat. It tells the story, rolls the dice and runs the rules."
 
 [languages.en]

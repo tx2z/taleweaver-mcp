@@ -223,3 +223,27 @@ footer p {
   background: var(--bg);
   padding: 0.5rem 1rem;
 }
+
+pre {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: var(--code-bg);
+  overflow-x: auto;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+  white-space: pre-wrap;
+}
+
+.box img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1.25rem;
+}
+
+img[src$=".svg"] {
+  image-rendering: pixelated;
+}
