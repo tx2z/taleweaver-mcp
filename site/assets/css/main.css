@@ -1,21 +1,38 @@
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1a1a1a;
-  --muted: #4a4a4a;
-  --link: #0b4fb3;
-  --focus: #0b4fb3;
-  --rule: #767676;
+  --bg: oklch(0.97 0.012 190);
+  --card: oklch(0.995 0.005 190);
+  --fg: oklch(0.22 0.03 190);
+  --muted: oklch(0.42 0.03 190);
+  --link: oklch(0.45 0.1 185);
+  --gold: oklch(0.52 0.1 75);
+  --frame: oklch(0.22 0.03 190);
+  --code-bg: oklch(0.93 0.02 190);
+  --focus: oklch(0.45 0.1 185);
+  --pixel: 4px;
+  --font-pixel: "Press Start 2P", ui-monospace, monospace;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121212;
-    --fg: #ececec;
-    --muted: #b8b8b8;
-    --link: #8ab4ff;
-    --focus: #8ab4ff;
-    --rule: #8a8a8a;
+    --bg: oklch(0.14 0.02 185);
+    --card: oklch(0.17 0.02 187);
+    --fg: oklch(0.88 0.02 190);
+    --muted: oklch(0.7 0.03 188);
+    --link: oklch(0.76 0.11 185);
+    --gold: oklch(0.72 0.1 80);
+    --frame: oklch(0.5 0.07 188);
+    --code-bg: oklch(0.22 0.02 187);
+    --focus: oklch(0.76 0.11 185);
   }
 }
 
@@ -27,55 +44,167 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 1.0625rem/1.65 var(--font-body);
 }
 
 header,
 main,
 footer {
-  max-width: 44rem;
+  max-width: 60rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.25rem;
 }
 
-header,
-footer {
-  border-color: var(--rule);
-  border-style: solid;
-  border-width: 0;
-}
-
-header {
-  border-bottom-width: 1px;
-}
-
-footer {
-  border-top-width: 1px;
-  color: var(--muted);
-}
-
-nav,
-nav ul {
+header nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+nav ul {
+  display: flex;
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.brand {
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+nav ul a {
+  font-family: var(--font-pixel);
+  font-size: 0.75rem;
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 2.5rem;
+  padding-top: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+main > * {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
 h1 {
-  font-size: 2rem;
-  line-height: 1.2;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  line-height: 1.4;
+}
+
+main > h1 + p {
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(0.875rem, 2.4vw, 1.125rem);
+  line-height: 1.6;
 }
 
 a {
   color: var(--link);
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+.box {
+  margin: var(--pixel);
+  padding: 1.5rem;
+  background: var(--card);
+  box-shadow:
+    0 calc(-1 * var(--pixel)) 0 0 var(--frame),
+    0 var(--pixel) 0 0 var(--frame),
+    calc(-1 * var(--pixel)) 0 0 0 var(--frame),
+    var(--pixel) 0 0 0 var(--frame);
+}
+
+.box > :last-child {
+  margin-bottom: 0;
+}
+
+main > .box-half {
+  flex: 1 1 18rem;
+}
+
+.box ol {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.box ol li {
+  position: relative;
+  min-height: 2.5rem;
+  padding: 0.4rem 0 0 3.5rem;
+  counter-increment: step;
+}
+
+.box ol li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  color: var(--bg);
+  background: var(--gold);
+}
+
+code {
+  padding: 0.1em 0.35em;
+  font: 0.95em ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--code-bg);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.box ol code {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+footer {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+footer p {
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: var(--pixel) solid var(--frame);
 }
 
 .skip-link {
@@ -86,6 +215,64 @@ a:focus-visible {
 .skip-link:focus {
   left: 1rem;
   top: 1rem;
+  z-index: 1;
   background: var(--bg);
   padding: 0.5rem 1rem;
+}
+
+pre {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: var(--code-bg);
+  overflow-x: auto;
+}
+
+pre code {
+  padding: 0;
+  background: none;
+  white-space: pre-wrap;
+}
+
+.box img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1.25rem;
+}
+
+img[src$=".svg"] {
+  image-rendering: pixelated;
+}
+
+.prompt {
+  margin-bottom: 1.25rem;
+}
+
+.prompt pre {
+  margin-bottom: 0.75rem;
+}
+
+.copy {
+  padding: 0.6rem 1rem;
+  border: 0;
+  font: 0.75rem var(--font-pixel);
+  color: var(--bg);
+  background: var(--gold);
+  cursor: pointer;
+}
+
+.manual summary {
+  color: var(--link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.manual[open] summary {
+  margin-bottom: 1.25rem;
+}
+
+.box-half img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: left top;
 }

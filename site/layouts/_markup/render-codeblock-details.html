@@ -1,0 +1,5 @@
+{{- /* A ```details {summary="..."} block: its Markdown body inside a closed disclosure. */ -}}
+<details class="manual">
+<summary>{{ .Attributes.summary }}</summary>
+{{ .Inner | .Page.RenderString (dict "display" "block") }}
+</details>

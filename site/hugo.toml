@@ -1,5 +1,5 @@
 baseURL = "https://taleweaver-ai-rpg.web.app/"
-title = "[TODO: site title]"
+title = "TaleWeaver: tabletop RPGs with your AI as game master"
 defaultContentLanguage = "en"
 defaultContentLanguageInSubdir = false
 disableKinds = ["taxonomy", "term", "RSS"]
@@ -7,12 +7,18 @@ enableRobotsTXT = true
 disableDefaultLanguageRedirect = true
 
 # Quotes stay on attributes so the built pages keep the exact markup the tests and Lighthouse read.
+# The highlighter writes CSS classes instead of inline styles, which the CSP blocks; the site styles no token classes.
+[markup.highlight]
+  noClasses = false
+
 [minify.tdewolff.html]
   keepQuotes = true
 
 [params]
-  ownerName = "[TODO: owner name]"
-  description = "[TODO: site description]"
+  brand = "TaleWeaver"
+  ownerName = "Jesús Pérez"
+  contactEmail = "tx2z@caosmental.com"
+  description = "Play tabletop role-playing games with your friends in your AI chat. It tells the story, rolls the dice and runs the rules."
 
 [languages.en]
   label = "en"
@@ -23,3 +29,6 @@ disableDefaultLanguageRedirect = true
   label = "es"
   locale = "es"
   weight = 2
+  title = "TaleWeaver: partidas de rol con tu IA como máster"
+  [languages.es.params]
+    description = "Juega partidas de rol de mesa con tus amigos en el chat de tu IA. Ella narra la historia, tira los dados y lleva las reglas."
