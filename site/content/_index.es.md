@@ -8,26 +8,44 @@ Tu próxima aventura empieza en el chat de tu IA. Con TaleWeaver, tu IA narra la
 {{< box >}}
 ## Cómo empezar
 
+Pega esto en el chat de tu IA (Claude u otro compatible). Te guiará para añadir TaleWeaver y empezar tu primera partida.
+
+```prompt
+Ayúdame a añadir TaleWeaver a esta app de chat. TaleWeaver es un conector personalizado (un servidor MCP remoto) en https://taleweaver-mcp.web.app/mcp. Dime paso a paso, para la app que estoy usando, dónde se añade un conector personalizado y qué hay que rellenar. Se inicia sesión con Google. Cuando esté conectado, comprueba que ves las herramientas de TaleWeaver y ayúdame a empezar una partida nueva.
+```
+
+```details {summary="Ver las instrucciones manuales"}
 1. En Claude (u otro chat de IA compatible), añade un conector personalizado con esta dirección: `https://taleweaver-mcp.web.app/mcp`
 2. Inicia sesión con tu cuenta de Google.
 3. Escribe: "Quiero empezar una partida nueva".
-
-¿No sabes dónde se añade un conector? Pega esto en el chat de tu IA y te guiará:
-
-```text
-Ayúdame a añadir TaleWeaver a esta app de chat. TaleWeaver es un conector personalizado (un servidor MCP remoto) en https://taleweaver-mcp.web.app/mcp. Dime paso a paso, para la app que estoy usando, dónde se añade un conector personalizado y qué hay que rellenar. Se inicia sesión con Google. Cuando esté conectado, comprueba que ves las herramientas de TaleWeaver y ayúdame a empezar una partida nueva.
 ```
 {{< /box >}}
 
-{{< box half >}}
-## Jugar con amigos
+{{< box >}}
+## Cómo funciona
 
-![La mesa de juego: el grupo en el mapa de la aldea de Millbrook, con sus fichas y los últimos avisos](/images/play-map.png)
+Se juega directamente en el chat de tu IA. Tu IA describe la escena y da voz a los personajes, pregunta a cada jugador qué hace y tira los dados. No hace falta nada más: un grupo puede jugar alrededor de un solo móvil u ordenador.
 
-Invita a tus amigos con un enlace. Cada uno ve su ficha, sus tiradas y la escena desde el móvil o el ordenador, sin instalar nada.
+Si quieres más, hay dos extras. Los dos son opcionales.
 {{< /box >}}
 
 {{< box half >}}
+## Una pantalla para la mesa
+
+![La mesa de juego: el grupo en el mapa de la aldea de Millbrook, con sus fichas y los últimos avisos](/images/play-map.png)
+
+Abre la mesa de juego en una tele o un portátil. Todo el grupo ve el mapa, la escena, los personajes de todos y cada tirada en el momento.
+{{< /box >}}
+
+{{< box half >}}
+## Tu ficha en tu móvil
+
+![La ficha de un jugador en el móvil: Lyra, pícara elfa de nivel 1, con sus puntos de golpe, clase de armadura, modificadores y ataques](/images/play-phone.png)
+
+Cada jugador se une con un enlace que le envía el dueño de la partida y sigue su ficha y sus tiradas en su móvil, sin instalar nada.
+{{< /box >}}
+
+{{< box >}}
 ## ¿Nunca has jugado a rol?
 
 ![Una tirada en la mesa de juego: 17 más 4 de Fuerza más 2 de competencia suman 23, un éxito](/images/play-roll.png)

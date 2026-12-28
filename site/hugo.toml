@@ -7,9 +7,9 @@ enableRobotsTXT = true
 disableDefaultLanguageRedirect = true
 
 # Quotes stay on attributes so the built pages keep the exact markup the tests and Lighthouse read.
-# Fenced code renders as plain <pre><code>: the highlighter writes inline styles, which the CSP blocks.
+# The highlighter writes CSS classes instead of inline styles, which the CSP blocks; the site styles no token classes.
 [markup.highlight]
-  codeFences = false
+  noClasses = false
 
 [minify.tdewolff.html]
   keepQuotes = true

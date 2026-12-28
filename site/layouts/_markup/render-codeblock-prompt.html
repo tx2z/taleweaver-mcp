@@ -1,0 +1,7 @@
+{{- /* A ```prompt block: the text in a code box with a button that copies it (assets/js/copy.js). */ -}}
+{{- .Page.Store.Set "copyScript" true -}}
+{{- $id := printf "prompt-%d" .Ordinal -}}
+<div class="prompt">
+<pre><code id="{{ $id }}">{{ .Inner }}</code></pre>
+<button type="button" class="copy" data-copy="{{ $id }}" data-copied="{{ i18n "copied" }}" aria-live="polite">{{ i18n "copy" }}</button>
+</div>
