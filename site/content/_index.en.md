@@ -1,6 +1,22 @@
 ---
-title: "[TODO: home title]"
-description: "[TODO: home description]"
+title: "Your AI is the game master"
+description: "Play tabletop role-playing games with your friends, with your AI narrating the adventure."
 ---
 
-[TODO: write the home page content]
+Your next adventure starts in your AI chat. With TaleWeaver, your AI tells the story, brings the characters to life, rolls the dice and applies the rules for you. You just decide what your character does.
+
+## How to start
+
+1. In Claude (or another compatible AI chat), add a custom connector with this address: `https://taleweaver-mcp.web.app/mcp`
+2. Sign in with your Google account.
+3. Write: "I want to start a new game."
+
+## Play with friends
+
+Invite your friends with a link. Each of them sees their character sheet, their rolls and the scene from their phone or computer, with nothing to install.
+
+## Never played an RPG?
+
+No problem. Tutorial mode explains each rule the first time it comes up.
+
+The rules are based on the System Reference Document 5.2.1 by Wizards of the Coast, licensed under CC-BY-4.0.
