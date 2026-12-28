@@ -5,4 +5,4 @@
   `.github/workflows/deploy.yml` of this repository (`repository_id`, `repository_owner_id`) on a `push` of a
   `refs/tags/v*` ref; `WORKLOAD_IDENTITY_PROVIDER` and `DEPLOY_SERVICE_ACCOUNT` are repository variables. Restore the
   forja setup (environment, tag rule, reviewer, `environment` in the provider condition) when the repository becomes
-  public or moves to a paid plan. Owner: `.github/workflows/deploy.yml`.
+  public; a paid plan alone brings back the environment and the tag rule, not the required reviewer. Owner: `.github/workflows/deploy.yml`.
