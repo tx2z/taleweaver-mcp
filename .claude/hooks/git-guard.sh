@@ -17,7 +17,7 @@
 #   - gh pr merge, release create|delete|edit|upload, repo create|edit|delete|rename|archive|sync, workflow
 #     run|enable|disable, extension install|upgrade, secret, variable, alias, api with a non-GET method or a body option
 #   - operator-only commands, also behind npx|npm exec|npm x|pnpm exec|pnpm dlx|bun x|bunx|yarn|corepack|env|sudo|timeout|
-#     nice|xargs style wrappers and inside the command string of npx|npm exec|pnpm exec -c, env -S and sh -c: make with a
+#     nice|xargs|direnv exec style wrappers and inside the command string of npx|npm exec|pnpm exec -c, env -S and sh -c: make with a
 #     deploy target, make with VAR=value arguments other than FILTER=, ARGS= and SIM=, wrangler deploy|secret, every
 #     firebase|firebase-tools subcommand except those of FIREBASE_ALLOWED (an allowlist), gcloud commands of GCLOUD_BLOCKED
 #     (tokens, keys, secrets), any command naming a cloud credential store (CREDENTIAL_STORES, best effort), op
@@ -25,6 +25,7 @@
 #     insta --accept|--review|--force-update-snapshots), INSTA_UPDATE=always|new|unseen and INSTA_FORCE_PASS= in a command's
 #     environment; the values of the wrappers' options are skipped, and node running firebase-tools' firebase.js counts as
 #     firebase
+# A perl time limit (perl -e '<script containing "exec @ARGV">' <seconds>) is dropped: the command behind it is checked as if it stood alone.
 # Long options are matched by unique prefix, as git itself accepts them. Heredoc bodies are not scanned; # comments
 # are skipped. Substitutions $(...) and backticks are checked as commands of their own.
 # The repository a git command acts on is resolved from git -C <dir>, a preceding "cd <dir>" segment, the hook's
@@ -32,7 +33,7 @@
 # by later segments.
 # Accepted limits: scripts and Make targets (including $(MAKE) inside them), interpreter -c/-e strings for the
 # operator-only commands (git/gh inside them are still blocked), shell aliases/functions defined in earlier
-# calls, earlier export GIT_*, non-git tools writing .git/.
+# calls, earlier export GIT_*, non-git tools writing .git/, other spellings of the perl time limit.
 PROG="$(cat <<'PY'
 import json, os, re, subprocess, sys
 
@@ -455,6 +456,7 @@ WRAPPER_VALUES = {"pnpm": ("-C", "--dir", "--filter", "-F"),
 CALL_OPTIONS = ("-c", "--call")
 SHELL_MODE_OPTIONS = ("-c", "--shell-mode")
 SHELL_COMMAND_FLAG = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")
+PERL_SCRIPT_FLAG = re.compile(r"^-[A-Za-z]*e$")
 DURATION = re.compile(r"^\d+(\.\d+)?[smhd]?$")
 FIREBASE_ALLOWED = {"emulators:start", "login:list", "target:apply", "help"}
 FIREBASE_JS = re.compile(r"(^|/)firebase-tools/lib/bin/firebase\.js$")
@@ -538,6 +540,14 @@ def split_string(words):
     return None
 
 
+def time_limit(words):
+    """Return how many words at the front of words are perl -e '<script containing "exec @ARGV">' <seconds>, else 0. The seconds count
+    only when the script shifts them off its arguments."""
+    if len(words) < 3 or os.path.basename(words[0]) != "perl" or not PERL_SCRIPT_FLAG.match(words[1]) or "exec @ARGV" not in words[2]:
+        return 0
+    return 4 if "shift" in words[2] else 3
+
+
 def unwrap(words, env, st):
     """Strip the wrappers and their options from the front of words; return (words, env, message) where message is the
     block message of a command string met on the way (-c, env -S) or None."""
@@ -548,6 +558,11 @@ def unwrap(words, env, st):
         name, eq, value = word.partition("=")
         if ASSIGN.match(word):
             env.append(word)
+        elif base == "direnv" and words[1:2] == ["exec"]:
+            words = words[2:]
+        elif time_limit(words):
+            words = words[time_limit(words):]
+            continue
         elif base in PREFIXES:
             wrapper = base if base in WRAPPER_VALUES or base in SHELLS else wrapper
         elif wrapper == "yarn" and word == "workspace":
@@ -596,6 +611,8 @@ def check_segment(tokens, st, raw):
             if is_git(value):
                 st["gitvars"].add(name)
             i += 1
+        elif time_limit(tokens[i:]):
+            tokens = tokens[:i] + tokens[i + time_limit(tokens[i:]):]
         elif t in KEYWORDS:
             i += 1
         elif t == "function":
@@ -627,6 +644,8 @@ def check_segment(tokens, st, raw):
         return check_gh(rest)
     var = re.match(r"\$\{?(\w+)", command)
     if command.endswith("$(git)") or var and var.group(1) in st["gitvars"]:
+        return INDIRECT
+    if name == "direnv" and words and is_git(words[0]):
         return INDIRECT
     if name in WRAPPERS and not (name == "command" and ("-v" in rest or "-V" in rest)):
         if any(is_git(t) or name in STRING_WRAPPERS and GIT_WORD.search(t) for t in rest):

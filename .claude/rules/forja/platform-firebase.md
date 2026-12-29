@@ -11,7 +11,9 @@ and https://github.com/firebase/firebase-tools (README, "Using multiple accounts
 
 - The repository top level has a tracked `.envrc` (direnv) with `export CLOUDSDK_CONFIG="$PWD/.gcloud"`: gcloud and its
   Application Default Credentials are scoped to this repository, and `.gcloud/` is gitignored. Run `direnv allow` once.
-  `.envrc` holds no secret.
+  `.envrc` holds no secret. A shell that direnv does not manage, such as a Claude Code session, can keep the `CLOUDSDK_CONFIG` of
+  another project although `.envrc` is allowed: there the operator runs `make whoami` and `make deploy` as
+  `direnv exec <top level> make -C <kit directory> <target>`.
 - The Firebase CLI does not read `CLOUDSDK_CONFIG`; it keeps its own logins. Authorise each account once with
   `firebase login:add`, then bind one to the project directory by running `firebase login:use <email>` inside it. The
   binding lives in the CLI's user config, not in the repository, so it is the first setup step of every clone.

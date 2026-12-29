@@ -143,7 +143,8 @@ guard-direnv:
 	@[ "$${GITHUB_ACTIONS:-}" = true ] || { $(PROJECT_TOP); \
 	  [ -f "$$d/.forja.json" ] || { echo "no .forja.json found above $(ROOT): this is not a composed project" >&2; exit 1; }; \
 	  [ -n "$${CLOUDSDK_CONFIG:-}" ] && [ "$$(cd "$$(dirname "$$CLOUDSDK_CONFIG")" 2>/dev/null && pwd -P)/$$(basename "$$CLOUDSDK_CONFIG")" = "$$d/.gcloud" ] \
-	  || { echo "CLOUDSDK_CONFIG is not this project's .gcloud: run direnv allow" >&2; exit 1; }; }
+	  || { echo "CLOUDSDK_CONFIG is not this project's .gcloud: run direnv allow. If .envrc is already allowed, this shell did not load it; run:" >&2; \
+	       echo "  direnv exec \"$$d\" make -C \"$(ROOT)\" deploy" >&2; exit 1; }; }
 
 # Fails with the install command unless `java` on PATH is JDK FIREBASE_JDK_MIN or newer. A kit whose emulators run on the JVM adds it as a
 # prerequisite of every target that starts them; a Hosting-only kit never needs it.
