@@ -172,7 +172,16 @@ describe("map", () => {
     const placed = await mapOk([{ type: "place_character", character: "pip", x: 6, y: 19 }]);
     expect(placed.text).toContain("Pip (t3) placed at 6,19");
     const again = await map([{ type: "place_character", character: "Pip" }]);
-    expect(again.text).toContain("Pip is already on the map");
+    expect(again.text).toContain(
+      "Pip is already on the map: give x and y to relocate, or use move.",
+    );
+    const relocated = await mapOk([{ type: "place_character", character: "Pip", x: 5, y: 19 }]);
+    expect(relocated.text).toContain("Pip (t3) placed at 5,19");
+    const before = await mapDoc();
+    const wall = await map([{ type: "place_character", character: "Pip", x: 0, y: 0 }]);
+    expect(wall.isError).toBe(true);
+    expect(wall.text).toContain("0,0 is a wall or empty");
+    expect(await mapDoc()).toEqual(before);
     expect((await map([{ type: "place_creature", creature: "crystal-spiders" }])).isError).toBe(
       true,
     );

@@ -109,6 +109,11 @@ function stepsFrom(map: GameMap, cell: Cell): Cell[] {
   });
 }
 
+const withTokenAt = (state: MapState, token: MapToken, to: Cell): MapState => ({
+  ...state,
+  tokens: state.tokens.map((item) => (item.id === token.id ? { ...item, ...to } : item)),
+});
+
 /** Zones that contain any of the cells and are not revealed yet are added to the revealed list. */
 function withRevealed(
   map: GameMap,
@@ -165,6 +170,15 @@ export function creatureSpawnCell(
   );
 }
 
+/** Why a token cannot stand on this cell: outside the map, not walkable or occupied. */
+function cellProblem(map: GameMap, state: MapState, { x, y }: Cell): string | undefined {
+  if (!inBounds(map, x, y))
+    return `${at(x, y)} is outside the map (${String(map.width)}x${String(map.height)}).`;
+  if (!isWalkable(map, x, y)) return `${at(x, y)} is a wall or empty: choose a floor cell.`;
+  const occupant = tokenAt(state, x, y);
+  return occupant === undefined ? undefined : `${at(x, y)} is occupied by ${occupant.label}.`;
+}
+
 export interface NewToken {
   kind: MapToken["kind"];
   label: string;
@@ -190,11 +204,8 @@ export function placeToken(map: GameMap, state: MapState, input: NewToken): MapA
   );
   if (number === undefined)
     return fail(`The map holds at most ${String(MAX_TOKENS)} tokens: remove some first.`);
-  if (!inBounds(map, x, y))
-    return fail(`${at(x, y)} is outside the map (${String(map.width)}x${String(map.height)}).`);
-  if (!isWalkable(map, x, y)) return fail(`${at(x, y)} is a wall or empty: choose a floor cell.`);
-  const occupant = tokenAt(state, x, y);
-  if (occupant !== undefined) return fail(`${at(x, y)} is occupied by ${occupant.label}.`);
+  const problem = cellProblem(map, state, { x, y });
+  if (problem !== undefined) return fail(problem);
 
   const id = `t${String(number)}`;
   const token: MapToken = {
@@ -221,6 +232,27 @@ export function placeToken(map: GameMap, state: MapState, input: NewToken): MapA
   );
   const text = `${label} (${id}) placed at ${at(x, y)}${revealedText(revealed)}`;
   return ok({ state: next, text, feed: isShown(map, next, x, y) ? text : undefined, revealed });
+}
+
+/** Puts a character's token on another free walkable cell, with no path or speed check. The zone of the cell is revealed. */
+export function relocateCharacter(
+  map: GameMap,
+  state: MapState,
+  token: MapToken,
+  to: Cell,
+): MapActionResult {
+  if (token.x === to.x && token.y === to.y)
+    return fail(`${token.label} is already at ${at(to.x, to.y)}.`);
+  const problem = cellProblem(map, state, to);
+  if (problem !== undefined) return fail(problem);
+  const { state: next, revealed } = withRevealed(map, withTokenAt(state, token, to), [to]);
+  const text = `${token.label} (${token.id}) placed at ${at(to.x, to.y)}${revealedText(revealed)}`;
+  return ok({
+    state: next,
+    text,
+    feed: isShown(map, next, to.x, to.y) ? text : undefined,
+    revealed,
+  });
 }
 
 /** A fresh map state: the party on the `party` spawns and every zone of a party spawn revealed. */
@@ -308,16 +340,10 @@ export function moveToken(
   to: Cell,
   { speed, dash, prone, spent }: MoveOptions,
 ): MapActionResult {
-  if (!inBounds(map, to.x, to.y)) {
-    return fail(
-      `${at(to.x, to.y)} is outside the map (${String(map.width)}x${String(map.height)}).`,
-    );
-  }
-  if (!isWalkable(map, to.x, to.y))
-    return fail(`${at(to.x, to.y)} is a wall or empty: choose a floor cell.`);
-  const occupant = tokenAt(state, to.x, to.y);
-  if (occupant?.id === token.id) return fail(`${token.label} is already at ${at(to.x, to.y)}.`);
-  if (occupant !== undefined) return fail(`${at(to.x, to.y)} is occupied by ${occupant.label}.`);
+  if (token.x === to.x && token.y === to.y)
+    return fail(`${token.label} is already at ${at(to.x, to.y)}.`);
+  const problem = cellProblem(map, state, to);
+  if (problem !== undefined) return fail(problem);
   const path = findPath(map, token, to, (x, y) => {
     const other = tokenAt(state, x, y);
     return other !== undefined && areHostile(token, other);
@@ -337,13 +363,9 @@ export function moveToken(
       `${token.label} needs ${distance(cost)} to reach ${at(to.x, to.y)} but can move ${distance(Math.max(0, allowed))}${dash ? " with a dash" : ""}${spent > 0 ? ` (${distance(spent)} already used in this call)` : ""}.${hint}`,
     );
   }
-  const moved = {
-    ...state,
-    tokens: state.tokens.map((item) => (item.id === token.id ? { ...item, ...to } : item)),
-  };
   const { state: next, revealed } = withRevealed(
     map,
-    moved,
+    withTokenAt(state, token, to),
     token.kind === "character" ? path : [],
   );
   const notes = [dash ? "dash" : "", prone ? "crawling" : ""]
