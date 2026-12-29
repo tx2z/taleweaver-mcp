@@ -6,3 +6,9 @@
   `refs/tags/v*` ref; `WORKLOAD_IDENTITY_PROVIDER` and `DEPLOY_SERVICE_ACCOUNT` are repository variables. Restore the
   forja setup (environment, tag rule, reviewer, `environment` in the provider condition) when the repository becomes
   public; a paid plan alone brings back the environment and the tag rule, not the required reviewer. Owner: `.github/workflows/deploy.yml`.
+- D2, 2026-12-29: the code is licensed under MIT and the content (`packs/`, `rules/`, `dm-guide.md`) under CC-BY-4.0.
+  Owner: `README.md` (License).
+- D3, 2026-12-29: donations go through Ko-fi, linked from the site footer, the README and the GitHub Sponsor button; never
+  from the companion web or the MCP responses, so a game is not interrupted. Owner: `site/hugo.toml` (`donateUrl`).
+- D4, 2026-12-29: the repository goes public with its current git history instead of a new single-commit repository; the
+  personal details left in old commits are few and accepted. Owner: this log.

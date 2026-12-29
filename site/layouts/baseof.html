@@ -31,7 +31,7 @@
     {{ block "main" . }}{{ end }}
   </main>
   <footer>
-    <p>{{ site.Params.ownerName }}</p>
+    <p>{{ site.Params.ownerName }} · <a href="{{ site.Params.donateUrl }}">{{ i18n "donate" }}</a></p>
   </footer>
   {{ if .Store.Get "copyScript" }}{{ with resources.Get "js/copy.js" | minify | fingerprint }}
   <script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>

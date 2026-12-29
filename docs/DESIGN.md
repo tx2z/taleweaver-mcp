@@ -4,7 +4,7 @@ Fecha: 2026-12-13. Estado: borrador para revisión.
 
 ## 1. Objetivo
 
-Jugar partidas de rol estilo D&D con mis hijos (9-12 años, grandes lectores) usando una IA como dungeon master. Yo juego con ellos como un jugador más; no tengo experiencia como DM.
+Jugar partidas de rol estilo D&D en familia (niños de 9-12 años y un adulto) usando una IA como dungeon master. Yo juego con ellos como un jugador más; no tengo experiencia como DM.
 
 Respecto a jugar en un chat suelto, quiero:
 
@@ -240,7 +240,7 @@ El servidor elimina `answers` y las pistas no reveladas de cualquier respuesta d
 - Mapas de Aethermoor: los de mazmorra usan solo `tiny-dungeon` (suelo 0 con variantes 12 y 24, suelo de arena 48 y 49, muro 40, pilar 18, estantería 63, mesa 72, barril 66, yunque 74, cofre 89, runa 101, estandarte 29; lagos y estanques son celdas sin suelo ni muro, se pintan en negro y no se pueden pisar). `aethermoor-world`, `whispering-woods` y `millbrook` son exteriores y usan `tiny-town` (firstgid 1: hierba, árboles, caminos, casas, vallas, pozo, muros de piedra), `tiny-farm` (firstgid 133: cultivos, granero, pesebres, animales) y de `tiny-battle` (firstgid 265) solo el agua (estanque 18 a 20, 36 a 38 y 54 a 56, costa 73, río 57) y el árbol 94. En esos mapas el suelo es hierba o tierra, y los árboles, el agua, las casas y las vallas van en `walls` (bloquean); los cultivos, las puertas y los animales van en `decor`. Ningún pack de Tiny trae cerdos: el corral de Millbrook lleva comedero y heno, y el paddock, oveja, vaca y gallinas.
 - Nombres en otros idiomas: el frontmatter de cualquier entidad (también `pack.md`) puede llevar `names: { es: "Aldea de Millbrook" }` (opcional; claves con el formato de `language`, valores no vacíos) y `name` queda como nombre por defecto. `localizedName(entidad, idioma)` de `core` devuelve el nombre en el idioma (si no, en su idioma base, si no, `name`); `zone.names` de un mapa sigue la misma regla. Los nombres de los objetos del SRD en español están en `itemNamesEs` (`core/src/srd/item-names.ts`, por id de objeto) y `itemName(id, idioma, nombreEnInglés)` los devuelve; un test comprueba que todo id del SRD tiene nombre en español. Aethermoor trae nombres en español para sus lugares, `pack.md` y las zonas de todos sus mapas.
 
-**Primer pack: Aethermoor**, convertido desde la app iOS anterior (`~/dev/taleweaver`, archivada). Sus clases originales quedan solo como referencia en `packs/aethermoor/legacy/classes.md`; el pack usa las clases del SRD (sección 8). Aethermoor no traía acertijos: hay que escribir al menos dos para la fase 1. La conversión dejó anotadas incoherencias del original (lugares citados que no existen, NPCs sin escenas, "Crystal Peaks" frente a "Dragon's Rest Mountains"); se corrigen en la fase 1, junto con la adaptación del pack al SRD.
+**Primer pack: Aethermoor**, convertido desde la app iOS anterior (archivada). Sus clases originales quedan solo como referencia en `packs/aethermoor/legacy/classes.md`; el pack usa las clases del SRD (sección 8). Aethermoor no traía acertijos: hay que escribir al menos dos para la fase 1. La conversión dejó anotadas incoherencias del original (lugares citados que no existen, NPCs sin escenas, "Crystal Peaks" frente a "Dragon's Rest Mountains"); se corrigen en la fase 1, junto con la adaptación del pack al SRD.
 
 ## 7. Modelo de datos (Firestore)
 
