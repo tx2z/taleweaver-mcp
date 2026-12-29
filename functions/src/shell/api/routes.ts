@@ -2,6 +2,7 @@ import {
   chooseCharacterBodySchema,
   idPattern,
   joinBodySchema,
+  readingPaceBodySchema,
   type CampaignRecord,
 } from "@taleweaver/core";
 import { randomBytes } from "node:crypto";
@@ -119,6 +120,18 @@ export function apiRouter(deps: ApiDeps): Router {
     res.status(204).end();
   };
 
+  const setReadingPace: SessionHandler = async (session, req, res) => {
+    const campaign = await ownedCampaign(session, req, res);
+    if (campaign === undefined) return;
+    const body = readingPaceBodySchema.safeParse(req.body);
+    if (!body.success) {
+      fail(res, 400, "invalid_request", "Send the pace: slow, normal or fast.");
+      return;
+    }
+    await deps.store.setReadingPace(campaign.id, body.data.pace);
+    res.status(204).end();
+  };
+
   const join: SessionHandler = async (session, req, res) => {
     const body = joinBodySchema.safeParse(req.body);
     if (!body.success) {
@@ -196,6 +209,7 @@ export function apiRouter(deps: ApiDeps): Router {
   router.use(requireWebOrigin, express.json({ limit: MAX_BODY }));
   router.post("/campaigns/:campaignId/invite", asSession("owner", createInvite));
   router.delete("/campaigns/:campaignId/invite", asSession("owner", revokeInvite));
+  router.put("/campaigns/:campaignId/reading-pace", asSession("owner", setReadingPace));
   router.post("/join", asSession("player", join));
   router.post("/campaigns/:campaignId/character", asSession("player", chooseCharacter));
   router.use((_req, res) => {

@@ -116,6 +116,7 @@ export {
   type MapState,
   type MapToken,
   type PlayerDoc,
+  type ReadingPace,
   type RecapDoc,
 } from "./documents.js";
 export {
@@ -124,5 +125,6 @@ export {
   inviteCreatedSchema,
   joinBodySchema,
   joinedSchema,
+  readingPaceBodySchema,
   type InviteCreated,
 } from "./api.js";

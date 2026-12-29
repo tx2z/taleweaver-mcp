@@ -17,6 +17,7 @@ import {
   type InviteDoc,
   type MapDoc,
   type PuzzleState,
+  type ReadingPace,
   type RecapDoc,
 } from "@taleweaver/core";
 import type { CollectionReference, Firestore } from "firebase-admin/firestore";
@@ -164,6 +165,10 @@ export class Store {
   /** Sets the campaign's `tutorial` flag. */
   async setTutorial(campaignId: string, tutorial: boolean): Promise<void> {
     await this.campaigns.doc(campaignId).update({ tutorial });
+  }
+
+  async setReadingPace(campaignId: string, readingPace: ReadingPace): Promise<void> {
+    await this.campaigns.doc(campaignId).update({ readingPace });
   }
 
   /** Stores the campaign and its `campaign` event in one batch. */
