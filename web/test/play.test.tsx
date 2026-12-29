@@ -31,6 +31,7 @@ const campaign: CampaignRecord = {
   createdAt: "2026-12-01T10:00:00.000Z",
   currentScene: "The group rests at the mill.",
   recapCount: 1,
+  readingPace: "normal",
 };
 
 const player: User = { uid: "p1", displayName: null, anonymous: true };
@@ -78,6 +79,10 @@ beforeEach(() => {
     onData([]);
     return () => undefined;
   });
+  vi.mocked(data.watchMap).mockImplementation((_id, onData) => {
+    onData(undefined);
+    return () => undefined;
+  });
 });
 
 afterEach(() => {
@@ -92,9 +97,7 @@ it("asks a player without a character to pick one and sends the choice", async (
   expect(
     screen.getByRole("region", { name: "Choose your character" }),
   ).toBeInTheDocument();
-  expect(
-    screen.queryByText("The group rests at the mill."),
-  ).not.toBeInTheDocument();
+  expect(screen.getByText("The group rests at the mill.")).not.toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Play Lyra" }));
   expect(data.chooseCharacter).toHaveBeenCalledWith("c1", "k2");
 });

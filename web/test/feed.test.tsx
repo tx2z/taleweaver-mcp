@@ -86,7 +86,7 @@ it("shows one highlighted event with its breakdown and four summaries", () => {
   render(<EventFeed campaignId="c1" />);
   expect(data.watchEvents).toHaveBeenCalledWith(
     "c1",
-    5,
+    20,
     expect.any(Function),
     expect.any(Function),
   );

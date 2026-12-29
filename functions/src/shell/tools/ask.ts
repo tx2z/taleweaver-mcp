@@ -20,7 +20,7 @@ export function registerAskTools(server: McpServer, ctx: ToolContext): void {
     name: "ask",
     title: "Show a decision on the table screen",
     description:
-      "Show a decision on the table screen: the named player's question and its options. Write it in the campaign language. Call it only when you offer options, then end your message.",
+      "Show a decision on the table screen: the named player's question and its options. Write it in the campaign language. Call it only when you offer options, before your final message: the screen holds it back while the narration is read aloud.",
     input: {
       campaign_id: campaignIdField,
       character: characterField,
@@ -69,7 +69,7 @@ export function registerAskTools(server: McpServer, ctx: ToolContext): void {
           options: args.options,
         },
       });
-      return "Shown.";
+      return "Sent. Next: write the whole narration as your final message, ending with this question and its options.";
     },
   });
 }

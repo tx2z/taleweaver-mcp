@@ -94,6 +94,7 @@ export function registerCampaignTools(server: McpServer, ctx: ToolContext): void
         currentScene: "",
         recapCount: 0,
         tutorial: true,
+        readingPace: "normal",
       });
       return `Campaign ${gameData(campaign.name)} created (id ${campaign.id}, pack ${campaign.packId}, language ${campaign.language}).\nNext: call start_session with this campaign id.`;
     },

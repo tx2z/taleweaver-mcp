@@ -156,6 +156,12 @@ describe("campaign and session start", () => {
     expect((await ok("start_session", {})).text).toContain("Tutorial mode: on.");
   });
 
+  it("tells the DM to call ask first and then write the whole narration", async () => {
+    expect((await ok("start_session", {})).text).toContain(
+      "call `ask` with them first; then write the whole narration as your final message",
+    );
+  });
+
   it("asks a new table whether it is new to role-playing games", async () => {
     const text = (await ok("start_session", {})).text;
     expect(text).toContain("first time with role-playing games");
@@ -1047,7 +1053,7 @@ describe("physical dice and roll modes", () => {
       question: "What does Lyra do?",
       options: ["Run", "Fight"],
     });
-    expect(shown.text).toBe("Shown.");
+    expect(shown.text).toContain("write the whole narration as your final message");
     const logged = (await events()).find((event) => event["type"] === "ask");
     expect(logged?.["payload"]).toMatchObject({
       characterName: "Lyra",

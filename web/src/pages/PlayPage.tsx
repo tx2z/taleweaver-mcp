@@ -8,10 +8,12 @@ import {
   chooseCharacter,
   signOut,
   type CampaignRecord,
+  type CharacterRecord,
   type PlayerDoc,
   type User,
 } from "@/lib/data";
-import { useCharacters, useMembership } from "@/lib/hooks";
+import { useCharacters, useMembership, type Loadable } from "@/lib/hooks";
+import { PaceProvider } from "@/lib/pace";
 import { usePackTheme } from "@/lib/packs";
 
 /** The player's view of a campaign they joined: pick a character, then the shared board with theirs highlighted. */
@@ -40,12 +42,14 @@ function Member({ campaignId, uid }: { campaignId: string; uid: string }) {
   }
   const { value } = membership;
   return (
-    <CampaignLoader
-      campaignId={campaignId}
-      notFound={<p>Campaign not found.</p>}
-    >
-      {(campaign) => <PlayerView campaign={campaign} membership={value} />}
-    </CampaignLoader>
+    <PaceProvider>
+      <CampaignLoader
+        campaignId={campaignId}
+        notFound={<p>Campaign not found.</p>}
+      >
+        {(campaign) => <PlayerView campaign={campaign} membership={value} />}
+      </CampaignLoader>
+    </PaceProvider>
   );
 }
 
@@ -57,6 +61,8 @@ function PlayerView({
   membership: PlayerDoc;
 }) {
   usePackTheme(campaign.packId);
+  // Read once for the picker and the board, so choosing never reopens what the board shows.
+  const characters = useCharacters(campaign.id);
   const [changing, setChanging] = useState(false);
   const choosing = membership.characterId === undefined || changing;
   return (
@@ -66,55 +72,58 @@ function PlayerView({
       {choosing ? (
         <CharacterPicker
           campaignId={campaign.id}
+          characters={characters}
           currentId={membership.characterId}
           onDone={() => {
             setChanging(false);
           }}
         />
       ) : (
-        <>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setChanging(true);
-              }}
-            >
-              Change character
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void signOut();
-              }}
-            >
-              Leave
-            </Button>
-          </div>
-          <CampaignBoard
-            campaignId={campaign.id}
-            scene={campaign.currentScene}
-            highlightId={membership.characterId}
-          />
-        </>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              setChanging(true);
+            }}
+          >
+            Change character
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void signOut();
+            }}
+          >
+            Leave
+          </Button>
+        </div>
       )}
+      <div hidden={choosing}>
+        <CampaignBoard
+          campaignId={campaign.id}
+          scene={campaign.currentScene}
+          characters={characters}
+          highlightId={membership.characterId}
+        />
+      </div>
     </div>
   );
 }
 
 function CharacterPicker({
   campaignId,
+  characters,
   currentId,
   onDone,
 }: {
   campaignId: string;
+  characters: Loadable<CharacterRecord[]>;
   currentId: string | undefined;
   onDone: () => void;
 }) {
-  const characters = useCharacters(campaignId);
   const [problem, setProblem] = useState<"taken" | "failed" | undefined>();
 
   const pick = (characterId: string) => {

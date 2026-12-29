@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { CampaignRecord, EventRecord } from "../src/lib/data";
 import * as data from "../src/lib/data";
+import { PACE_DELAY_MS } from "../src/lib/pace";
 import { caveMap, woundedFighter } from "./fixtures";
 
 vi.mock("../src/lib/data", () => ({
@@ -32,6 +33,7 @@ const campaign: CampaignRecord = {
   createdAt: "2026-12-01T10:00:00.000Z",
   currentScene: "The group rests at the mill.",
   recapCount: 1,
+  readingPace: "normal",
 };
 
 const events: EventRecord[] = [
@@ -141,7 +143,7 @@ it("shows the party, the feed, the scene and the owner-only recap on the owner p
   );
   expect(data.watchEvents).toHaveBeenCalledWith(
     "c1",
-    5,
+    20,
     expect.any(Function),
     expect.any(Function),
   );
@@ -417,8 +419,8 @@ it("shows the spotlight on the player who has to decide in rest mode, from the n
   expect(screen.getByText("Brunhild's turn")).toBeInTheDocument();
   expect(screen.getByText("Open the door?")).toBeInTheDocument();
   expect(
-    screen.queryByText("Something else: whatever you think of!"),
-  ).not.toBeInTheDocument();
+    screen.getByText("Something else: whatever you think of!"),
+  ).toBeInTheDocument();
 });
 
 it("shows the table view in the language of the campaign", () => {
@@ -463,11 +465,13 @@ it("highlights only an event that arrives live, not an older one shown after the
     push = (next) => {
       act(() => {
         onData(next);
+        vi.advanceTimersByTime(PACE_DELAY_MS.other);
       });
     };
     onData(events);
     return () => undefined;
   });
+  vi.useFakeTimers();
   open("/campaigns/c1/table");
   render(<App />);
   const latest = () =>
@@ -485,4 +489,5 @@ it("highlights only an event that arrives live, not an older one shown after the
   expect(latest()).toHaveClass("motion-safe:animate-event-flash");
   push(events);
   expect(latest()).not.toHaveClass("motion-safe:animate-event-flash");
+  vi.useRealTimers();
 });

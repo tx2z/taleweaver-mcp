@@ -1,13 +1,17 @@
 import type { D20Breakdown, EventRecord } from "@taleweaver/core";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DecisionOverlay } from "../src/components/DecisionOverlay";
+import { DecisionBand } from "../src/components/DecisionBand";
 import { RollOverlay } from "../src/components/RollOverlay";
 import { StringsContext, stringsFor } from "../src/lib/i18n";
 import type { Loadable } from "../src/lib/hooks";
-import { spotlightAsk, useOverlay } from "../src/lib/overlay";
 import {
-  DECISION_OVERLAY_MS,
+  DECISION_BAND_MS,
+  rollOverlay,
+  spotlightAsk,
+  useShownAsk,
+} from "../src/lib/overlay";
+import {
   OUTCOME_DELAY_MS,
   OUTCOME_HOLD_MS,
   ROLL_DURATION_MS,
@@ -75,20 +79,23 @@ const ready = (...events: EventRecord[]): Loadable<EventRecord[]> => ({
 });
 
 function Probe({ events }: { events: Loadable<EventRecord[]> }) {
-  const overlay = useOverlay(useReveal(events));
+  const reveal = useReveal(events);
+  const overlay = rollOverlay(reveal);
+  const ask = useShownAsk(reveal);
   return (
     <StringsContext.Provider value={stringsFor("es")}>
-      {overlay?.kind === "roll" && (
+      {overlay !== undefined && (
         <RollOverlay event={overlay.event} stage={overlay.stage} />
       )}
-      {overlay?.kind === "ask" && <DecisionOverlay event={overlay.event} />}
-      {overlay === undefined && <p>closed</p>}
+      {ask !== undefined && <DecisionBand event={ask} />}
+      {overlay === undefined && ask === undefined && <p>closed</p>}
     </StringsContext.Provider>
   );
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(new Date(stamp(60)));
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -100,8 +107,8 @@ const advance = (ms: number) => {
   });
 };
 
-it("does not open for the events of the first load", () => {
-  render(<Probe events={ready(check("k1", 1, d20({})), ask("a1", 2))} />);
+it("does not reveal the rolls of the first load", () => {
+  render(<Probe events={ready(check("k1", 1, d20({})))} />);
   expect(screen.getByText("closed")).toBeInTheDocument();
 });
 
@@ -218,7 +225,7 @@ it("keeps the first roll until its outcome has been held and then shows the roll
   expect(screen.getByText("closed")).toBeInTheDocument();
 });
 
-it("makes a decision that arrives during a roll wait until the roll is done", () => {
+it("holds a decision that arrives during a roll until the roll is done", () => {
   const view = render(<Probe events={ready(puzzle("p0", 0))} />);
   const roll = check("k1", 5, d20({}));
   view.rerender(<Probe events={ready(roll, puzzle("p0", 0))} />);
@@ -249,7 +256,7 @@ it("keeps a physical roll's reveal on its timeline when the roll scrolls out of 
   expect(screen.getByText("done")).toBeInTheDocument();
 });
 
-it("shows a decision with its numbered options and something else, and closes on the next event", () => {
+it("shows a decision with its numbered options and something else, and leaves on the next event", () => {
   const view = render(<Probe events={ready(puzzle("p0", 0))} />);
   const question = ask("a1", 5);
   view.rerender(<Probe events={ready(question, puzzle("p0", 0))} />);
@@ -264,10 +271,10 @@ it("shows a decision with its numbered options and something else, and closes on
   expect(screen.getByText("closed")).toBeInTheDocument();
 });
 
-it("closes a decision after two minutes", () => {
+it("takes a decision down after two minutes", () => {
   const view = render(<Probe events={ready(puzzle("p0", 0))} />);
   view.rerender(<Probe events={ready(ask("a1", 5), puzzle("p0", 0))} />);
-  advance(DECISION_OVERLAY_MS - 1);
+  advance(DECISION_BAND_MS - 1);
   expect(screen.queryByText("closed")).not.toBeInTheDocument();
   advance(1);
   expect(screen.getByText("closed")).toBeInTheDocument();
@@ -279,4 +286,9 @@ it("spotlights the latest decision among the recent events, even after other eve
   expect(spotlightAsk(ready(ask("a2", 7), ask("a1", 5)))?.id).toBe("a2");
   expect(spotlightAsk(ready(puzzle("p1", 6)))).toBeUndefined();
   expect(spotlightAsk({ status: "loading" })).toBeUndefined();
+});
+
+it("shows a decision that is the newest event of the first load", () => {
+  render(<Probe events={ready(ask("a1", 2), puzzle("p0", 0))} />);
+  expect(screen.getByText("What does Borrelium do?")).toBeInTheDocument();
 });

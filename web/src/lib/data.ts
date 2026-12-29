@@ -16,6 +16,7 @@ import {
   type InviteDoc,
   type MapDoc,
   type PlayerDoc,
+  type ReadingPace,
   type RecapDoc,
 } from "@taleweaver/core";
 import { initializeApp } from "firebase/app";
@@ -358,7 +359,11 @@ export function watchMembership(
   );
 }
 
-async function callApi(method: "POST" | "DELETE", path: string, body?: unknown): Promise<Response> {
+async function callApi(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<Response> {
   const idToken = await auth.currentUser?.getIdToken();
   if (idToken === undefined) throw new Error("Not signed in.");
   return fetch(path, {
@@ -386,6 +391,16 @@ export async function revokeInvite(campaignId: string): Promise<void> {
   const response = await callApi(
     "DELETE",
     `/api/campaigns/${encodeURIComponent(campaignId)}/invite`,
+  );
+  if (!response.ok) throw apiError(response);
+}
+
+/** Stores how fast the shared screens show the game. */
+export async function setReadingPace(campaignId: string, pace: ReadingPace): Promise<void> {
+  const response = await callApi(
+    "PUT",
+    `/api/campaigns/${encodeURIComponent(campaignId)}/reading-pace`,
+    { pace },
   );
   if (!response.ok) throw apiError(response);
 }

@@ -1,14 +1,19 @@
 import type { EventRecord } from "@taleweaver/core";
 import { useEffect, useState } from "react";
 import type { Loadable } from "@/lib/hooks";
-import { DECISION_OVERLAY_MS, type Reveal, type RevealStage } from "@/lib/reveal";
+import { latestEvents, type Reveal, type RevealStage } from "@/lib/reveal";
+
+/** How long the decision band stays up on a screen with a map, if no newer event takes it down. */
+export const DECISION_BAND_MS = 120_000;
 
 export type RollEvent = Extract<EventRecord, { type: "check" | "roll" }>;
 export type AskEvent = Extract<EventRecord, { type: "ask" }>;
 
-/** What covers the table screen: a roll in its reveal `stage`, or a decision. */
-export type Overlay =
-  { kind: "roll"; event: RollEvent; stage: RevealStage } | { kind: "ask"; event: AskEvent };
+/** The roll covering the table screen, in its reveal `stage`. */
+export interface Overlay {
+  event: RollEvent;
+  stage: RevealStage;
+}
 
 /**
  * The latest decision among `events`: the screen at rest shows it as the spotlight until a newer decision replaces it
@@ -18,30 +23,35 @@ export function spotlightAsk(events: Loadable<EventRecord[]>): AskEvent | undefi
   return events.status === "ready" ? events.value.find((event) => event.type === "ask") : undefined;
 }
 
+/** The roll being revealed outside combat covers the screen through its stage and the hold of its outcome. */
+export function rollOverlay({ list, current, stage }: Reveal): Overlay | undefined {
+  if (current?.overlay !== true || stage === "done") return undefined;
+  const event = list.find((candidate) => candidate.id === current.id);
+  return event?.type === "check" || event?.type === "roll" ? { event, stage } : undefined;
+}
+
 /**
- * The overlay of a `reveal`. The roll being revealed (outside combat) covers the screen through its stage and the hold
- * of its outcome. A decision that arrives after the first load covers it once no roll is revealing, until the next
- * event arrives or its time limit passes.
+ * The decision of a screen with a map: the event shown in full when it is a decision, for `DECISION_BAND_MS` from when
+ * it shows. One already stored when the screen opens has only what is left of that time since it was made.
  */
-export function useOverlay({ list, current, stage, freshId }: Reveal): Overlay | undefined {
-  const newest = list[0];
-  const rollStage = current?.overlay === true && stage !== "done" ? stage : undefined;
-  const revealing =
-    rollStage === undefined ? undefined : list.find((event) => event.id === current?.id);
-  const roll = revealing?.type === "check" || revealing?.type === "roll" ? revealing : undefined;
-  const ask = newest?.type === "ask" && newest.id === freshId ? newest : undefined;
+export function useShownAsk(reveal: Reveal): AskEvent | undefined {
+  const { latest } = latestEvents(reveal);
+  const ask = latest?.type === "ask" ? latest : undefined;
+  const [openedAt] = useState(() => Date.now());
   const [expiredId, setExpiredId] = useState<string | null>(null);
-  const askId = roll === undefined ? ask?.id : undefined;
+  const askId = ask?.id;
+  const duration =
+    ask === undefined || ask.id === reveal.freshId
+      ? DECISION_BAND_MS
+      : Math.min(DECISION_BAND_MS, Date.parse(ask.createdAt) + DECISION_BAND_MS - openedAt);
   useEffect(() => {
-    if (askId === undefined) return;
+    if (askId === undefined || duration <= 0) return;
     const timer = setTimeout(() => {
       setExpiredId(askId);
-    }, DECISION_OVERLAY_MS);
+    }, duration);
     return () => {
       clearTimeout(timer);
     };
-  }, [askId]);
-  if (roll !== undefined && rollStage !== undefined)
-    return { kind: "roll", event: roll, stage: rollStage };
-  return ask === undefined || ask.id === expiredId ? undefined : { kind: "ask", event: ask };
+  }, [askId, duration]);
+  return duration <= 0 || askId === expiredId ? undefined : ask;
 }

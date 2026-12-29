@@ -9,6 +9,9 @@ import { idSchema } from "./srd/index.js";
 
 const timestamp = z.iso.datetime();
 
+export const readingPaceSchema = z.enum(["slow", "normal", "fast"]);
+export type ReadingPace = z.infer<typeof readingPaceSchema>;
+
 export const campaignSchema = z.object({
   ownerUid: z.string().min(1),
   packId: idSchema,
@@ -20,6 +23,8 @@ export const campaignSchema = z.object({
   recapCount: z.int().min(0),
   /** Whether the DM explains each rule the first time it appears; campaigns stored without the field read as `true`. */
   tutorial: z.boolean().default(true),
+  /** How long the shared screens hold back live changes; campaigns stored without the field read as `normal`. */
+  readingPace: readingPaceSchema.default("normal"),
 });
 export type Campaign = z.infer<typeof campaignSchema>;
 export type CampaignRecord = Campaign & { id: string };

@@ -2,6 +2,7 @@ import { CampaignLoader } from "@/components/CampaignLoader";
 import { PackCover } from "@/components/PackCover";
 import { CampaignBoard } from "@/components/CampaignBoard";
 import { InviteCard } from "@/components/InviteCard";
+import { ReadingPaceCard } from "@/components/ReadingPaceCard";
 import {
   Card,
   CardContent,
@@ -10,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/8bit/card";
 import type { CampaignRecord } from "@/lib/data";
-import { useRecap } from "@/lib/hooks";
+import { useCharacters, useRecap } from "@/lib/hooks";
 import { Link } from "@/lib/router";
 import { usePackTheme } from "@/lib/packs";
 
@@ -24,6 +25,7 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
 
 function OwnerCampaign({ campaign }: { campaign: CampaignRecord }) {
   usePackTheme(campaign.packId);
+  const characters = useCharacters(campaign.id);
   return (
     <div className="flex flex-col gap-6">
       <Link to="/" className="text-sm underline">
@@ -47,8 +49,10 @@ function OwnerCampaign({ campaign }: { campaign: CampaignRecord }) {
       <CampaignBoard
         campaignId={campaign.id}
         scene={campaign.currentScene}
+        characters={characters}
         mapFog="dim"
       />
+      <ReadingPaceCard campaignId={campaign.id} pace={campaign.readingPace} />
       <InviteCard campaignId={campaign.id} />
       <RecapCard
         key={campaign.recapCount}

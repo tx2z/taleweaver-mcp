@@ -439,6 +439,45 @@ describe("picking a character", () => {
   });
 });
 
+describe("setting the reading pace", () => {
+  async function pacedCampaign() {
+    const owner = await newOwner("alice");
+    const campaignId = await newCampaign(owner.uid);
+    const put = (body: unknown, token: string = owner.token) =>
+      api("PUT", `/api/campaigns/${campaignId}/reading-pace`, { token, body });
+    const stored = async (): Promise<unknown> =>
+      (await harness.firestore.doc(`campaigns/${campaignId}`).get()).get("readingPace");
+    return { put, stored };
+  }
+
+  it("stores each value and accepts the same one again", async () => {
+    const { put, stored } = await pacedCampaign();
+    for (const pace of ["slow", "normal", "fast", "fast"]) {
+      expect((await put({ pace })).status).toBe(204);
+      expect(await stored()).toBe(pace);
+    }
+  });
+
+  it("is only for the owner of the campaign", async () => {
+    const { put, stored } = await pacedCampaign();
+    expect((await put({ pace: "slow" }, await newPlayer())).status).toBe(403);
+    expect((await put({ pace: "slow" }, (await newOwner("mallory")).token)).status).toBe(404);
+    expect((await put({ pace: "slow" }, "not-a-token")).status).toBe(401);
+    expect(await stored()).toBeUndefined();
+  });
+
+  it("rejects an unknown value or body and keeps the pace", async () => {
+    const { put, stored } = await pacedCampaign();
+    await put({ pace: "slow" });
+    for (const body of [{ pace: "turbo" }, {}, { pace: "fast", extra: true }]) {
+      const result = await put(body);
+      expect(result.status).toBe(400);
+      expect(errorSchema.parse(result.body).error).toBe("invalid_request");
+    }
+    expect(await stored()).toBe("slow");
+  });
+});
+
 describe("origin", () => {
   it("requires the web's own origin on every API request", async () => {
     const { owner, campaignId, token } = await setup();
