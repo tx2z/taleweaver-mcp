@@ -10,6 +10,7 @@ import {
   nextTurn,
   partySpawnCell,
   placeToken,
+  relocateCharacter,
   removeToken,
   renderMapText,
   renderTokenLegend,
@@ -150,6 +151,36 @@ describe("placeToken", () => {
     expect(
       failure(placeToken(wide, full, { kind: "creature", label: "One more", x: 36, y: 0 })),
     ).toContain(`at most ${String(MAX_TOKENS)} tokens`);
+  });
+});
+
+describe("relocateCharacter", () => {
+  it("keeps the token id, ignores distance and walls, and reveals the zone of the cell", () => {
+    const relocated = step(
+      relocateCharacter(roomsMap, mapState([lyra], ["West"]), lyra, { x: 6, y: 1 }),
+    );
+    expect(relocated.state.tokens).toEqual([{ ...lyra, x: 6, y: 1 }]);
+    expect(relocated.revealed).toEqual(["East"]);
+    expect(relocated.text).toBe("Lyra (t1) placed at 6,1; reveals East");
+    expect(relocated.feed).toBe(relocated.text);
+  });
+
+  it("keeps the combat and its turn order", () => {
+    const combat = { round: 2, order: [spider.id, lyra.id], turn: 1 };
+    const state = { ...mapState([lyra, spider], ["West"]), combat };
+    expect(step(relocateCharacter(roomsMap, state, lyra, { x: 2, y: 3 })).state.combat).toEqual(
+      combat,
+    );
+  });
+
+  it("refuses cells outside the map, walls, the cell it is on and occupied cells", () => {
+    const state = mapState([lyra, spider], ["West"]);
+    const refused = (x: number, y: number) =>
+      failure(relocateCharacter(roomsMap, state, lyra, { x, y }));
+    expect(refused(9, 9)).toBe("9,9 is outside the map (9x5).");
+    expect(refused(4, 1)).toBe("4,1 is a wall or empty: choose a floor cell.");
+    expect(refused(1, 1)).toBe("Lyra is already at 1,1.");
+    expect(refused(6, 1)).toBe("6,1 is occupied by Spider.");
   });
 });
 

@@ -21,6 +21,7 @@ import {
   monsterWalkSpeed,
   moveToken,
   placeToken,
+  relocateCharacter,
   removeToken,
   creatureSpawnCell,
   partySpawnCell,
@@ -81,7 +82,9 @@ const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z
       .literal("place_character")
-      .describe("Put a party character on the map, by default on a free start cell."),
+      .describe(
+        "Put a party character on the map, by default on a free start cell. One already on the map goes straight to x/y, with no path or speed check (travel, teleport); use move for walking.",
+      ),
     character: characterField,
     x: xField.optional(),
     y: yField.optional(),
@@ -282,10 +285,16 @@ export function registerMapTools(server: McpServer, ctx: ToolContext): void {
       case "place_character": {
         const { map, state: current } = requireMap(pack, state);
         const member = resolveCharacter(characters, action.character);
-        if (current.tokens.some((token) => token.characterId === member.id)) {
-          throw new ToolError(`${member.sheet.name} is already on the map: use move.`);
+        const target = cellOf(action.x, action.y);
+        const token = current.tokens.find((candidate) => candidate.characterId === member.id);
+        if (token !== undefined) {
+          if (target === undefined)
+            throw new ToolError(
+              `${member.sheet.name} is already on the map: give x and y to relocate, or use move.`,
+            );
+          return unwrap(relocateCharacter(map, current, token, target));
         }
-        const at = cellOf(action.x, action.y) ?? partySpawnCell(map, current);
+        const at = target ?? partySpawnCell(map, current);
         if (at === undefined)
           throw new ToolError("There is no free cell near the party spawn: give x and y.");
         return unwrap(

@@ -428,7 +428,8 @@ describe("dice in heal and damage", () => {
     });
     expect(potion.text).toContain("2d4 (2, 2) + 2 = 6: healed 6 (HP 12/13)");
     expect(potion.text).toContain("Rope (id rope)");
-    expect(potion.text).toContain("Healing Potion (id healing-potion) x0");
+    expect(potion.text).toContain("removed 1 Healing Potion");
+    expect(potion.text).not.toContain("(id healing-potion)");
     const invalid = await session.call("update_character", {
       campaign_id: campaignId,
       character: "Brunhild",
