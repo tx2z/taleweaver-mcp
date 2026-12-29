@@ -46,6 +46,10 @@ TypeScript 6.0, pnpm workspace. Kit rules add to these.
   (defaults, line length from `.editorconfig`) is the only formatter; `make ts-format-check` gates it. `.prettierignore`
   is for whole-project runs: the gate reads the one in the kit's directory and honours only a line with the operator's
   `approved YYYY-MM-DD` note in a comment on the line above, and every exception (`!`).
+- Workspace members (under the lang root) no kit covers get the same check from any ts kit, with the `.prettierignore` at the lang root; plain
+  `prettier --check` obeys every ignore line. In the project section of the root Makefile, `project-check` runs
+  `@$(MAKE) --no-print-directory -C <ts kit directory> ts-format-check-dirs ARGS="<member> ..."` (no `-C` when the kit sits at the
+  project root). Name whole members, relative to the lang root, so their configuration files are checked too, never `.`.
 - Prefer discriminated unions and `readonly` data; `type` for unions, `interface` for object shapes. Imports are
   extensionless and type-only imports use `import type` (`verbatimModuleSyntax`).
 - Native ESM only: `"type": "module"`, no CommonJS, no `require`.
