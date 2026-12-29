@@ -18,6 +18,7 @@ disableDefaultLanguageRedirect = true
   brand = "TaleWeaver"
   ownerName = "Jesús Pérez"
   contactEmail = "tx2z@caosmental.com"
+  donateUrl = "https://ko-fi.com/tx2z_"
   description = "Play tabletop role-playing games with your friends in your AI chat. It tells the story, rolls the dice and runs the rules."
 
 [languages.en]
