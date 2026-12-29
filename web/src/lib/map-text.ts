@@ -1,8 +1,8 @@
-import type { Strings } from "@/lib/i18n"
+import type { Strings } from "@/lib/i18n";
 
-type Line = (match: RegExpExecArray, t: Strings) => string
+type Line = (match: RegExpExecArray, t: Strings) => string;
 
-const text = (match: RegExpExecArray, index: number): string => match[index] ?? ""
+const text = (match: RegExpExecArray, index: number): string => match[index] ?? "";
 
 /** The lines the server writes for a map event, in English, each with the text it becomes in the campaign language. */
 const mapLines: readonly [RegExp, Line][] = [
@@ -28,7 +28,7 @@ const mapLines: readonly [RegExp, Line][] = [
   [/^Combat: (.+)$/, (m, t) => t.mapLines.combat(text(m, 1))],
   [/^(.+) removed$/, (m, t) => t.mapLines.removed(text(m, 1))],
   [/^(.+) revealed$/, (m, t) => t.notice.newZones(text(m, 1))],
-]
+];
 
 /** The text of a map event, whose lines the server joins with `; `, with each known line in the language of `t`. */
 export function mapEventText(eventText: string, t: Strings): string {
@@ -36,10 +36,10 @@ export function mapEventText(eventText: string, t: Strings): string {
     .split("; ")
     .map((line) => {
       for (const [pattern, render] of mapLines) {
-        const match = pattern.exec(line)
-        if (match !== null) return render(match, t)
+        const match = pattern.exec(line);
+        if (match !== null) return render(match, t);
       }
-      return line
+      return line;
     })
-    .join("; ")
+    .join("; ");
 }
