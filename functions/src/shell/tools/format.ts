@@ -207,16 +207,12 @@ export function sheetText(
 export function carryLine(
   sheet: CharacterSheet,
   derived: DerivedSheet,
-  touched: ReadonlyMap<string, string> = new Map(),
+  touched: ReadonlySet<string> = new Set(),
 ): string {
   const notable = notableItems(sheet);
-  const gone = [...touched].filter(([id]) => !sheet.inventory.some((item) => item.id === id));
-  const items = [
-    ...sheet.inventory
-      .filter((item) => notable.includes(item) || touched.has(item.id))
-      .map(itemText),
-    ...gone.map(([id, name]) => `${name} (id ${id}) x0`),
-  ];
+  const items = sheet.inventory
+    .filter((item) => notable.includes(item) || touched.has(item.id))
+    .map(itemText);
   const slots = (derived.spellcasting?.slots ?? []).map(slotLabel);
   const uses = derived.featureUses.filter((use) => use.max > 0).map(useText);
   return `${derived.name} carries: ${items.join(", ") || "no notable items"} | coins: ${coinText(sheet).join(", ") || "none"} | left: ${[...slots, ...uses].join(", ") || "none"}`;

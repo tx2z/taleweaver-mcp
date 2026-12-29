@@ -195,13 +195,10 @@ export function registerCharacterTools(server: McpServer, ctx: ToolContext): voi
             ]
           : []),
       ];
-      const touched = new Map<string, string>();
+      const touched = new Set<string>();
       for (const change of args.changes) {
         if (change.type.startsWith("item_") && "id" in change && typeof change.id === "string") {
-          const known = member.sheet.inventory.find((item) => item.id === change.id)?.name;
-          const named =
-            "name" in change && typeof change.name === "string" ? change.name : undefined;
-          touched.set(change.id, known ?? named ?? touched.get(change.id) ?? change.id);
+          touched.add(change.id);
         }
       }
       const carries = value.some((change) => carryChangeTypes.has(change.type));
