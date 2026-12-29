@@ -82,8 +82,17 @@ ts-lint: ts-deps
 	@cd "$(ROOT)" && $(call suppression_check,$(TS_SUPPRESSIONS),$(TS_SUPPRESSION_FILES))
 	@cd "$(ROOT)" && $(BOUND) 300 pnpm exec eslint --max-warnings 0 $(TS_DIRS)
 
+# Prettier reads .gitignore and, of .prettierignore, only the patterns with an APPROVED note in a comment on the line above and the
+# exceptions (`!`), which can only add files to the check. They go to a temporary file in ROOT, because prettier resolves patterns
+# from the directory of the ignore file.
 ts-format-check: ts-deps
-	@cd "$(ROOT)" && pnpm exec prettier --check $(TS_DIRS)
+	@cd "$(ROOT)" && set -- --ignore-path .gitignore; \
+	  kept="$$([ ! -f .prettierignore ] || awk '/^[^#!]/ && prev ~ /^#.*($(APPROVED))/ { found = 1; kept = kept $$0 "\n" } /^!/ { kept = kept $$0 "\n" } { prev = $$0 } END { if (found) printf "%s", kept }' .prettierignore)"; \
+	  if [ -n "$$kept" ]; then \
+	    tmp="$$(mktemp .prettierignore.XXXXXX)" || exit 1; trap 'rm -f "$$tmp"' EXIT; \
+	    printf '%s\n' "$$kept" > "$$tmp"; set -- "$$@" --ignore-path "$$tmp"; \
+	  fi; \
+	  pnpm exec prettier --check "$$@" $(TS_DIRS) || { [ ! -f .prettierignore ] || echo "a .prettierignore line counts here only with an 'approved YYYY-MM-DD' comment on the line above" >&2; exit 1; }
 
 ts-audit: ts-needs-node ## Fail on a known vulnerability of high severity or worse in the dependencies
 	@cd "$(ROOT)" && $(BOUND) 120 pnpm audit --audit-level high
@@ -154,12 +163,18 @@ override FIREBASE_EMULATORS = functions,firestore,auth
 override FIREBASE_ACCOUNT := tx2z.io@gmail.com
 # Runs its argument (one shell command) inside the Functions, Firestore and Auth emulators on the demo project.
 override FIREBASE_EXEC = env NO_UPDATE_NOTIFIER=1 METADATA_SERVER_DETECTION=none $(FIREBASE) emulators:exec --project $(FIREBASE_DEMO) --only $(FIREBASE_EMULATORS) --non-interactive $(FIREBASE_CONFIG)
+# Shell snippet: exports each secret of DEV_SECRETS (`NAME=op://<vault>/<item>/<field>` entries separated by spaces, which a project
+# sets below its project marker) for the emulators, read from 1Password unless the environment has a value. Never echoed.
+override DEV_SECRETS_SH = for entry in $(DEV_SECRETS); do name="$${entry%%=*}"; [ -n "$${!name:-}" ] || { \
+	  value="$$(op read "$${entry\#*=}")" && [ -n "$$value" ] || { echo "no value in 1Password for the secret $$name of DEV_SECRETS" >&2; exit 1; }; \
+	  export "$$name=$$value"; }; done
 
 .PHONY: build test dev check verify-phase verify
 
 deploy: ts-deps
 whoami: ts-deps
 emulators: ts-deps require-jdk
+emulators: override FIREBASE_READY = $(if $(strip $(DEV_SECRETS)),$(DEV_SECRETS_SH),:)
 
 check: ts-typecheck ts-lint ts-format-check ## Fast gate: typecheck (shell and core), eslint with zero warnings (includes the core import allowlist), prettier check (no tests)
 

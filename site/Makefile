@@ -82,8 +82,17 @@ ts-lint: ts-deps
 	@cd "$(ROOT)" && $(call suppression_check,$(TS_SUPPRESSIONS),$(TS_SUPPRESSION_FILES))
 	@cd "$(ROOT)" && $(BOUND) 300 pnpm exec eslint --max-warnings 0 $(TS_DIRS)
 
+# Prettier reads .gitignore and, of .prettierignore, only the patterns with an APPROVED note in a comment on the line above and the
+# exceptions (`!`), which can only add files to the check. They go to a temporary file in ROOT, because prettier resolves patterns
+# from the directory of the ignore file.
 ts-format-check: ts-deps
-	@cd "$(ROOT)" && pnpm exec prettier --check $(TS_DIRS)
+	@cd "$(ROOT)" && set -- --ignore-path .gitignore; \
+	  kept="$$([ ! -f .prettierignore ] || awk '/^[^#!]/ && prev ~ /^#.*($(APPROVED))/ { found = 1; kept = kept $$0 "\n" } /^!/ { kept = kept $$0 "\n" } { prev = $$0 } END { if (found) printf "%s", kept }' .prettierignore)"; \
+	  if [ -n "$$kept" ]; then \
+	    tmp="$$(mktemp .prettierignore.XXXXXX)" || exit 1; trap 'rm -f "$$tmp"' EXIT; \
+	    printf '%s\n' "$$kept" > "$$tmp"; set -- "$$@" --ignore-path "$$tmp"; \
+	  fi; \
+	  pnpm exec prettier --check "$$@" $(TS_DIRS) || { [ ! -f .prettierignore ] || echo "a .prettierignore line counts here only with an 'approved YYYY-MM-DD' comment on the line above" >&2; exit 1; }
 
 ts-audit: ts-needs-node ## Fail on a known vulnerability of high severity or worse in the dependencies
 	@cd "$(ROOT)" && $(BOUND) 120 pnpm audit --audit-level high

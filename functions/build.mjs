@@ -36,9 +36,11 @@ rmSync(outDir, { recursive: true, force: true });
 await build(
   esbuildOptions({ entry: join(root, "src", "index.ts"), outfile: join(outDir, "index.js"), nodeMajor, external }),
 );
+// No packageManager: with one, pnpm 12 refuses a frozen install unless the lockfile also locks pnpm itself. Cloud Build takes
+// the version from engines.pnpm.
 writeFileSync(
   join(outDir, "package.json"),
-  `${JSON.stringify({ type: "module", main: "index.js", packageManager, engines: { node: nodeMajor, pnpm: pnpmVersion }, dependencies }, null, 2)}\n`,
+  `${JSON.stringify({ type: "module", main: "index.js", engines: { node: nodeMajor, pnpm: pnpmVersion }, dependencies }, null, 2)}\n`,
 );
 
 // The deploy install runs no dependency install script: ignore-scripts in .npmrc for the pnpm versions that read it there,

@@ -1,8 +1,9 @@
-// The top-level sections of a pnpm-lock.yaml: name -> its lines, header first.
+// The top-level sections of a pnpm-lock.yaml: name -> its lines, header first. The packages are in its last YAML document: pnpm 12
+// writes one before it that locks pnpm itself.
 function sectionsOf(text) {
   const sections = new Map();
   let lines;
-  for (const line of text.split("\n")) {
+  for (const line of text.split(/^---$/m).at(-1).split("\n")) {
     const name = /^(\S[^:]*):/.exec(line)?.[1];
     if (name !== undefined) {
       lines = [];
