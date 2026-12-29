@@ -65,7 +65,7 @@ override TS_SUPPRESSION_FILES = --include='*.ts' --include='*.mts' --include='*.
 # .nvmrc is the only owner of the Node version; it sits at the lang root, which is this directory or its parent.
 override TS_NVMRC := $(firstword $(wildcard $(ROOT)/.nvmrc $(ROOT)/../.nvmrc))
 
-.PHONY: ts-needs-node ts-deps ts-typecheck ts-lint ts-format-check ts-audit
+.PHONY: ts-needs-node ts-deps ts-typecheck ts-lint ts-format-check ts-format-check-dirs ts-audit
 
 ts-needs-node:
 	@[ -n "$(TS_NVMRC)" ] || { echo ".nvmrc not found in $(ROOT) or its parent" >&2; exit 1; }
@@ -82,17 +82,28 @@ ts-lint: ts-deps
 	@cd "$(ROOT)" && $(call suppression_check,$(TS_SUPPRESSIONS),$(TS_SUPPRESSION_FILES))
 	@cd "$(ROOT)" && $(BOUND) 300 pnpm exec eslint --max-warnings 0 $(TS_DIRS)
 
-# Prettier reads .gitignore and, of .prettierignore, only the patterns with an APPROVED note in a comment on the line above and the
-# exceptions (`!`), which can only add files to the check. They go to a temporary file in ROOT, because prettier resolves patterns
-# from the directory of the ignore file.
-ts-format-check: ts-deps
-	@cd "$(ROOT)" && set -- --ignore-path .gitignore; \
+# ts_format_check(<directory to run in>,<directories to check>). Prettier reads .gitignore and, of .prettierignore, only the patterns
+# with an APPROVED note in a comment on the line above and the exceptions (`!`), which can only add files to the check. They go to
+# a temporary file in the directory it runs in, because prettier resolves patterns from the directory of the ignore file.
+define ts_format_check
+cd "$(1)" && set -- --ignore-path .gitignore; \
 	  kept="$$([ ! -f .prettierignore ] || awk '/^[^#!]/ && prev ~ /^#.*($(APPROVED))/ { found = 1; kept = kept $$0 "\n" } /^!/ { kept = kept $$0 "\n" } { prev = $$0 } END { if (found) printf "%s", kept }' .prettierignore)"; \
 	  if [ -n "$$kept" ]; then \
 	    tmp="$$(mktemp .prettierignore.XXXXXX)" || exit 1; trap 'rm -f "$$tmp"' EXIT; \
 	    printf '%s\n' "$$kept" > "$$tmp"; set -- "$$@" --ignore-path "$$tmp"; \
 	  fi; \
-	  pnpm exec prettier --check "$$@" $(TS_DIRS) || { [ ! -f .prettierignore ] || echo "a .prettierignore line counts here only with an 'approved YYYY-MM-DD' comment on the line above" >&2; exit 1; }
+	  $(BOUND) 300 pnpm exec prettier --check "$$@" $(2) || { [ ! -f .prettierignore ] || echo "a .prettierignore line counts here only with an 'approved YYYY-MM-DD' comment on the line above" >&2; exit 1; }
+endef
+
+ts-format-check: ts-deps
+	@$(call ts_format_check,$(ROOT),$(TS_DIRS))
+
+# ARGS is read from the environment, where make puts a command-line variable, and only as names of existing directories: a prettier
+# option or a `!` pattern would switch the check off. The kit's own prettier is on PATH: a lang root without a kit installs none.
+ts-format-check-dirs: ts-deps ## Format check of the project's own directories at the lang root: make ts-format-check-dirs ARGS="core web"
+	@cd "$(dir $(TS_NVMRC))" && set -f && n=0 && for d in $$ARGS; do n=1; [ -d "$$d" ] || { echo "ts-format-check-dirs: not a directory in $$PWD: $$d" >&2; exit 1; }; done; \
+	  [ "$$n" = 1 ] || { echo 'usage: make ts-format-check-dirs ARGS="<directory> ..."' >&2; exit 1; }
+	@export PATH="$(ROOT)/node_modules/.bin:$$PATH"; set -f; $(call ts_format_check,$(patsubst %/,%,$(dir $(TS_NVMRC))),$$ARGS)
 
 ts-audit: ts-needs-node ## Fail on a known vulnerability of high severity or worse in the dependencies
 	@cd "$(ROOT)" && $(BOUND) 120 pnpm audit --audit-level high

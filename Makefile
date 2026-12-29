@@ -104,7 +104,7 @@ verify: project-verify
 project-check: ## Fast gate of core/ and web/: typecheck, eslint with zero warnings, prettier check (no tests)
 	@cd "$(ROOT)" && for dir in $(PROJECT_DIRS); do (cd "$$dir" && pnpm exec tsc --noEmit) || exit 1; done
 	@cd "$(ROOT)" && $(BOUND) 300 pnpm exec eslint --max-warnings 0 $(PROJECT_DIRS)
-	@cd "$(ROOT)" && pnpm exec prettier --check $(PROJECT_DIRS)
+	@$(MAKE) --no-print-directory -C functions ts-format-check-dirs ARGS="$(PROJECT_DIRS)"
 
 project-verify: project-check ## Full gate of core/ and web/: project-check, then every test once
 	@cd "$(ROOT)" && for dir in $(PROJECT_DIRS); do $(BOUND) 600 pnpm --dir "$$dir" test || exit 1; done
