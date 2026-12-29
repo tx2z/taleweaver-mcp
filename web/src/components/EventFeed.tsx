@@ -19,7 +19,7 @@ import { EventIcon } from "@/components/Sprite";
 import { D20Die } from "@/components/D20Die";
 import { dieFace, eventLine, eventSummary, eventText } from "@/lib/feed";
 import { latestEvents, useReveal, type RevealStage } from "@/lib/reveal";
-import { useEvents } from "@/lib/hooks";
+import { EVENTS_READ, useEvents, useStoredEvents } from "@/lib/hooks";
 import { useStrings } from "@/lib/i18n";
 
 const PREVIOUS_EVENTS = 4;
@@ -103,8 +103,13 @@ function PreviousEvents({
 export function EventFeed({ campaignId }: { campaignId: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const t = useStrings();
-  const events = useEvents(campaignId, PREVIOUS_EVENTS + 1);
+  const events = useEvents(campaignId, EVENTS_READ);
   const { latest, previous, fresh, stage } = latestEvents(useReveal(events));
+  // The history reads what is stored, so it is cut at the newest event the feed has released.
+  const historyUntil =
+    events.paced === true && events.status === "ready"
+      ? (events.value[0]?.createdAt ?? "")
+      : undefined;
   return (
     <Card>
       <CardHeader>
@@ -127,7 +132,10 @@ export function EventFeed({ campaignId }: { campaignId: string }) {
             className="gap-3 border-2 border-foreground p-3 text-[1.15em]"
           />
         )}
-        <PreviousEvents events={previous} className="gap-2" />
+        <PreviousEvents
+          events={previous.slice(0, PREVIOUS_EVENTS)}
+          className="gap-2"
+        />
         {latest !== undefined && (
           <Button
             type="button"
@@ -149,7 +157,9 @@ export function EventFeed({ campaignId }: { campaignId: string }) {
             <DialogTitle className="retro">Roll feed</DialogTitle>
             <DialogDescription>Every event, newest first.</DialogDescription>
           </DialogHeader>
-          {historyOpen && <EventHistory campaignId={campaignId} />}
+          {historyOpen && (
+            <EventHistory campaignId={campaignId} until={historyUntil} />
+          )}
         </DialogContent>
       </Dialog>
     </Card>
@@ -168,10 +178,16 @@ const withEvents = (
     ...events.map((event): [string, EventRecord] => [event.id, event]),
   ]);
 
-/** Every event seen so far, by id: the live latest page as it moves and the older pages read on demand. */
-function EventHistory({ campaignId }: { campaignId: string }) {
+/** Every event seen so far, by id: the live latest page as it moves and the older pages read on demand, up to `until`. */
+function EventHistory({
+  campaignId,
+  until,
+}: {
+  campaignId: string;
+  until: string | undefined;
+}) {
   const t = useStrings();
-  const live = useEvents(campaignId, PAGE_SIZE);
+  const live = useStoredEvents(campaignId, PAGE_SIZE);
   const [seen, setSeen] = useState<ReadonlyMap<string, EventRecord>>(new Map());
   const [lastLive, setLastLive] = useState(live);
   const [olderLoaded, setOlderLoaded] = useState(false);
@@ -192,6 +208,11 @@ function EventHistory({ campaignId }: { campaignId: string }) {
     !exhausted &&
     oldest !== undefined &&
     (olderLoaded || live.value.length === PAGE_SIZE);
+
+  const shown =
+    until === undefined
+      ? events
+      : events.filter((event) => event.createdAt <= until);
 
   const loadMore = () => {
     if (oldest === undefined) return;
@@ -214,7 +235,7 @@ function EventHistory({ campaignId }: { campaignId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <ol className="flex flex-col gap-3">
-        {events.map((event) => (
+        {shown.map((event) => (
           <li key={event.id}>
             {time(event)}
             <EventIcon event={event} /> {eventText(event, t)}

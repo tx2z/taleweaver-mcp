@@ -64,7 +64,11 @@ it("uses the pixel font only for headings, labels and numbers, not for descripti
 
 it("renders the scene without the pixel font when the party and feed are empty", () => {
   render(
-    <CampaignBoard campaignId="c1" scene="The group stands at the bridge." />,
+    <CampaignBoard
+      campaignId="c1"
+      scene="The group stands at the bridge."
+      characters={{ status: "ready", value: [] }}
+    />,
   );
   const scene = screen.getByText("The group stands at the bridge.");
   expect(scene.closest(".retro, .font-pixel")).toBeNull();
@@ -130,7 +134,11 @@ it("writes one line per event, with rolls as the server recorded them", () => {
 
 it("shows no own-character section or collapsed party on a board without a highlighted character", () => {
   render(
-    <CampaignBoard campaignId="c1" scene="The group stands at the bridge." />,
+    <CampaignBoard
+      campaignId="c1"
+      scene="The group stands at the bridge."
+      characters={{ status: "ready", value: [] }}
+    />,
   );
   expect(screen.queryByText("Your character")).not.toBeInTheDocument();
   expect(document.querySelector("details")).toBeNull();

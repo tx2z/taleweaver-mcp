@@ -11,7 +11,7 @@ import { CombatBoard } from "../src/components/CombatScreen";
 import { MapView } from "../src/components/MapView";
 import { combatants, combatWindow, lastAction } from "../src/lib/combat";
 import { StringsContext, stringsFor } from "../src/lib/i18n";
-import { useOverlay } from "../src/lib/overlay";
+import { rollOverlay } from "../src/lib/overlay";
 import { useReveal } from "../src/lib/reveal";
 import type { Loadable } from "../src/lib/hooks";
 import { mapFor } from "../src/lib/maps";
@@ -375,8 +375,8 @@ function Probe({
   events: Loadable<EventRecord[]>;
   inCombat: boolean;
 }) {
-  const overlay = useOverlay(useReveal(events, inCombat));
-  return <p>{overlay?.kind ?? "closed"}</p>;
+  const overlay = rollOverlay(useReveal(events, inCombat));
+  return <p>{overlay === undefined ? "closed" : "roll"}</p>;
 }
 
 beforeEach(() => {
@@ -386,27 +386,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("keeps a roll out of the overlay during combat but still opens a decision", () => {
+it("keeps a roll out of the overlay during combat", () => {
   const first: EventRecord = {
     id: "p0",
     type: "recap",
     createdAt: stamp(0),
     payload: { n: 1 },
   };
-  const decision: EventRecord = {
-    id: "q1",
-    type: "ask",
-    createdAt: stamp(9),
-    payload: {
-      characterId: "k1",
-      characterName: "Brunhild",
-      question: "What now?",
-      options: ["Run", "Fight"],
-    },
-  };
   const view = render(<Probe events={ready(first)} inCombat />);
   view.rerender(<Probe events={ready(attack, first)} inCombat />);
   expect(screen.getByText("closed")).toBeInTheDocument();
-  view.rerender(<Probe events={ready(decision, attack, first)} inCombat />);
-  expect(screen.getByText("ask")).toBeInTheDocument();
 });

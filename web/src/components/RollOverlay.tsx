@@ -8,7 +8,11 @@ import {
 } from "@/lib/feed";
 import { checkLabel, useStrings } from "@/lib/i18n";
 import type { RollEvent } from "@/lib/overlay";
-import { ROLL_REVEAL_MS, type RevealStage } from "@/lib/reveal";
+import {
+  OUTCOME_DELAY_MS,
+  OUTCOME_HOLD_MS,
+  type RevealStage,
+} from "@/lib/reveal";
 import { OverlayFrame } from "@/components/OverlayFrame";
 
 /** The dice a roll shows: every d20 of a check or advantage roll with the one that counts first marked, or the one die of a roll. */
@@ -57,7 +61,9 @@ export function RollOverlay({
       ? `${checkLabel(event.payload.label, t)}${reason === undefined ? "" : ` · ${reason}`}`
       : reason;
   return (
-    <OverlayFrame durationMs={ROLL_REVEAL_MS}>
+    <OverlayFrame
+      durationMs={rolling ? undefined : OUTCOME_DELAY_MS + OUTCOME_HOLD_MS}
+    >
       {event.type === "check" && (
         <p className="font-pixel text-[1.1em]">{event.payload.characterName}</p>
       )}
@@ -72,7 +78,7 @@ export function RollOverlay({
             animate={!rolling}
             rolling={rolling}
             className={
-              kept
+              kept || rolling
                 ? "size-[min(12em,28dvh)]"
                 : "size-[min(8em,19dvh)] opacity-35 grayscale"
             }

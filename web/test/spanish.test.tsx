@@ -20,7 +20,6 @@ it("shows no English word on the rest and scene cards of a Spanish table", () =>
     <StringsContext.Provider value={stringsFor("es")}>
       <RestScreen
         characters={{ status: "ready", value: [record] }}
-        ask={undefined}
         gallery
         className=""
       />

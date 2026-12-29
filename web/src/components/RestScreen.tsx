@@ -13,7 +13,6 @@ import { PartyList } from "@/components/PartyList";
 import { PortraitGallery } from "@/components/PortraitGallery";
 import { Sprite } from "@/components/Sprite";
 import type { Loadable } from "@/lib/hooks";
-import type { AskEvent } from "@/lib/overlay";
 import { useStrings } from "@/lib/i18n";
 import {
   conditionsOf,
@@ -172,30 +171,19 @@ function RestCard({ sheet }: { sheet: CharacterSheet }) {
   );
 }
 
-/** The table screen at rest: the spotlight on the player who has to decide, if any, over every character's full card side by side. */
+/** The table screen at rest: every character's full card side by side. */
 export function RestScreen({
   characters,
-  ask,
   gallery,
   className,
 }: {
   characters: Loadable<CharacterRecord[]>;
-  ask: AskEvent | undefined;
   /** Whether the story has not started, so the players still pick their look from the numbered gallery. */
   gallery: boolean;
   className: string;
 }) {
-  const t = useStrings();
   return (
     <div className={`flex min-h-0 min-w-0 flex-col gap-[0.6em] ${className}`}>
-      {ask !== undefined && (
-        <p className="border-4 border-accent bg-card px-[0.6em] py-[0.4em] text-[1.1em]">
-          <span className="font-pixel text-[0.8em] text-accent">
-            {t.turnOf(ask.payload.characterName)}
-          </span>{" "}
-          {ask.payload.question}
-        </p>
-      )}
       {gallery && (
         <PortraitGallery
           characters={characters.status === "ready" ? characters.value : []}

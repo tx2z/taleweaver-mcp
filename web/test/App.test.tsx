@@ -32,6 +32,7 @@ const campaign: CampaignRecord = {
   createdAt: "2026-12-01T10:00:00.000Z",
   currentScene: "",
   recapCount: 0,
+  readingPace: "normal",
 };
 
 function signedInAs(user: User | null) {
