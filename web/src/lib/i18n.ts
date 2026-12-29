@@ -1,152 +1,159 @@
-import { createContext, useContext } from "react"
-import { localizedItemName, localizedSpellName, type AbilityId } from "@taleweaver/core"
+import { createContext, useContext } from "react";
+import { localizedItemName, localizedSpellName, type AbilityId } from "@taleweaver/core";
 
 /** Texts of the table screen in one language; the English dictionary is the fallback for any other language. */
 export interface Strings {
   /** Language code of the dictionary, for names that live outside it (items, places). */
-  language: string
-  loading: (subject: string) => string
-  loadFailed: (subject: string) => string
-  subjects: { party: string; feed: string; map: string }
-  noCharacters: string
-  noEvents: string
-  sheetUnavailable: string
-  noScene: string
-  mapGrid: string
-  latestEvent: string
-  previousEvents: string
-  hitPoints: string
-  hitPointsShort: string
-  temporary: string
-  armorClassShort: string
-  conditionsLabel: string
-  inventoryLabel: string
-  equipped: string
-  spellSlots: string
-  abilities: Record<AbilityId, string>
+  language: string;
+  loading: (subject: string) => string;
+  loadFailed: (subject: string) => string;
+  subjects: { party: string; feed: string; map: string };
+  noCharacters: string;
+  noEvents: string;
+  sheetUnavailable: string;
+  noScene: string;
+  mapGrid: string;
+  latestEvent: string;
+  previousEvents: string;
+  hitPoints: string;
+  hitPointsShort: string;
+  temporary: string;
+  armorClassShort: string;
+  conditionsLabel: string;
+  inventoryLabel: string;
+  equipped: string;
+  spellSlots: string;
+  abilities: Record<AbilityId, string>;
   /** Skill names by their English name. */
-  skills: Record<string, string>
+  skills: Record<string, string>;
   /** Condition names by id. */
-  conditions: Record<string, string>
-  exhaustion: (level: number) => string
-  proficiency: string
-  expertise: string
-  dieRolling: string
-  dieShowing: (value: number) => string
-  difficulty: string
-  armorClass: string
-  keepsTheHigher: (die: number) => string
-  keepsTheLower: (die: number) => string
-  rerolled: string
-  criticalDice: string
-  naturalCritical: string
-  naturalOne: string
-  droppedDice: string
-  rolling: string
-  autoFail: string
-  autoFailShort: string
-  campaignStarted: (name: string) => string
-  sessionSaved: string
-  puzzle: (id: string) => string
-  puzzleActions: Record<"attempt_correct" | "attempt_incorrect" | "hint_revealed" | "hint_withheld", string>
-  hintNumber: (n: number) => string
-  levelShort: (level: number) => string
-  initiativeShort: string
-  speedSquares: (squares: number) => string
-  canUse: string
-  spellsLevel: (level: number) => string
-  carries: string
-  storyItem: string
-  moreItems: (count: number) => string
-  gold: (amount: number) => string
-  noticesLabel: string
+  conditions: Record<string, string>;
+  exhaustion: (level: number) => string;
+  proficiency: string;
+  expertise: string;
+  dieRolling: string;
+  dieShowing: (value: number) => string;
+  difficulty: string;
+  armorClass: string;
+  keepsTheHigher: (die: number) => string;
+  keepsTheLower: (die: number) => string;
+  rerolled: string;
+  criticalDice: string;
+  naturalCritical: string;
+  naturalOne: string;
+  droppedDice: string;
+  rolling: string;
+  autoFail: string;
+  autoFailShort: string;
+  campaignStarted: (name: string) => string;
+  sessionSaved: string;
+  puzzle: (id: string) => string;
+  puzzleActions: Record<
+    "attempt_correct" | "attempt_incorrect" | "hint_revealed" | "hint_withheld",
+    string
+  >;
+  hintNumber: (n: number) => string;
+  levelShort: (level: number) => string;
+  initiativeShort: string;
+  speedSquares: (squares: number) => string;
+  canUse: string;
+  spellsLevel: (level: number) => string;
+  carries: string;
+  storyItem: string;
+  moreItems: (count: number) => string;
+  gold: (amount: number) => string;
+  noticesLabel: string;
   /** `name`'s turn to decide on the table screen. */
-  turnOf: (name: string) => string
-  somethingElse: string
+  turnOf: (name: string) => string;
+  somethingElse: string;
   /** Title of the portrait gallery shown before the story starts. */
-  choosePortrait: string
+  choosePortrait: string;
   /** Accessible name of portrait number `n` of the gallery. */
-  portraitNumber: (n: number) => string
+  portraitNumber: (n: number) => string;
   /** Texts of the combat screen. */
   combat: {
-    banner: string
-    round: (n: number) => string
-    orderLabel: string
-    foesLabel: string
-    neutralsLabel: string
-    heroesLabel: string
-    lastActionLabel: string
-    damage: (amount: number) => string
-  }
+    banner: string;
+    round: (n: number) => string;
+    orderLabel: string;
+    foesLabel: string;
+    neutralsLabel: string;
+    heroesLabel: string;
+    lastActionLabel: string;
+    damage: (amount: number) => string;
+  };
   /** Texts of the full-screen roll. */
   rollOverlay: {
-    needs: (target: number) => string
-    verdict: Record<"success" | "failure" | "close" | "critical", string>
-  }
+    needs: (target: number) => string;
+    verdict: Record<"success" | "failure" | "close" | "critical", string>;
+  };
   /** Notice texts of the table screen's column. */
   notice: {
-    roll: string
-    damage: (name: string, amount: number) => string
-    heal: (name: string, amount: number) => string
-    tempHp: (name: string, amount: number) => string
-    xp: (name: string, amount: number) => string
-    partyXp: (amount: number) => string
-    coinsGained: (name: string, amount: number) => string
-    coinsSpent: (name: string, amount: number) => string
-    conditionAdded: (name: string, condition: string) => string
-    conditionRemoved: (name: string, condition: string) => string
-    exhaustion: (name: string, level: number) => string
-    itemAdded: (name: string, item: string) => string
-    itemRemoved: (name: string, item: string) => string
-    itemEquipped: (name: string, item: string) => string
-    itemUnequipped: (name: string, item: string) => string
-    levelUp: (name: string, level: number) => string
-    shortRest: string
-    longRest: string
-    created: (name: string) => string
-    featureUsed: (name: string, feature: string) => string
-    featureRestored: (name: string, feature: string) => string
-    slotSpent: (name: string, level: number) => string
-    arcaneRecovery: (name: string) => string
-    spellsUpdated: (name: string) => string
-    portraitChanged: (name: string) => string
-    itemAttuned: (name: string, item: string) => string
-    itemUnattuned: (name: string, item: string) => string
-    stabilized: (name: string) => string
+    roll: string;
+    damage: (name: string, amount: number) => string;
+    heal: (name: string, amount: number) => string;
+    tempHp: (name: string, amount: number) => string;
+    xp: (name: string, amount: number) => string;
+    partyXp: (amount: number) => string;
+    coinsGained: (name: string, amount: number) => string;
+    coinsSpent: (name: string, amount: number) => string;
+    conditionAdded: (name: string, condition: string) => string;
+    conditionRemoved: (name: string, condition: string) => string;
+    exhaustion: (name: string, level: number) => string;
+    itemAdded: (name: string, item: string) => string;
+    itemRemoved: (name: string, item: string) => string;
+    itemEquipped: (name: string, item: string) => string;
+    itemUnequipped: (name: string, item: string) => string;
+    levelUp: (name: string, level: number) => string;
+    shortRest: string;
+    longRest: string;
+    created: (name: string) => string;
+    featureUsed: (name: string, feature: string) => string;
+    featureRestored: (name: string, feature: string) => string;
+    slotSpent: (name: string, level: number) => string;
+    arcaneRecovery: (name: string) => string;
+    spellsUpdated: (name: string) => string;
+    portraitChanged: (name: string) => string;
+    itemAttuned: (name: string, item: string) => string;
+    itemUnattuned: (name: string, item: string) => string;
+    stabilized: (name: string) => string;
     /** A death save by its outcome: `revived` is a natural 20. */
-    deathSave: Record<"success" | "failure" | "stable" | "dead" | "revived", (name: string) => string>
-    newZones: (zones: string) => string
-    newMap: (name: string) => string
-  }
+    deathSave: Record<
+      "success" | "failure" | "stable" | "dead" | "revived",
+      (name: string) => string
+    >;
+    newZones: (zones: string) => string;
+    newMap: (name: string) => string;
+  };
   checkLabels: {
-    initiative: string
-    save: (ability: string) => string
-    check: (ability: string) => string
-    skillCheck: (ability: string, skill: string) => string
-    attack: (name: string) => string
-    spellAttack: (name: string) => string
-    unarmedStrike: string
-  }
+    initiative: string;
+    save: (ability: string) => string;
+    check: (ability: string) => string;
+    skillCheck: (ability: string, skill: string) => string;
+    attack: (name: string) => string;
+    spellAttack: (name: string) => string;
+    unarmedStrike: string;
+  };
   /** Lines of a map event as the server writes them in English, in the campaign language. */
   mapLines: {
-    moved: (name: string, cell: string, squares: number, notes: string[]) => string
-    movedOutOfSight: (name: string) => string
-    placed: (name: string, cell: string) => string
-    reveals: (zones: string) => string
-    takesDamage: (name: string, amount: number) => string
-    defeated: (name: string) => string
-    regains: (name: string, amount: number) => string
-    combat: (names: string) => string
-    removed: (name: string) => string
+    moved: (name: string, cell: string, squares: number, notes: string[]) => string;
+    movedOutOfSight: (name: string) => string;
+    placed: (name: string, cell: string) => string;
+    reveals: (zones: string) => string;
+    takesDamage: (name: string, amount: number) => string;
+    defeated: (name: string) => string;
+    regains: (name: string, amount: number) => string;
+    combat: (names: string) => string;
+    removed: (name: string) => string;
     /** A movement note the server writes (`dash`, `crawling`). */
-    notes: Record<string, string>
-  }
+    notes: Record<string, string>;
+  };
 }
 
 const en: Strings = {
   language: "en",
   loading: (subject) => `Loading ${subject}...`,
-  loadFailed: (subject) => `${subject.charAt(0).toUpperCase() + subject.slice(1)} could not be loaded.`,
+  loadFailed: (subject) =>
+    `${subject.charAt(0).toUpperCase() + subject.slice(1)} could not be loaded.`,
   subjects: { party: "the party", feed: "the feed", map: "the map" },
   noCharacters: "No characters yet.",
   noEvents: "Nothing has happened yet.",
@@ -226,7 +233,12 @@ const en: Strings = {
   },
   rollOverlay: {
     needs: (target) => `Needs ${String(target)}`,
-    verdict: { success: "Success!", failure: "Not this time", close: "Just barely!", critical: "Natural 20!" },
+    verdict: {
+      success: "Success!",
+      failure: "Not this time",
+      close: "Just barely!",
+      critical: "Natural 20!",
+    },
   },
   notice: {
     roll: "Roll",
@@ -289,7 +301,7 @@ const en: Strings = {
     removed: (name) => `${name} removed`,
     notes: { dash: "dash", crawling: "crawling" },
   },
-}
+};
 
 const es: Strings = {
   language: "es",
@@ -409,7 +421,12 @@ const es: Strings = {
   },
   rollOverlay: {
     needs: (target) => `Necesita ${String(target)}`,
-    verdict: { success: "¡Lo consigue!", failure: "No esta vez", close: "¡Por los pelos!", critical: "¡20 natural!" },
+    verdict: {
+      success: "¡Lo consigue!",
+      failure: "No esta vez",
+      close: "¡Por los pelos!",
+      critical: "¡20 natural!",
+    },
   },
   notice: {
     roll: "Tirada",
@@ -472,28 +489,28 @@ const es: Strings = {
     removed: (name) => `${name} sale del mapa`,
     notes: { dash: "carrera", crawling: "a rastras" },
   },
-}
+};
 
-const dictionaries: Record<string, Strings> = { en, es }
+const dictionaries: Record<string, Strings> = { en, es };
 
 /** The dictionary of a language code such as `es` or `pt-BR` (its base language counts); English when unknown. */
 export function stringsFor(language: string): Strings {
-  return dictionaries[language.split("-")[0] ?? ""] ?? en
+  return dictionaries[language.split("-")[0] ?? ""] ?? en;
 }
 
-export const StringsContext = createContext<Strings>(en)
+export const StringsContext = createContext<Strings>(en);
 
 /** The texts of the language set by the nearest `StringsContext`; English outside the table view. */
-export const useStrings = (): Strings => useContext(StringsContext)
+export const useStrings = (): Strings => useContext(StringsContext);
 
 const englishAbilityIds = new Map<string, AbilityId>(
   Object.entries(en.abilities).map(([id, title]) => [title, id as AbilityId]),
-)
+);
 
 /** An ability id (`str`) or its short code (`STR`) as the language's full name; other labels are kept as they are. */
 export function abilityName(label: string, t: Strings): string {
-  const id = label.toLowerCase()
-  return id in t.abilities && label.length === 3 ? t.abilities[id as AbilityId] : label
+  const id = label.toLowerCase();
+  return id in t.abilities && label.length === 3 ? t.abilities[id as AbilityId] : label;
 }
 
 /**
@@ -502,25 +519,29 @@ export function abilityName(label: string, t: Strings): string {
  */
 export function checkLabel(label: string, t: Strings): string {
   const ability = (title: string): string => {
-    const id = englishAbilityIds.get(title)
-    return id === undefined ? title : t.abilities[id]
-  }
-  if (label === "Initiative") return t.checkLabels.initiative
-  const save = /^(.+) saving throw$/.exec(label)?.[1]
-  if (save !== undefined) return t.checkLabels.save(ability(save))
-  const spell = /^(.+) spell attack$/.exec(label)?.[1]
-  if (spell !== undefined) return t.checkLabels.spellAttack(localizedSpellName(spell, t.language))
-  const attack = /^(.+) attack$/.exec(label)?.[1]
+    const id = englishAbilityIds.get(title);
+    return id === undefined ? title : t.abilities[id];
+  };
+  if (label === "Initiative") return t.checkLabels.initiative;
+  const save = /^(.+) saving throw$/.exec(label)?.[1];
+  if (save !== undefined) return t.checkLabels.save(ability(save));
+  const spell = /^(.+) spell attack$/.exec(label)?.[1];
+  if (spell !== undefined) return t.checkLabels.spellAttack(localizedSpellName(spell, t.language));
+  const attack = /^(.+) attack$/.exec(label)?.[1];
   if (attack !== undefined) {
-    return t.checkLabels.attack(attack === "Unarmed Strike" ? t.checkLabels.unarmedStrike : localizedItemName(attack, t.language))
+    return t.checkLabels.attack(
+      attack === "Unarmed Strike"
+        ? t.checkLabels.unarmedStrike
+        : localizedItemName(attack, t.language),
+    );
   }
-  const specific = /^(\S+) \((.+)\) check$/.exec(label)
+  const specific = /^(\S+) \((.+)\) check$/.exec(label);
   if (specific?.[1] !== undefined && specific[2] !== undefined) {
-    return t.checkLabels.skillCheck(ability(specific[1]), t.skills[specific[2]] ?? specific[2])
+    return t.checkLabels.skillCheck(ability(specific[1]), t.skills[specific[2]] ?? specific[2]);
   }
-  const plain = /^(\S+) check$/.exec(label)?.[1]
-  return plain === undefined ? label : t.checkLabels.check(ability(plain))
+  const plain = /^(\S+) check$/.exec(label)?.[1];
+  return plain === undefined ? label : t.checkLabels.check(ability(plain));
 }
 
 /** A condition id as the language's name; `exhaustion N` is handled by `t.exhaustion`. */
-export const conditionName = (id: string, t: Strings): string => t.conditions[id] ?? id
+export const conditionName = (id: string, t: Strings): string => t.conditions[id] ?? id;

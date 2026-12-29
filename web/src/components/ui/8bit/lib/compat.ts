@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react"
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /**
  * Radix `asChild` → UI SDK `render`, so the Radix-era prop keeps working: the
@@ -12,13 +12,13 @@ export function asChildProps<Render = ReactElement>(
   render?: Render,
 ): { children: ReactNode; render?: Render | ReactElement } {
   if (render !== undefined) {
-    return { children, render }
+    return { children, render };
   }
   if (!(asChild && isValidElement<{ children?: ReactNode }>(children))) {
-    return { children }
+    return { children };
   }
   return {
     render: cloneElement(children, { children: undefined }),
     children: children.props.children,
-  }
+  };
 }

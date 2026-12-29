@@ -65,9 +65,14 @@ and https://github.com/firebase/firebase-tools (README, "Using multiple accounts
 
 ## Operator setup for a real deploy
 
+GitHub plan, check it first: a private repository on GitHub Free has no tag rulesets and no deployment environments (steps 4,
+6, 7 and 8), and `gh api repos/<owner>/<repo>/rulesets` answers 403 there. Follow "Private repository on GitHub Free" below
+instead. On Free, Pro and Team a required reviewer (step 8) exists only in public repositories.
+
 1. Create the Firebase project and each Hosting site.
 2. `firebase target:apply hosting <name> <site-id> --project prod` in the kit directory, and commit `.firebaserc`.
-3. Create a deploy service account with the Firebase Hosting Admin role (plus the roles a backend kit lists).
+3. Create a deploy service account with the Firebase Hosting Admin role (`roles/firebasehosting.admin`) if a kit deploys
+   Hosting, plus the roles each backend kit lists under "Deploy roles" in its rules.
 4. Create a dedicated Workload Identity pool (not shared with other repositories) and a GitHub OIDC provider (issuer
    `https://token.actions.githubusercontent.com`) with this attribute mapping and condition (claims: the GitHub OIDC
    reference above; direct federation: https://github.com/google-github-actions/auth):
@@ -84,3 +89,20 @@ and https://github.com/firebase/firebase-tools (README, "Using multiple accounts
    bypass list; rule list above), so no one else can start a deploy.
 8. In the `production` environment, set the deployment rule "Selected branches and tags" with one tag rule `v*`, and add
    a required reviewer (environment reference above).
+
+### Private repository on GitHub Free
+
+An alternative the operator approves and records in the decision log. Its first real deploy passed on 2026-12-28 (a Hosting site,
+with `roles/firebasehosting.admin` as the only role of the service account). Accepted risk: anyone with write access to the
+repository can push a `v*` tag and deploy, with no reviewer. Steps 1 to 3 and 5 stay the same; the others change:
+
+- Workflow: remove `environment: production` from the deploy job of `deploy.yml`. `forja-diff` then reports the file as changed
+  in the project, which is expected.
+- Step 4: the provider condition checks the workflow and its event instead of the environment. Google requires a mapping for
+  every claim of the condition:
+  - mapping: that of step 4 without `attribute.environment`, plus `attribute.event_name=assertion.event_name` and
+    `attribute.workflow_ref=assertion.workflow_ref`;
+  - condition: `assertion.repository_id=='<id>' && assertion.repository_owner_id=='<id>' && assertion.ref.startsWith('refs/tags/v') && assertion.event_name=='push' && assertion.workflow_ref.startsWith('<owner>/<repo>/.github/workflows/deploy.yml@')`.
+    Not `job_workflow_ref`: GitHub documents it only for reusable workflows.
+- Step 6: set the two variables on the repository.
+- Steps 7 and 8: not available. Do the full setup when the repository becomes public or moves to a paid plan.

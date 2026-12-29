@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -23,7 +23,7 @@ const outDir = join(root, "dist", "functions");
 const DeployManifest = z.object({
   type: z.literal("module"),
   main: z.literal("index.js"),
-  packageManager: z.string(),
+  packageManager: z.optional(z.string()),
   engines: z.object({ node: z.string(), pnpm: z.string() }),
   dependencies: z.record(z.string(), z.string()),
 });
@@ -36,6 +36,9 @@ const Lockfile = z.object({
 });
 const lockfile = Lockfile.parse(await import(pathToFileURL(join(root, "lockfile.mjs")).href));
 const lockedPackages = (file: string) => lockfile.lockedPackages(readFileSync(file, "utf8"));
+// perl <script> <seconds> <cmd>: runs <cmd> in its own process group and kills the whole group on expiry.
+const BOUNDED_GROUP =
+  "my $t = shift; my $pid = fork // die; unless ($pid) { setpgrp 0, 0; exec @ARGV or exit 127 } $SIG{ALRM} = sub { kill 'KILL', -$pid }; alarm $t; waitpid $pid, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)";
 
 function versionOf(packages: Set<string>, name: string): string[] {
   return [...packages].filter((key) => key.startsWith(`${name}@`));
@@ -169,8 +172,9 @@ describe("deploy bundle", () => {
     const rootManifest = z
       .looseObject({ packageManager: z.string() })
       .parse(JSON.parse(readFileSync(join(langRoot, "package.json"), "utf8")));
-    expect(manifest.packageManager).toBe(rootManifest.packageManager);
-    expect(manifest.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+\+sha512\./);
+    expect(rootManifest.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+\+sha512\./);
+    expect(rootManifest.packageManager.startsWith(`pnpm@${manifest.engines.pnpm}+`)).toBe(true);
+    expect(manifest.packageManager).toBeUndefined();
   });
 
   it("holds the generated files, the parameter files and the base name of each declared deploy asset, nothing else", () => {
@@ -280,17 +284,31 @@ describe("deploy bundle", () => {
       expect(workspace.has(key)).toBe(true);
     }
     expect(deployed.size).toBeLessThan(workspace.size);
-    execFileSync(
-      "pnpm",
-      ["install", "--frozen-lockfile", "--lockfile-only", "--offline", "--ignore-workspace"],
-      { cwd: outDir, stdio: "pipe", timeout: 60_000, killSignal: "SIGKILL" },
+    // pnpm repairs an incomplete lockfile without failing, so an accepted one is also left as it is. It needs the network: pnpm
+    // checks the release age of every package.
+    const text = readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8");
+    const install = spawnSync(
+      "perl",
+      [
+        "-e",
+        BOUNDED_GROUP,
+        "60",
+        "pnpm",
+        "install",
+        "--frozen-lockfile",
+        "--lockfile-only",
+        "--ignore-workspace",
+      ],
+      { cwd: outDir, encoding: "utf8" },
     );
-  });
+    expect(install.status, `${install.stdout}${install.stderr}`).toBe(0);
+    expect(readFileSync(join(outDir, "pnpm-lock.yaml"), "utf8")).toBe(text);
+  }, 90_000);
 
   it("ships the optional dependencies the workspace lockfile resolved for firebase-admin", () => {
     const text = readFileSync(join(langRoot, "pnpm-lock.yaml"), "utf8");
     const snapshot = /\n {2}firebase-admin@\S+:\n(?: {4}.*\n)+/.exec(
-      text.slice(text.indexOf("\nsnapshots:\n")),
+      text.slice(text.lastIndexOf("\nsnapshots:\n")),
     )?.[0];
     const optional = /\n {4}optionalDependencies:\n((?: {6}.*\n)+)/.exec(snapshot ?? "")?.[1] ?? "";
     const names = [...optional.matchAll(/^ {6}'?([^':]+)'?: /gm)].map((match) => match[1] ?? "");
@@ -299,6 +317,41 @@ describe("deploy bundle", () => {
     for (const name of names) {
       expect(versionOf(deployed, name)).not.toEqual([]);
     }
+  });
+
+  it("ignores the document that locks pnpm itself, which pnpm 12 writes before the packages", () => {
+    // The packages document has no settings section, so the one of the first document must not reach the result.
+    const packagesLock = WORKSPACE_LOCK.replace("settings:\n  autoInstallPeers: true\n\n", "");
+    const withPnpm = `---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.0.0
+        version: 12.0.0
+
+packages:
+
+  pnpm@12.0.0:
+    resolution: {integrity: sha512-pnpm}
+
+snapshots:
+
+  pnpm@12.0.0: {}
+
+---
+${packagesLock}`;
+    expect(lockfile.deployLockfile(withPnpm, "kit", KIT_PINS)).toBe(
+      lockfile.deployLockfile(packagesLock, "kit", KIT_PINS),
+    );
+    expect(lockfile.lockedPackages(withPnpm)).toEqual(lockfile.lockedPackages(packagesLock));
   });
 
   it("cuts the workspace lockfile to the deployed packages and everything they need", () => {

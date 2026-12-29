@@ -1,6 +1,6 @@
 {
-  "forja_commit": "acda5e21a53307094ae47d017fa35d886350dfc1",
-  "forja_dirty": true,
+  "forja_commit": "3c27317c401bbf9a4ff0c1482b599c75ea34c6ce",
+  "forja_dirty": false,
   "created": "2026-12-23",
   "name": "taleweaver-mcp",
   "visibility": "personal",
@@ -59,6 +59,7 @@
     ".github/workflows/deploy.yml": "kits/static-web/variants/hugo/on/firebase/ci/deploy.yml",
     ".gitignore": "base/files/.gitignore",
     ".nvmrc": "langs/ts/template/.nvmrc",
+    ".prettierignore": "langs/ts/template/.prettierignore",
     "AGENTS.md": "base/files/AGENTS.md",
     "LESSONS.md": "base/files/LESSONS.md",
     "docs/memory/README.md": "base/files/docs/memory/README.md",

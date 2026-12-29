@@ -21,7 +21,7 @@ TypeScript 6.0, pnpm workspace. Kit rules add to these.
   `verifyDepsBeforeRun: error`. Members are direct children of the lang root (`packages: ["*"]`).
 - Versions used by more than one package live once in the `catalog:` of `pnpm-workspace.yaml`; packages write
   `"zod": "catalog:"`. A version only one package uses is pinned exactly in that package's `package.json`.
-- Gate configuration lives in `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.base.js`, the per-package
+- Gate configuration lives in `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.base.js`, `.prettierignore`, the per-package
   `tsconfig*.json` and `eslint.config.js`, and `.nvmrc`. These gate files need operator approval to edit. A relaxed
   pnpm setting or an excluded package (`trustPolicyExclude`, `allowBuilds`) carries an approval note in a comment
   on the line above.
@@ -43,7 +43,9 @@ TypeScript 6.0, pnpm workspace. Kit rules add to these.
 - No `any`, no non-null assertion `!` and no type assertion `as` or `<T>x`, except `as const`. Narrow with type
   guards, `in`, `instanceof` and discriminated unions; get typed values by parsing, not by asserting.
 - ESLint runs `strictTypeChecked` and `stylisticTypeChecked` of typescript-eslint with `--max-warnings 0`. Prettier
-  (defaults, line length from `.editorconfig`) is the only formatter; `make ts-format-check` gates it.
+  (defaults, line length from `.editorconfig`) is the only formatter; `make ts-format-check` gates it. `.prettierignore`
+  is for whole-project runs: the gate reads the one in the kit's directory and honours only a line with the operator's
+  `approved YYYY-MM-DD` note in a comment on the line above, and every exception (`!`).
 - Prefer discriminated unions and `readonly` data; `type` for unions, `interface` for object shapes. Imports are
   extensionless and type-only imports use `import type` (`verbatimModuleSyntax`).
 - Native ESM only: `"type": "module"`, no CommonJS, no `require`.

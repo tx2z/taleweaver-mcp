@@ -1,7 +1,3 @@
----
-paths:
-  - "functions/**"
----
 # Functions rules
 
 Adds to lang-ts and platform-firebase (accounts, projects, deploy, secrets and the JDK check live there). Firebase Cloud
@@ -101,12 +97,13 @@ The check is `checkEmulatorEnv` in core (a function of the environment record, t
 
 `make build` runs `build.mjs`: esbuild bundles `src/index.ts` into `dist/functions/index.js` (ESM, target from `.nvmrc`,
 the packages of `external` left out) and writes `dist/functions/package.json` with `type: module`, `main`,
-`packageManager` (the lang root's, verbatim with its integrity), `engines.node` (the `.nvmrc` major, the only owner of the
-Node version), `engines.pnpm` (the version of that `packageManager`) and only `firebase-functions`, `firebase-admin` and
+`engines.node` (the `.nvmrc` major, the only owner of the Node version), `engines.pnpm` (the version of the lang root's
+`packageManager`, which Cloud Build installs) and only `firebase-functions`, `firebase-admin` and
 `@google-cloud/functions-framework` at the exact versions of `package.json`, plus `dist/functions/pnpm-lock.yaml`: the workspace lockfile cut to those packages and
 everything they need, optional dependencies included (`lockfile.mjs`, from the text alone: no pnpm, cache or network), so the
 deploy installs the versions pnpm resolved and audited (Cloud Run functions runs `pnpm install` when it
-finds a `pnpm-lock.yaml`). No code imports the Functions Framework, but with a `pnpm-lock.yaml` Cloud Build fails unless
+finds a `pnpm-lock.yaml`). It has no `packageManager`: with one, pnpm 12 refuses the frozen install,
+because the cut lockfile does not lock pnpm itself. No code imports the Functions Framework, but with a `pnpm-lock.yaml` Cloud Build fails unless
 it is a direct dependency
 (https://github.com/GoogleCloudPlatform/buildpacks/blob/main/cmd/nodejs/functions_framework/lib/lib.go). The build throws when the workspace lockfile lacks a pinned version or a needed package, and when one of them
 is patched or local (`file:`), which the deploy install cannot reproduce. `dist/functions/.npmrc` (`ignore-scripts=true`) and `dist/functions/pnpm-workspace.yaml`
@@ -144,7 +141,7 @@ an external package means adding it to `external` in `build.mjs` and pinning it 
     `dist/functions/.env.local`, which the next build deletes.
   - Their values become plain environment variables of the function; the platform rules (Configuration and secrets) own what
     they may hold and where secrets live (Secret Manager). The `ignore` entries `.env`, `.env.*` and `*.local` of `firebase.json` keep the files themselves out
-    of the upload. `.secret.local` is not copied, and a secret never goes in a parameter file instead.
+    of the upload. A secret never goes in a parameter file: see Emulator secrets.
   - The base `.gitignore` ignores all of them, and an ignored file is absent from a CI deploy. To track the one CI needs, the
     operator checks its content, adds `!/.env.<projectId>` to the kit's `.gitignore` and commits the file by hand: agents
     neither read nor stage `.env*` files.
@@ -167,4 +164,66 @@ an external package means adding it to `external` in `build.mjs` and pinning it 
   > firestore.indexes.json.tmp`, then, only when it exits 0, `mv firestore.indexes.json.tmp firestore.indexes.json`.
 - `make test`, `make verify-phase` and `make dev` run the emulators on `demo-<name>`. Runtime: the Node major of `.nvmrc`;
   `nodejs24` is a Cloud Functions runtime since firebase-tools 14.26.0
-  (https://github.com/firebase/firebase-tools/releases/tag/v14.26.0). `.secret.local` (emulator secrets) is gitignored.
+  (https://github.com/firebase/firebase-tools/releases/tag/v14.26.0).
+- Emulator secrets: the function inherits the environment of the emulators (verified in firebase-tools 16.0.1, `startNode` in
+  `lib/emulator/functionsEmulator.js`), so a `defineSecret` gets its local value from a variable with the secret's name and the
+  value is never on disk.
+  - `make dev` and `make emulators` read the real values from 1Password. List them below the `# --- project ---` line of the
+    kit's Makefile, separated by spaces: `DEV_SECRETS := API_KEY=op://<vault>/<item>/<field>`. A reference has no spaces: use the
+    ids of a vault or item whose name has them. The emulators do not start when a value is missing.
+  - A value already in the environment wins and 1Password is not called. An agent always passes made-up values this way
+    (`API_KEY=test make dev`), never the real ones, and so do tests: `API_KEY=test make test`.
+  - The emulator still logs `Unable to access secret environment variables from Google Cloud Secret Manager`, because it asks
+    there first and a `demo-*` project has none. With the variable set, the function has the value anyway; without it, the
+    value is an empty string.
+  - Do not use `.secret.local`, the file that message suggests: it holds the secret in plain text, and the emulator reads it
+    only from `dist/functions/`, which every build deletes. It stays gitignored and out of the upload in case one is created.
+
+## Deploy roles
+
+What the account that runs `make deploy` needs: the deploy service account of the platform rules (Operator setup), or a
+bound `--account` that is not a project Owner. It covers `onRequest` functions without secrets, like the starter; secrets and
+event, scheduled or task functions need more. The list comes from the source of firebase-tools 16.0.1 and the linked pages. A real
+deploy with a project Owner account passed (2026-12-28); no deploy with only these roles has tested the list.
+
+On the project:
+
+| Role | Needed for |
+|---|---|
+| Cloud Functions Admin, `roles/cloudfunctions.admin` | Deploy the functions and set who can call them. Cloud Functions Developer is not enough: the CLI refuses a new HTTPS function without `cloudfunctions.functions.setIamPolicy` (https://cloud.google.com/functions/docs/reference/iam/roles) |
+| Firebase Rules Admin, `roles/firebaserules.admin` | Test, upload and release `firestore.rules` (https://cloud.google.com/iam/docs/roles-permissions/firebaserules) |
+| Cloud Datastore Index Admin, `roles/datastore.indexAdmin` | Deploy `firestore.indexes.json` (https://cloud.google.com/firestore/docs/security/iam) |
+| Service Usage Consumer, `roles/serviceusage.serviceUsageConsumer` | `serviceusage.services.use`: the CLI's API checks name the project as quota project (https://cloud.google.com/iam/docs/roles-permissions/serviceusage) |
+| Firebase Hosting Viewer, `roles/firebasehosting.viewer` | `firebase.projects.get`, to read the project's Firebase config; the smallest role that has it. Not needed with Firebase Hosting Admin (https://cloud.google.com/iam/docs/roles-permissions/firebasehosting) |
+
+Service Account User, `roles/iam.serviceAccountUser` (https://cloud.google.com/iam/docs/roles-permissions/iam), granted on each
+of these service accounts and never on the project, because it lets the deployer act with all their permissions:
+
+- The runtime service account of the functions, by default `<project-number>-compute@developer.gserviceaccount.com`.
+- The Cloud Build service account, often the same one: `gcloud builds get-default-service-account --project <project-id>`
+  prints it (https://cloud.google.com/build/docs/cloud-build-service-account-updates).
+- `<project-id>@appspot.gserviceaccount.com`, only if it exists: the CLI checks it even for 2nd gen functions. When it refuses,
+  its message links to the project-level page: grant the role on the account instead.
+
+Before the first deploy, a project Owner does what these roles cannot:
+
+1. Enable the APIs: `gcloud services enable artifactregistry.googleapis.com cloudbuild.googleapis.com
+   cloudfunctions.googleapis.com cloudresourcemanager.googleapis.com eventarc.googleapis.com firebase.googleapis.com
+   firebaserules.googleapis.com firestore.googleapis.com iam.googleapis.com pubsub.googleapis.com run.googleapis.com
+   storage.googleapis.com --project <project-id>`.
+2. Create the Firestore database.
+3. Grant the Cloud Build service account `roles/cloudbuild.builds.builder` on the project, unless it already has it or Editor.
+4. Grant every role above. A deploy is not atomic: the indexes and rules go live before the functions, so a role missing on the
+   runtime or Cloud Build account, which the CLI does not check first, leaves new rules in front of the old functions.
+
+Two failures to expect:
+
+- `Error generating the service identity`: every deploy makes this call before it changes anything. `firebase-debug.log` has the
+  cause. Google does not document its permission; if the cause is a permission, Service Usage Admin
+  (`roles/serviceusage.serviceUsageAdmin`) is an untested guess: remove it again if it does not help.
+- `Functions successfully deployed but could not set up cleanup policy`: every deploy ends with this error until the region has a
+  policy for old container images, because `make deploy` is non-interactive. It also hides failed functions: they are live only
+  if the log above it has no `Functions deploy had errors`. After the first deploy, `gcloud artifacts repositories describe
+  gcf-artifacts --location <region> --project <project-id> --format="yaml(cleanupPolicies)"` shows whether the region has one.
+  If it does not, a project Owner sets it once, from the kit directory: `env -u GOOGLE_APPLICATION_CREDENTIALS
+  pnpm exec firebase functions:artifacts:setpolicy --location <region> --project prod --account <owner-account>`.

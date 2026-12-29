@@ -10,6 +10,7 @@ deploys. Never run `make deploy`, tag or push yourself.
 ## One-time setup (operator, in GitHub)
 
 Needed before the first release; check it is done and hand over what is missing. Never configure it yourself.
+A private repository on GitHub Free has neither of the two: follow the GitHub plan note of the platform rules.
 
 - Environment `production` (Settings > Environments) holding the deploy secret or variables named by the platform rules (scoped to
   deploying this one site), with a deployment tag rule that allows only `v*` and a required reviewer other than the

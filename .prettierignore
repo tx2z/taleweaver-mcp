@@ -1,7 +1,57 @@
+# Files prettier must leave alone when it runs on the whole workspace. `/x` is at the lang root, `/*/x` in a member.
+
+# Agent files, workflows, notes and generated files
+/.claude/
+/.forja.json
+/.github/workflows/deploy.yml
+/docs/memory/README.md
+/private/
+/tests-manual/00-overview.md
+/pnpm-lock.yaml
+/worker-configuration.d.ts
+/*/worker-configuration.d.ts
+
+# Tool configuration and build scripts of the kits
+/eslint.base.js
+/eslint.config.js
+/*/eslint.config.js
+/vitest.config.ts
+/*/vitest.config.ts
+/wrangler.jsonc
+/*/wrangler.jsonc
+/angular.json
+/*/angular.json
+/lighthouserc.json
+/*/lighthouserc.json
+/assets.mjs
+/*/assets.mjs
+/build.mjs
+/*/build.mjs
+/bundle.mjs
+/*/bundle.mjs
+/lockfile.mjs
+/*/lockfile.mjs
+/params.mjs
+/*/params.mjs
+
+# Hugo templates, which prettier cannot parse, and the starter stylesheet
+/layouts/
+/*/layouts/
+/assets/css/main.css
+/*/assets/css/main.css
+
+# The source directories, last so that no pattern above hides a file in them from a whole-workspace run. A directory added to
+# TS_DIRS of a kit at the lang root needs its line here. `make check` honours a line that hides a source file only with an
+# `approved YYYY-MM-DD` comment on the line above it.
+!/src/**
+!/test/**
+!/e2e/**
+!/scripts/**
+
+# Project
 **/*.md
 pnpm-lock.yaml
 coverage
 dist
-lib
 .gcloud/
 docs/specs
