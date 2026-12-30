@@ -20,6 +20,7 @@
   --pixel: 4px;
   --font-pixel: "Press Start 2P", ui-monospace, monospace;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: color-mix(in oklab, var(--link) 30%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -259,12 +260,14 @@ img[src$=".svg"] {
   color: var(--bg);
   background: var(--gold);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .manual summary {
   color: var(--link);
   text-decoration: underline;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .manual[open] summary {
@@ -275,4 +278,17 @@ img[src$=".svg"] {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   object-position: left top;
+}
+
+@media (hover: hover) {
+  a:hover,
+  .manual summary:hover {
+    color: var(--fg);
+    text-decoration-line: underline;
+    text-decoration-thickness: 3px;
+  }
+
+  .copy:hover {
+    background: var(--fg);
+  }
 }
