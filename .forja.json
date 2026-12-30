@@ -3,7 +3,7 @@
   "forja_dirty": false,
   "created": "2026-12-23",
   "name": "taleweaver-mcp",
-  "visibility": "personal",
+  "visibility": "public",
   "kits": [
     {
       "kit": "functions",
@@ -34,8 +34,9 @@
     ".claude/rules/forja/functions.md": "kits/functions/rules.md",
     ".claude/rules/forja/hugo.md": "kits/static-web/variants/hugo/rules.md",
     ".claude/rules/forja/lang-ts.md": "langs/ts/rules.md",
-    ".claude/rules/forja/personal.md": "base/visibility/personal.md",
     ".claude/rules/forja/platform-firebase.md": "platforms/firebase/rules.md",
+    ".claude/rules/forja/public.md": "base/visibility/public.md",
+    ".claude/rules/forja/shared.md": "base/visibility/shared.md",
     ".claude/rules/forja/static-web-firebase.md": "kits/static-web/on/firebase/rules.md",
     ".claude/rules/forja/static-web.md": "kits/static-web/rules.md",
     ".claude/skills/add-issue/SKILL.md": "base/skills/add-issue/SKILL.md",
@@ -62,7 +63,6 @@
     ".prettierignore": "langs/ts/template/.prettierignore",
     "AGENTS.md": "base/files/AGENTS.md",
     "LESSONS.md": "base/files/LESSONS.md",
-    "docs/memory/README.md": "base/files/docs/memory/README.md",
     "eslint.base.js": "langs/ts/template/eslint.base.js",
     "functions/.firebaserc": "kits/functions/template/.firebaserc",
     "functions/assets.mjs": "kits/functions/template/assets.mjs",

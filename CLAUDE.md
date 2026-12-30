@@ -3,7 +3,6 @@
 Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat client the tools to act as a D&D 5e-lite dungeon master, plus a companion web (Firebase Hosting) for character sheets, rolls and scenes.
 
 - Design, decisions, phases and the deferred backlog: `docs/DESIGN.md`. Read it before any work; it is the single source of truth.
-- Project memory: `docs/memory/README.md`.
 - Content packs: `packs/<pack-id>/` (format in DESIGN.md section 6).
 - What the project is, its layout and commands: `docs/IDEA.md`. forja rules: `.claude/rules/forja/`.
 
@@ -16,5 +15,5 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 - Deploy: `make -C functions build` bundles the functions into `functions/dist` (git-ignored); the operator deploys with `make -C functions deploy` (functions, Firestore), `make -C site deploy` (the Hugo site) and `pnpm exec firebase deploy --project prod --only hosting:web` from `web/` (the companion web). Parameters come from `functions/.env.<projectId>` (`.env.demo-taleweaver-api` is the emulator one):
   - `PUBLIC_BASE_URL`: public origin, the OAuth issuer (`https://<project>.web.app`, no path).
   - `WEB_API_KEY`: public API key of the Firebase web app.
-  - `WEB_AUTH_DOMAIN`: auth domain for the login popup; the Hosting domain (`<project>.web.app`), which must be an authorized redirect of the Google OAuth client (see `docs/memory/production-firebase-setup.md`).
+  - `WEB_AUTH_DOMAIN`: auth domain for the login popup; the Hosting domain (`<project>.web.app`), which must be an authorized redirect of the Google OAuth client.
 - `.envrc` (direnv) scopes the gcloud config to `./.gcloud`.

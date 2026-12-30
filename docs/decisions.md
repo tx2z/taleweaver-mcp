@@ -12,3 +12,6 @@
   from the companion web or the MCP responses, so a game is not interrupted. Owner: `site/hugo.toml` (`donateUrl`).
 - D4, 2026-12-29: the repository goes public with its current git history instead of a new single-commit repository; the
   personal details left in old commits are few and accepted. Owner: this log.
+- D5, 2026-12-30: `FIREBASE_ACCOUNT` keeps the operator's account email in the kit Makefiles, an exception to the "no emails"
+  rule of `.claude/rules/forja/public.md`: it is not a secret and it stops a deploy with another account. The owner name
+  and contact email of the site and the license are public on purpose. Owner: `functions/Makefile`, `site/Makefile`.
