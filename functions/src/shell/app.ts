@@ -17,6 +17,7 @@ import express, {
   type RequestHandler,
   type Response,
 } from "express";
+import { rateLimit } from "express-rate-limit";
 import type { Firestore } from "firebase-admin/firestore";
 import type { Content } from "./content.js";
 import { apiRouter } from "./api/routes.js";
@@ -34,6 +35,10 @@ import { mcpResourceUrl, MCP_PATH } from "./oauth/resource.js";
 import { loginCallbackBodySchema } from "../core/oauth/schemas.js";
 import type { ToolContext } from "./tools/context.js";
 
+const MCP_RATE_WINDOW_MS = 60 * 1000;
+/** MCP requests one user can make per window, counted by each running instance of the function. */
+export const MCP_RATE_MAX_REQUESTS = 120;
+
 export interface AppDeps {
   /** The authorization server: dynamic client registration, authorization, tokens and the login callback. */
   oauth: FirebaseOAuthProvider;
@@ -47,7 +52,7 @@ export interface AppDeps {
   rng: Rng;
   clock: () => Date;
   content: Content;
-  /** Whether the SDK's per-address rate limits on `/register` and `/authorize` are on. */
+  /** Whether the rate limits are on: per address on `/register`, `/authorize` and `/api`, per user on the MCP endpoint. */
   rateLimits: boolean;
 }
 
@@ -85,6 +90,29 @@ export function createApp(deps: AppDeps): Express {
         .json(jsonRpcError("Method not allowed: send MCP requests with POST."));
       return;
     }
+    next();
+  };
+
+  const limitPerUser = rateLimit({
+    windowMs: MCP_RATE_WINDOW_MS,
+    limit: MCP_RATE_MAX_REQUESTS,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => !deps.rateLimits,
+    keyGenerator: (req) => String(req.auth?.extra?.["uid"]),
+    handler: (_req, res) => {
+      res.status(429).json(jsonRpcError("Too many requests: wait a minute and try again."));
+    },
+  });
+
+  /** Adds `iss` (RFC 9207) to the error redirects of the SDK's authorization handler. */
+  const addIssuerToRedirects: RequestHandler = (_req, res, next) => {
+    const setLocation = res.location.bind(res);
+    res.location = (target) => {
+      const location = new URL(target);
+      location.searchParams.set("iss", deps.issuerUrl.href);
+      return setLocation(location.href);
+    };
     next();
   };
 
@@ -128,7 +156,7 @@ export function createApp(deps: AppDeps): Express {
     token_endpoint_auth_methods_supported: ["none"],
     authorization_response_iss_parameter_supported: true,
   };
-  const rateLimit = deps.rateLimits ? {} : { rateLimit: false as const };
+  const sdkRateLimit = deps.rateLimits ? {} : { rateLimit: false as const };
 
   const app = express();
   app.disable("x-powered-by");
@@ -146,12 +174,16 @@ export function createApp(deps: AppDeps): Express {
       rateLimits: deps.rateLimits,
     }),
   );
-  app.use("/authorize", authorizationHandler({ provider: deps.oauth, ...rateLimit }));
+  app.use(
+    "/authorize",
+    addIssuerToRedirects,
+    authorizationHandler({ provider: deps.oauth, ...sdkRateLimit }),
+  );
   // Token requests come from shared client backends, so the per-address limit is off.
   app.use("/token", tokenHandler({ provider: deps.oauth, rateLimit: false }));
   app.use(
     "/register",
-    clientRegistrationHandler({ clientsStore: deps.oauth.clientsStore, ...rateLimit }),
+    clientRegistrationHandler({ clientsStore: deps.oauth.clientsStore, ...sdkRateLimit }),
   );
   app.use(
     mcpAuthMetadataRouter({
@@ -169,6 +201,7 @@ export function createApp(deps: AppDeps): Express {
       resourceMetadataUrl,
       expectedResource: resourceUrl,
     }),
+    limitPerUser,
     handleMcp,
   );
   app.use((_req, res) => {

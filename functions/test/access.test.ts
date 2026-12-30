@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { idFrom, startHarness, type Harness } from "./harness.js";
 import { fighter } from "./fixtures.js";
+import { MCP_RATE_MAX_REQUESTS } from "../src/shell/app.js";
 
 let harness: Harness;
 
@@ -25,8 +26,8 @@ const initialize = {
   },
 };
 
-function post(headers: Record<string, string>, path = "/mcp"): Promise<Response> {
-  return fetch(new URL(path, harness.url), {
+function post(headers: Record<string, string>, path = "/mcp", target = harness): Promise<Response> {
+  return fetch(new URL(path, target.url), {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -96,6 +97,22 @@ describe("origin", () => {
 
   it("serves requests without an Origin", async () => {
     expect((await post({ authorization: "Bearer token-alice" })).status).toBe(200);
+  });
+});
+
+describe("rate limit", () => {
+  it("answers 429 to a user over the limit and keeps serving the others", async () => {
+    const limited = await startHarness(false, true);
+    try {
+      const alice = { authorization: "Bearer token-alice" };
+      for (let count = 0; count < MCP_RATE_MAX_REQUESTS; count += 1) {
+        expect((await post(alice, "/mcp", limited)).status).toBe(200);
+      }
+      expect((await post(alice, "/mcp", limited)).status).toBe(429);
+      expect((await post({ authorization: "Bearer token-bob" }, "/mcp", limited)).status).toBe(200);
+    } finally {
+      await limited.close();
+    }
   });
 });
 

@@ -146,9 +146,9 @@ export class FirebaseOAuthProvider implements OAuthServerProvider {
         }
         for (const uri of client.redirect_uris) {
           const { protocol, hostname } = new URL(uri);
-          if (protocol === "http:" && !LOOPBACK_HOSTS.has(hostname)) {
+          if (protocol !== "https:" && !(protocol === "http:" && LOOPBACK_HOSTS.has(hostname))) {
             throw new InvalidClientMetadataError(
-              "An http redirect URI is only allowed on a loopback host.",
+              "A redirect URI must use https, or http on a loopback host.",
             );
           }
         }
@@ -188,6 +188,7 @@ export class FirebaseOAuthProvider implements OAuthServerProvider {
       expiresAt: this.after(PENDING_AUTH_TTL_SECONDS),
     });
     const cspNonce = newSecret();
+    const redirect = new URL(params.redirectUri);
     res
       .cookie(NONCE_COOKIE, nonce, {
         httpOnly: true,
@@ -212,7 +213,8 @@ export class FirebaseOAuthProvider implements OAuthServerProvider {
         renderLoginPage({
           pendingId,
           clientName: client.client_name ?? client.client_id,
-          redirectHost: new URL(params.redirectUri).host,
+          redirectHost: redirect.host,
+          redirectIsLoopback: LOOPBACK_HOSTS.has(redirect.hostname),
           callbackUrl: new URL(LOGIN_CALLBACK_PATH, this.deps.issuerUrl).href,
           firebase: this.deps.firebase,
           authEmulatorUrl: this.deps.authEmulatorUrl,

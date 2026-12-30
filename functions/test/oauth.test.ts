@@ -273,18 +273,21 @@ describe("dynamic client registration", () => {
     expect(stored?.["client_secret"]).toBeUndefined();
   });
 
-  it("rejects an http redirect URI that is not on a loopback host", async () => {
-    const response = await fetch(url("/register"), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        redirect_uris: ["http://evil.example/callback"],
-        token_endpoint_auth_method: "none",
-      }),
-    });
-    expect(response.status).toBe(400);
-    expect(await errorCode(response)).toBe("invalid_client_metadata");
-  });
+  it.each(["http://evil.example/callback", "someapp://oauth/callback"])(
+    "rejects the redirect URI %s, neither https nor http on a loopback host",
+    async (uri) => {
+      const response = await fetch(url("/register"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          redirect_uris: [uri],
+          token_endpoint_auth_method: "none",
+        }),
+      });
+      expect(response.status).toBe(400);
+      expect(await errorCode(response)).toBe("invalid_client_metadata");
+    },
+  );
 });
 
 describe("authorization page", () => {
@@ -316,12 +319,23 @@ describe("authorization page", () => {
     expect(cookie).not.toContain("Secure");
     expect(authorization.html).toContain("not verified");
     expect(authorization.html).toContain("<strong>127.0.0.1:7777</strong>");
+    expect(authorization.html).toContain("an app on this computer");
     expect(authorization.html).not.toContain('<script>alert("x")</script>');
     expect(authorization.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(authorization.html).toContain("https://www.gstatic.com/firebasejs/");
     expect(authorization.pendingId.length).toBeGreaterThanOrEqual(43);
     const stored = await harness.firestore.collection("oauth_pending").get();
     expect(stored.docs.map((doc) => doc.id)).toEqual([hashSecret(authorization.pendingId)]);
+  });
+
+  it("does not warn about this computer when the redirect goes to a website", async () => {
+    const redirectUri = "https://client.example/callback";
+    const websiteClientId = await registerClient({ redirect_uris: [redirectUri] });
+    const authorization = await startAuthorization(websiteClientId, newPkce(), {
+      redirect_uri: redirectUri,
+    });
+    expect(authorization.html).toContain("<strong>client.example</strong>");
+    expect(authorization.html).not.toContain("an app on this computer");
   });
 
   it("accepts a resource with a trailing slash", async () => {
@@ -352,9 +366,9 @@ describe("authorization page", () => {
       { redirect: "manual" },
     );
     expect(response.status).toBe(302);
-    expect(new URL(response.headers.get("location") ?? "").searchParams.get("error")).toBe(
-      "invalid_target",
-    );
+    const { searchParams } = new URL(response.headers.get("location") ?? "");
+    expect(searchParams.get("error")).toBe("invalid_target");
+    expect(searchParams.get("iss")).toBe(`${harness.baseUrl}/`);
   });
 
   it("redirects an invalid_request error for a plain (non-S256) PKCE method", async () => {
@@ -369,9 +383,9 @@ describe("authorization page", () => {
       { redirect: "manual" },
     );
     expect(response.status).toBe(302);
-    expect(new URL(response.headers.get("location") ?? "").searchParams.get("error")).toBe(
-      "invalid_request",
-    );
+    const { searchParams } = new URL(response.headers.get("location") ?? "");
+    expect(searchParams.get("error")).toBe("invalid_request");
+    expect(searchParams.get("iss")).toBe(`${harness.baseUrl}/`);
   });
 });
 
