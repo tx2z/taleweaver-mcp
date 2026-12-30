@@ -6,6 +6,13 @@ Remote MCP server (Firebase Cloud Functions + Firestore) that gives any MCP chat
 - Content packs: `packs/<pack-id>/` (format in DESIGN.md section 6).
 - What the project is, its layout and commands: `docs/IDEA.md`. forja rules: `.claude/rules/forja/`.
 
+## Where the code differs from the forja rules
+
+The files in `.claude/rules/forja/` describe the kit's starter; here the code and `docs/kb/` win on these points:
+
+- `functions.md`: the function is `mcp`, an Express app (`functions/src/shell/app.ts`) with `invoker: "public"`. Errors are JSON bodies, not problem responses; `/api` bodies are limited to 2 KB; the emulator guard is in `functions/src/shell/mcp.ts` and checks `FIREBASE_AUTH_EMULATOR_HOST`; `firestore.rules` opens reads and denies the rest by default.
+- `feature-mcp.md`: the installed MCP SDK speaks protocol revision 2025-11-25, not 2026-07-28. Clients register dynamically, so a `client_id` has no host to show. Loopback redirect URIs include `localhost` and match on any port (RFC 8252). The sign-in cookie is `__session`, the only one Hosting forwards, so it cannot have the `__Host-` prefix.
+
 ## Development
 
 - `make check` is the fast gate (typecheck, lint, format; the pre-commit hook runs it); `make verify` is the full gate (adds the tests in the emulators, the site build with Playwright and Lighthouse, and the dependency audit).

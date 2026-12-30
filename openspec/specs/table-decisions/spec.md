@@ -7,12 +7,12 @@ The table view shows the decision a named player has to take without hiding the 
 
 ### Requirement: Decision band
 
-The table view SHALL show a decision in a band with the player's name, the question and the numbered options, with "something else" as the last one, in the rest, scene and combat screens. The map and the character cards MUST stay visible.
+The table view SHALL show a decision in a band with the player's name, the question and the numbered options, with "something else" as the last one, in the rest, scene and combat screens. The map and the character cards, or in combat the Hit Points panels, MUST stay visible.
 
 #### Scenario: Decision on a map
 
 - **WHEN** a decision shows while a map is in play
-- **THEN** the band and the map with the character cards are visible together
+- **THEN** the band and the map with the character cards, or the Hit Points panels in combat, are visible together
 
 ### Requirement: Full screen only for rolls
 
@@ -25,7 +25,7 @@ Only a roll SHALL cover the whole table view. A decision MUST NOT cover it.
 
 ### Requirement: End of a decision
 
-In the scene and combat screens the band SHALL disappear when the next event shows or 2 minutes after it appeared, whichever comes first. In the rest screen it SHALL stay until a newer decision replaces it or 20 newer events have shown. On opening the page, the 2 minutes count from when the decision was made.
+In the scene and combat screens the band SHALL disappear when the next event shows or 2 minutes after it appeared, whichever comes first. In the rest screen it SHALL stay until a newer decision replaces it or 20 newer events have arrived. On opening the page, the 2 minutes count from when the decision was made.
 
 #### Scenario: The player answers
 
