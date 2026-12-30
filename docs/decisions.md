@@ -15,3 +15,7 @@
 - D5, 2026-12-30: `FIREBASE_ACCOUNT` keeps the operator's account email in the kit Makefiles, an exception to the "no emails"
   rule of `.claude/rules/forja/public.md`: it is not a secret and it stops a deploy with another account. The owner name
   and contact email of the site and the license are public on purpose. Owner: `functions/Makefile`, `site/Makefile`.
+- D6, 2026-12-30: replaces D1, now that the repository is public. The site's tag deploy runs in the `production` environment
+  (only `v*` tags, the operator as required reviewer, the two deploy variables), and a tag ruleset lets only repository
+  admins create, move or delete `v*` tags. The Workload Identity provider also requires `environment` to be `production`
+  and keeps the workflow and event checks of D1. Owner: `.github/workflows/deploy.yml`.
