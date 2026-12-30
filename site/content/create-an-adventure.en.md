@@ -62,5 +62,5 @@ Packs add the story; the rules come from the System Reference Document 5.2.1. A 
 {{< box half >}}
 ## Share it
 
-TaleWeaver's code is not public yet. For now, send your pack to me at {{% contact %}} and I will help you get it into the game. Once the project is on GitHub, you will be able to propose it there.
+TaleWeaver's code is public. Propose your pack with a pull request in the [GitHub repository](https://github.com/tx2z/taleweaver-mcp). If you have never used GitHub, send it to me at {{% contact %}} and I will help you get it into the game.
 {{< /box >}}

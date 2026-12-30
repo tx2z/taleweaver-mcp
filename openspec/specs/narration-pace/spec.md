@@ -44,11 +44,11 @@ A decision that is still waiting when a newer event arrives has been answered: i
 
 ### Requirement: Rolling while waiting
 
-While an app roll waits for its delay, the screen that shows it SHALL display its die tumbling from the moment it arrives, without its number, total or outcome. With several waiting, the oldest one tumbles. A roll made with physical dice SHALL stay hidden until its delay ends and then appear with its number.
+While an app roll waits for its delay, the screen that shows it SHALL display its die tumbling from the moment it arrives, or from the end of the roll being revealed at that moment, without its number, total or outcome. With several waiting, the oldest one tumbles. A roll made with physical dice SHALL stay hidden until its delay ends and then appear with its number.
 
 #### Scenario: App roll
 
-- **WHEN** an app roll arrives outside combat
+- **WHEN** an app roll arrives outside combat while no other roll is being revealed
 - **THEN** the table view covers the screen with the tumbling die at once and no result can be read until the delay ends
 
 #### Scenario: Physical roll

@@ -1,0 +1,550 @@
+{
+  "lastCommitAnalyzed": "dccefff94f8c36379200645fdc5a28649bdabbad",
+  "lastUpdate": "2026-12-30",
+  "mappings": [
+    {
+      "glob": "functions/src/index.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "functions/src/shell/mcp.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "functions/src/shell/app.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "functions/src/shell/server.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "functions/src/core/errors.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "core/src/index.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "core/src/result.ts",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "web/firebase.json",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "pnpm-workspace.yaml",
+      "page": "architecture.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/ask.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/campaigns.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/characters.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/context.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/dice.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/format.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/puzzles.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/recap.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/core/tools/**",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/core/prompts.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/prompts.ts",
+      "page": "mcp-tools.md"
+    },
+    {
+      "glob": "functions/src/shell/oauth/**",
+      "page": "auth.md"
+    },
+    {
+      "glob": "functions/src/core/oauth/**",
+      "page": "auth.md"
+    },
+    {
+      "glob": "functions/src/shell/api/**",
+      "page": "rest-api.md"
+    },
+    {
+      "glob": "core/src/api.ts",
+      "page": "rest-api.md"
+    },
+    {
+      "glob": "core/src/documents.ts",
+      "page": "data-model.md"
+    },
+    {
+      "glob": "functions/src/shell/store/**",
+      "page": "data-model.md"
+    },
+    {
+      "glob": "functions/firestore.rules",
+      "page": "data-model.md"
+    },
+    {
+      "glob": "functions/firestore.indexes.json",
+      "page": "data-model.md"
+    },
+    {
+      "glob": "core/src/character/**",
+      "page": "characters.md"
+    },
+    {
+      "glob": "core/src/srd/**",
+      "page": "characters.md"
+    },
+    {
+      "glob": "core/src/abilities.ts",
+      "page": "characters.md"
+    },
+    {
+      "glob": "core/src/names.ts",
+      "page": "characters.md"
+    },
+    {
+      "glob": "core/src/dice.ts",
+      "page": "dice.md"
+    },
+    {
+      "glob": "core/src/d20.ts",
+      "page": "dice.md"
+    },
+    {
+      "glob": "core/src/rng.ts",
+      "page": "dice.md"
+    },
+    {
+      "glob": "core/src/format.ts",
+      "page": "dice.md"
+    },
+    {
+      "glob": "functions/src/shell/rng.ts",
+      "page": "dice.md"
+    },
+    {
+      "glob": "core/src/content/**",
+      "page": "content.md"
+    },
+    {
+      "glob": "core/src/answer.ts",
+      "page": "content.md"
+    },
+    {
+      "glob": "functions/src/shell/content.ts",
+      "page": "content.md"
+    },
+    {
+      "glob": "packs/*/pack.md",
+      "page": "content.md"
+    },
+    {
+      "glob": "dm-guide.md",
+      "page": "content.md"
+    },
+    {
+      "glob": "core/src/map/**",
+      "page": "maps.md"
+    },
+    {
+      "glob": "functions/src/shell/tools/map.ts",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/components/MapView.tsx",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/lib/campaign-map.ts",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/lib/map-text.ts",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/lib/maps.ts",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/lib/tiles.ts",
+      "page": "maps.md"
+    },
+    {
+      "glob": "web/src/pages/TablePage.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/CombatScreen.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/D20Die.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/DecisionBand.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/NoticeColumn.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/OverlayFrame.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/PortraitGallery.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/ReadingPaceCard.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/RestScreen.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/RollOverlay.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/components/SceneScreen.tsx",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/combat.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/notices.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/overlay.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/pace.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/reveal.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/scene.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/lib/screen.ts",
+      "page": "table-view.md"
+    },
+    {
+      "glob": "web/src/App.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/main.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/index.css",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/virtual.d.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/index.html",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/vite.config.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/components.json",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/package.json",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/ui/**",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/pages/CampaignListPage.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/pages/CampaignPage.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/pages/JoinPage.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/pages/PlayPage.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/pages/SignInPage.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/CampaignBoard.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/CampaignLoader.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/EventFeed.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/InviteCard.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/NotFound.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/PackCover.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/PartyCard.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/PartyList.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/QrCode.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/Sprite.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/components/StatusLine.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/data.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/feed.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/format.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/hooks.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/i18n.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/packs.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/party-text.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/sprites.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/utils.ts",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "web/src/lib/router.tsx",
+      "page": "web-app.md"
+    },
+    {
+      "glob": "site/assets/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/content/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/i18n/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/layouts/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/static/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/e2e/**",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/hugo.toml",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/lighthouserc.json",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/Makefile",
+      "page": "site.md"
+    },
+    {
+      "glob": "site/package.json",
+      "page": "site.md"
+    },
+    {
+      "glob": "Makefile",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/Makefile",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/*.mjs",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/package.json",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/vitest.config.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/test/harness.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/test/fixtures.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/test/setup.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/test/emulator-env.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "core/package.json",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "core/vitest.config.ts",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "package.json",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "eslint.config.js",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "eslint.base.js",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "functions/eslint.config.js",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "tsconfig.base.json",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": "scripts/**",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": ".githooks/**",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": ".github/workflows/ci.yml",
+      "page": "build-and-test.md"
+    },
+    {
+      "glob": ".github/workflows/deploy.yml",
+      "page": "deploy.md"
+    },
+    {
+      "glob": "functions/firebase.json",
+      "page": "deploy.md"
+    },
+    {
+      "glob": "site/firebase.json",
+      "page": "deploy.md"
+    },
+    {
+      "glob": "*/.firebaserc",
+      "page": "deploy.md"
+    },
+    {
+      "glob": ".envrc",
+      "page": "deploy.md"
+    }
+  ]
+}

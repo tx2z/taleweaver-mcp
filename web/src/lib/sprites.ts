@@ -9,7 +9,8 @@ import { dungeonTile, type SheetTile } from "@/lib/tiles";
 
 /**
  * The only mapping from game ids to pixel sprites. Sprites are tiles of the Tiny Dungeon sheet by Kenney (CC0)
- * (`assets/kenney/tilemap_packed.png`); every table below holds tile numbers and an unknown id uses its fallback tile.
+ * (`assets/kenney/tiny-dungeon/tilemap_packed.png`), except the numbered portraits, which come from his Roguelike
+ * Characters sheet. Every table below holds Tiny Dungeon tile numbers and an unknown id uses its fallback tile.
  */
 
 /** Generic rune tile: the fallback icon. */

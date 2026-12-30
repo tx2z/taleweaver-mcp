@@ -136,8 +136,9 @@ const content = loadContent();
 /**
  * Starts the app on a random port. By default MCP requests are authenticated with the fixed test tokens; with
  * `realTokens` they go through the real OAuth provider (which always uses the real clock, like the Bearer middleware).
+ * The rate limits are off unless `rateLimits` is true.
  */
-export async function startHarness(realTokens = false): Promise<Harness> {
+export async function startHarness(realTokens = false, rateLimits = false): Promise<Harness> {
   const emulatorHost = process.env["FIRESTORE_EMULATOR_HOST"];
   const authEmulatorHost = process.env["FIREBASE_AUTH_EMULATOR_HOST"];
   if (emulatorHost === undefined || authEmulatorHost === undefined) {
@@ -181,7 +182,7 @@ export async function startHarness(realTokens = false): Promise<Harness> {
       rng,
       clock,
       content,
-      rateLimits: false,
+      rateLimits,
     }),
   );
   const url = resourceUrl.href;

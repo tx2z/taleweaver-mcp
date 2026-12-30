@@ -13,6 +13,8 @@ export interface LoginPageInput {
   clientName: string;
   /** Host the user is sent back to after signing in. */
   redirectHost: string;
+  /** Whether that host is the user's own computer, where any local app could be listening. */
+  redirectIsLoopback: boolean;
   callbackUrl: string;
   firebase: FirebaseWebConfig;
   /** Base URL of the Auth emulator, set only in local development and tests. */
@@ -107,6 +109,9 @@ button.addEventListener("click", async () => {
 })
 `;
 
+const LOOPBACK_WARNING = `
+<p><strong>Warning:</strong> that address is an app on this computer. Continue only if you have just started connecting it yourself.</p>`;
+
 /** The page that signs the user in with Google (Firebase JS SDK from the CDN) and posts the ID token to the callback. */
 export function renderLoginPage(input: LoginPageInput): string {
   const config = {
@@ -130,7 +135,7 @@ button { font-size: 1rem; padding: 0.6rem 1.2rem; }
 <body>
 <h1>TaleWeaver</h1>
 <p><strong>${escapeHtml(input.clientName)}</strong> (a name the app chose for itself, not verified) wants to connect to your TaleWeaver account.</p>
-<p>After you sign in, your browser goes back to <strong>${escapeHtml(input.redirectHost)}</strong>.</p>
+<p>After you sign in, your browser goes back to <strong>${escapeHtml(input.redirectHost)}</strong>.</p>${input.redirectIsLoopback ? LOOPBACK_WARNING : ""}
 <button id="sign-in" type="button">Sign in with Google</button>
 <p id="status" role="alert"></p>
 <script type="application/json" id="config">${jsonForScript(config)}</script>
