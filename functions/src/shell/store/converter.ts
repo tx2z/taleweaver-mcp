@@ -5,7 +5,10 @@ import type {
 } from "firebase-admin/firestore";
 import type { z } from "zod";
 
-/** Validates every document written to and read from Firestore with the zod schema that owns its shape. */
+/**
+ * Validates every document read from Firestore, and every one written with `set` or `create`, with the zod schema that
+ * owns its shape. Firestore does not run converters on `update`, so its callers pass typed fields.
+ */
 export function converter<S extends z.ZodType<DocumentData>>(
   schema: S,
 ): FirestoreDataConverter<z.output<S>> {

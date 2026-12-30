@@ -67,8 +67,8 @@ export interface Update<S, T> {
 }
 
 /**
- * Every read and write of game state. Documents are validated by zod converters, and campaign access always
- * goes through the owner check.
+ * Every read and write of game state. Documents are validated by zod converters. The owner's access to a
+ * campaign goes through the owner check; a player's goes through the invite or the membership.
  */
 export class Store {
   private readonly firestore: Firestore;

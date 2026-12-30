@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the router module exports its hooks, helpers and `Link` together */
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 
-/** A path router for the routes of the app; Hosting rewrites every path to index.html. */
+/** A path router for the routes of the app; Hosting rewrites only these routes to index.html (`rewrites` in `web/firebase.json`). */
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("popstate", onChange);

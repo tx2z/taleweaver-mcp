@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-// The Makefile passes the preview port and the command that serves dist/browser.
+// The Makefile passes the preview port and the command that serves public/.
 const port = process.env["PREVIEW_PORT"];
 const command = process.env["PREVIEW_CMD"];
 if (!port || !command) {
