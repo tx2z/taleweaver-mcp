@@ -63,5 +63,5 @@ Los packs aportan la historia; las reglas salen del System Reference Document 5.
 {{< box half >}}
 ## Compártelo
 
-El código de TaleWeaver todavía no es público. Por ahora, envíame tu pack a {{% contact %}} y te ayudo a meterlo en el juego. Cuando el proyecto esté en GitHub, podrás proponerlo allí.
+El código de TaleWeaver es público. Propón tu pack con un pull request en el [repositorio de GitHub](https://github.com/tx2z/taleweaver-mcp). Si nunca has usado GitHub, envíamelo a {{% contact %}} y te ayudo a meterlo en el juego.
 {{< /box >}}
